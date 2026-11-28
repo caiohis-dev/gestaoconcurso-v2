@@ -329,6 +329,56 @@ describe("ColaboradorDialog (interação)", () => {
       expect(await screen.findByText("CPF deve ter 11 dígitos")).toBeInTheDocument();
       expect(create).not.toHaveBeenCalled();
     });
+
+    /**
+     * 🔵 CEP (2026-11-28): `text`, 8 dígitos no CEP novo ou ALTERADO — o espelho do
+     * trigger CE001. Os 25 CEPs tortos de produção (faltando ou sobrando um dígito) ficam
+     * até o colaborador corrigir, então NÃO podem travar a edição do resto.
+     */
+    it("cadastro novo com CEP de 7 dígitos é recusado no campo", async () => {
+      const user = userEvent.setup();
+      abrir();
+      await preencherObrigatorios(user);
+      await user.type(screen.getByLabelText("CEP"), "2727356");
+      await user.click(screen.getByRole("button", { name: "Cadastrar" }));
+
+      expect(await screen.findByText(/CEP inválido: informe os 8 dígitos/)).toBeInTheDocument();
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it("⭐ CEP com zero à esquerda vai como TEXTO, com o zero", async () => {
+      const user = userEvent.setup();
+      abrir();
+      await preencherObrigatorios(user);
+      await user.type(screen.getByLabelText("CEP"), "01310100");
+      await user.click(screen.getByRole("button", { name: "Cadastrar" }));
+
+      await waitFor(() => expect(create).toHaveBeenCalled());
+      expect(create.mock.calls[0][0].colab_cep).toBe("01310100");
+    });
+
+    it("⭐ editar cadastro com CEP torto ANTIGO, sem tocar no CEP, continua salvando", async () => {
+      const user = userEvent.setup();
+      abrir({ colaborador: { ...COLABORADOR, colab_cep: "2727356" } });
+      await user.clear(screen.getByLabelText("Telefone *"));
+      await user.type(screen.getByLabelText("Telefone *"), "24988887777");
+      await user.click(screen.getByRole("button", { name: "Atualizar" }));
+
+      await waitFor(() => expect(update).toHaveBeenCalled());
+      expect(update.mock.calls[0][0].colab_cep).toBe("2727356");
+      expect(screen.queryByText(/CEP inválido/)).not.toBeInTheDocument();
+    });
+
+    it("mas trocar o CEP torto por outro torto é recusado", async () => {
+      const user = userEvent.setup();
+      abrir({ colaborador: { ...COLABORADOR, colab_cep: "2727356" } });
+      await user.clear(screen.getByLabelText("CEP"));
+      await user.type(screen.getByLabelText("CEP"), "2725");
+      await user.click(screen.getByRole("button", { name: "Atualizar" }));
+
+      expect(await screen.findByText(/CEP inválido: informe os 8 dígitos/)).toBeInTheDocument();
+      expect(update).not.toHaveBeenCalled();
+    });
   });
 
   describe("modo público", () => {

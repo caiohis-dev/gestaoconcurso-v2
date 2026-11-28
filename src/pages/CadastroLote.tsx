@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Download, Upload, Play, Pause, Square, CheckCircle2, XCircle, ArrowLeft, ArrowRight, FileSpreadsheet, Users, Info, Link2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { ESTADO_CIVIL_MAP, RACA_MAP, GRAU_INSTRUCAO_MAP } from '@/lib/constants';
+import { cepDigitos } from '@/lib/cep';
 
 // Colunas da tabela colaboradores (banco de dados)
 const COLUNAS_BANCO = [
@@ -253,6 +254,7 @@ export default function CadastroLote() {
     if (m.includes('chk_colab_cpf_numerico')) return 'CPF não numérico';
     if (m.includes('chk_colab_nome_preenchido')) return 'Nome em branco';
     if (m.includes('chk_colab_telefone_positivo')) return 'Telefone inválido';
+    if (m.includes('cep inválido')) return 'CEP inválido';
     if (m.includes('violates check constraint')) return 'Valor fora da regra do banco';
     if (m.includes('formato inválido') || m.includes('invalid input syntax')) return 'Formato inválido';
     if (m.includes('campo obrigatório') || m.includes('null value') || m.includes('campos obrigatórios faltando')) return 'Campo obrigatório';
@@ -290,7 +292,9 @@ export default function CadastroLote() {
       colab_numero_casa: getValor('colab_numero_casa') ? parseInt(getValor('colab_numero_casa').toString()) : null,
       colab_bairro: texto('colab_bairro'),
       colab_cidade: texto('colab_cidade'),
-      colab_cep: getValor('colab_cep') ? parseInt(getValor('colab_cep').toString().replace(/\D/g, '')) : null,
+      // Texto desde 2026-11-28: só os dígitos, sem completar com zero. CEP fora de 8
+      // dígitos é recusado pelo banco (CE001) e a linha cai em "CEP inválido".
+      colab_cep: cepDigitos(getValor('colab_cep')),
       colab_estado_civil: getValor('colab_estado_civil') ? parseInt(getValor('colab_estado_civil').toString()) : null,
       colab_raca: getValor('colab_raca') ? parseInt(getValor('colab_raca').toString()) : null,
       colab_grau_instrucao: getValor('colab_grau_instrucao') ? parseInt(getValor('colab_grau_instrucao').toString()) : null,

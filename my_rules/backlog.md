@@ -426,16 +426,20 @@ congelando-o (`PF001`, migration `20261128000031`), e a montagem foi extraída p
    guarda — o **coordenador** também o via. Guarda de tela (os dados seguem legíveis ao admin
    pela RLS); ver `estrutura/modulos/aplicacao-provas/documentos-e-relatorios.md`.
 2. **Fidelidade de campos do arquivo** (medido no banco local em 27/11):
-   - **CEP** — ⚠️ **premissa errada, corrigida em 2026-11-28.** Dizia *"perde o zero à
-     esquerda — 24 de 788"*. Medido: a coluna é `bigint`, mas os **25** CEPs fora de 8
-     dígitos começam **todos com `27`** (Sul Fluminense) — 23 com 7 dígitos, 1 com 6, 1 com 9.
-     É **dígito faltando ou sobrando na digitação**, não zero perdido: completar com zero os
-     viraria CEP de São Paulo, calado;
+   - ~~**CEP**~~ ✅ **2026-11-28** — ⚠️ com **premissa errada** corrigida: dizia *"perde o zero
+     à esquerda — 24 de 788"*. Medido: os **25** CEPs fora de 8 dígitos começam **todos com
+     `27`** — é dígito faltando ou sobrando na digitação, não zero perdido. **Decisão do
+     usuário:** o colaborador corrige os 25 mais à frente; o que se fez foi **evitar novos
+     erros** — coluna `text` + trigger `CE001` (8 dígitos no CEP novo ou alterado), migration
+     `20261128233944`. Ver `estrutura/modulos/aplicacao-provas/colaboradores.md`;
    - ~~**Data de nascimento** sai `AAAA-MM-DD`~~ ✅ **2026-11-28:** sai `DD-MM-AAAA`;
    - ~~**"Valor Líquido"** — o rótulo está certo?~~ ✅ **confirmado pelo usuário em 2026-11-28**;
    - ~~**nome do arquivo** sai `colaboradores_*.xls`~~ ✅ **2026-11-28:** `DAF_<edital>.xls`;
    - ~~**falha de exportação** mostra genérico~~ ✅ **2026-11-28:** diz a etapa e o porquê
      (`mensagemErroDaf`).
+   - ⚠️ **Na release desta leva, a ordem importa:** `db push` → deploy da EF
+     `public-create-colaborador` → site. A EF antiga recusa o CEP como texto (`z.number()`), e
+     o perfil antigo manda `p_cep = 0` para CEP vazio — que o trigger novo recusa (`CE001`).
 3. ~~🔴 `encerrar_ocorrencias_unidade` confia no `p_user_id` do cliente~~ — ✅ **FECHADO em
    2026-11-27** (migration `20261128002649`): `auth.uid()`, só superadmin ou coordenador da
    unidade, e senha recente conferida pelo banco. Ver `estrutura/modulos/aplicacao-provas/ocorrencias.md`.

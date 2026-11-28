@@ -15,6 +15,7 @@ import { maskDateBR, brDateToIso, isoToBrDate, maskCPF, maskPIS, onlyDigits } fr
 import { useBancos, TIPO_CONTA_OPTIONS } from '@/hooks/useBancos';
 import AlterarSenhaCard from '@/components/AlterarSenhaCard';
 import { mensagemRecusaCheck } from '@/hooks/useColaboradores';
+import { cepDigitos, cepRecusado, MENSAGEM_CEP_INVALIDO } from '@/lib/cep';
 
 /**
  * A frase de uma recusa das RPCs `update_meu_colaborador` / `update_meus_dados_bancarios`.
@@ -30,7 +31,8 @@ import { mensagemRecusaCheck } from '@/hooks/useColaboradores';
  *   rodava**: a RPC engole o `unique_violation`. E a matrícula nem é mais única.
  */
 function mensagemRecusaPerfil(error: { message: string; code?: string }, generica: string): string {
-  if (error.code === 'P0001') return error.message;
+  // `CE001` (2026-11-28): o trigger do CEP, que a RPC não captura — frase já escrita para a pessoa.
+  if (error.code === 'P0001' || error.code === 'CE001') return error.message;
   return mensagemRecusaCheck(error) ?? generica;
 }
 
@@ -46,7 +48,7 @@ interface ColaboradorData {
   colab_complemento_endereco: string | null;
   colab_bairro: string;
   colab_cidade: string;
-  colab_cep: number;
+  colab_cep: string;
   colab_telefone: number;
   colab_grau_instrucao: number;
   colab_estado_civil: number;
@@ -179,7 +181,7 @@ export default function PerfilColaborador() {
         colab_complemento_endereco: colaboradorInfo.colab_complemento_endereco || '',
         colab_bairro: colaboradorInfo.colab_bairro,
         colab_cidade: colaboradorInfo.colab_cidade,
-        colab_cep: colaboradorInfo.colab_cep.toString(),
+        colab_cep: colaboradorInfo.colab_cep,
         colab_telefone: colaboradorInfo.colab_telefone.toString(),
         colab_grau_instrucao: colaboradorInfo.colab_grau_instrucao.toString(),
         colab_estado_civil: colaboradorInfo.colab_estado_civil.toString(),
@@ -217,6 +219,14 @@ export default function PerfilColaborador() {
       return;
     }
 
+    // CEP: espelho FIEL do trigger CE001 (2026-11-28) — 8 dígitos, mas só se MUDOU. Quem
+    // tem um CEP torto antigo segue salvando o resto sem precisar corrigi-lo agora.
+    const cepNovo = cepDigitos(formData.colab_cep);
+    if (cepRecusado(cepNovo, cepDigitos(colaboradorData?.colab_cep))) {
+      toast({ title: 'CEP inválido', description: MENSAGEM_CEP_INVALIDO, variant: 'destructive' });
+      return;
+    }
+
     // Bank data client-side validation
     if (formData.tipo_conta && formData.tipo_conta !== 'corrente' && formData.tipo_conta !== 'poupanca') {
       toast({ title: 'Tipo de conta inválido', description: 'Selecione "Conta Corrente" ou "Conta Poupança".', variant: 'destructive' });
@@ -240,7 +250,7 @@ export default function PerfilColaborador() {
       p_complemento: formData.colab_complemento_endereco || '',
       p_bairro: formData.colab_bairro,
       p_cidade: formData.colab_cidade,
-      p_cep: parseInt(formData.colab_cep) || 0,
+      p_cep: cepNovo ?? '',
       p_telefone: parseInt(formData.colab_telefone) || 0,
       p_grau_instrucao: parseInt(formData.colab_grau_instrucao) || 0,
       p_estado_civil: parseInt(formData.colab_estado_civil) || 0,

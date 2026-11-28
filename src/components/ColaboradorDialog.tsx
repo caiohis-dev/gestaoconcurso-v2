@@ -26,6 +26,7 @@ import { cpfValido } from '@/lib/cpf';
 import { useBancos, TIPO_CONTA_OPTIONS } from '@/hooks/useBancos';
 import { CheckCircle2, XCircle } from 'lucide-react';
 import { z } from 'zod';
+import { cepDigitos, cepRecusado, MENSAGEM_CEP_INVALIDO } from '@/lib/cep';
 
 export const colaboradorSchema = z.object({
   colab_matricula: z.string().max(6, 'Máximo 6 caracteres').nullable().optional(),
@@ -39,7 +40,7 @@ export const colaboradorSchema = z.object({
   colab_numero_casa: z.number().nullable().optional(),
   colab_bairro: z.string().max(26, 'Máximo 26 caracteres').nullable().optional(),
   colab_cidade: z.string().max(15, 'Máximo 15 caracteres').nullable().optional(),
-  colab_cep: z.number().nullable().optional(),
+  colab_cep: z.string().nullable().optional(),
   colab_estado_civil: z.number().nullable().optional(),
   colab_raca: z.number().nullable().optional(),
   colab_grau_instrucao: z.number().nullable().optional(),
@@ -124,7 +125,7 @@ export default function ColaboradorDialog({ open, onOpenChange, colaborador, pub
         colab_numero_casa: colaborador.colab_numero_casa?.toString() || '',
         colab_bairro: colaborador.colab_bairro || '',
         colab_cidade: colaborador.colab_cidade || '',
-        colab_cep: colaborador.colab_cep?.toString() || '',
+        colab_cep: colaborador.colab_cep || '',
         colab_estado_civil: colaborador.colab_estado_civil?.toString() || '',
         colab_raca: colaborador.colab_raca?.toString() || '',
         colab_grau_instrucao: colaborador.colab_grau_instrucao?.toString() || '',
@@ -173,6 +174,13 @@ export default function ColaboradorDialog({ open, onOpenChange, colaborador, pub
       }
     }
 
+    // CEP: espelho FIEL do trigger CE001 (2026-11-28) — 8 dígitos, mas só se é novo ou
+    // MUDOU. Os CEPs tortos antigos não travam a edição do resto (ver `src/lib/cep.ts`).
+    if (cepRecusado(cepDigitos(formData.colab_cep), colaborador ? colaborador.colab_cep : undefined)) {
+      setErrors({ colab_cep: MENSAGEM_CEP_INVALIDO });
+      return;
+    }
+
     const data: ColaboradorInsert = {
       colab_matricula: formData.colab_matricula || null,
       colab_nome_completo: formData.colab_nome_completo,
@@ -184,7 +192,7 @@ export default function ColaboradorDialog({ open, onOpenChange, colaborador, pub
       colab_numero_casa: formData.colab_numero_casa ? Number(formData.colab_numero_casa) : null,
       colab_bairro: formData.colab_bairro || null,
       colab_cidade: formData.colab_cidade || null,
-      colab_cep: formData.colab_cep ? Number(formData.colab_cep) : null,
+      colab_cep: cepDigitos(formData.colab_cep),
       colab_estado_civil: formData.colab_estado_civil ? Number(formData.colab_estado_civil) : null,
       colab_raca: formData.colab_raca ? Number(formData.colab_raca) : null,
       colab_grau_instrucao: formData.colab_grau_instrucao ? Number(formData.colab_grau_instrucao) : null,

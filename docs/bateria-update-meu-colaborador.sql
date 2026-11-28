@@ -81,7 +81,7 @@ SELECT CASE WHEN current_setting('bat.uid', true) IS NOT NULL
 SELECT CASE WHEN p.prosecdef AND p.proconfig @> ARRAY['search_path=public']
             THEN 'OK — a RPC segue SECURITY DEFINER com search_path fixo'
             ELSE 'FALHOU — secdef/search_path mudaram' END
-  FROM pg_proc p WHERE p.oid = 'public.update_meu_colaborador(text,text,text,date,text,text,text,integer,text,text,text,bigint,bigint,smallint,smallint,smallint,boolean,text,text)'::regprocedure;
+  FROM pg_proc p WHERE p.oid = 'public.update_meu_colaborador(text,text,text,date,text,text,text,integer,text,text,text,text,bigint,smallint,smallint,smallint,boolean,text,text)'::regprocedure;
 SELECT CASE WHEN NOT has_function_privilege('anon', p.oid, 'EXECUTE')
              AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
             THEN 'OK — anon NÃO executa; authenticated executa'

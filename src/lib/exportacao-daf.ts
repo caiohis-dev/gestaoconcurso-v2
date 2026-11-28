@@ -125,7 +125,7 @@ export function linhasDaExportacaoDaf(
       "Complemento": colab?.colab_complemento_endereco || "",
       "Bairro": colab?.colab_bairro || "",
       "Cidade": colab?.colab_cidade || "",
-      "CEP": colab?.colab_cep?.toString() || "",
+      "CEP": colab?.colab_cep || "",
       "Telefone": colab?.colab_telefone?.toString() || "",
       "Estado Civil": colab?.colab_estado_civil ?? "",
       "Estado Civil (Descrição)": descricao(ESTADO_CIVIL_MAP, colab?.colab_estado_civil),
@@ -197,7 +197,7 @@ const ONDE_PAROU: Record<EtapaDaf, string> = {
 };
 
 /**
- * SQLSTATE próprio do sistema (`PF001`, `OC002`…) — a frase já vem escrita para o
+ * SQLSTATE próprio do sistema (`PF001`, `OC002`, `CE001`…) — a frase já vem escrita para o
  * usuário. ⚠️ `HV` (FDW) e `XX` (erro interno) também têm a forma "2 letras + 3 dígitos" e
  * são do Postgres, com mensagem técnica: ficam de fora.
  */

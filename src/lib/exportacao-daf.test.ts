@@ -46,7 +46,7 @@ function alocacao(over: Partial<AlocacaoParaDaf> & { colab?: Partial<NonNullable
       colab_complemento_endereco: "Casa 2",
       colab_bairro: "Centro",
       colab_cidade: "Macaé",
-      colab_cep: 27910000,
+      colab_cep: "27910000",
       colab_telefone: 22999998888,
       colab_estado_civil: 2,
       colab_raca: 8,

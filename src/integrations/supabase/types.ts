@@ -410,7 +410,7 @@ export type Database = {
           agencia_dv: string | null
           codigo_banco: string | null
           colab_bairro: string | null
-          colab_cep: number | null
+          colab_cep: string | null
           colab_chave_pix: string | null
           colab_cidade: string | null
           colab_complemento_endereco: string | null
@@ -446,7 +446,7 @@ export type Database = {
           agencia_dv?: string | null
           codigo_banco?: string | null
           colab_bairro?: string | null
-          colab_cep?: number | null
+          colab_cep?: string | null
           colab_chave_pix?: string | null
           colab_cidade?: string | null
           colab_complemento_endereco?: string | null
@@ -481,7 +481,7 @@ export type Database = {
           agencia_dv?: string | null
           codigo_banco?: string | null
           colab_bairro?: string | null
-          colab_cep?: number | null
+          colab_cep?: string | null
           colab_chave_pix?: string | null
           colab_cidade?: string | null
           colab_complemento_endereco?: string | null
@@ -2630,7 +2630,7 @@ export type Database = {
           agencia_dv: string
           codigo_banco: string
           colab_bairro: string
-          colab_cep: number
+          colab_cep: string
           colab_chave_pix: string
           colab_cidade: string
           colab_complemento_endereco: string
@@ -2783,7 +2783,7 @@ export type Database = {
       update_meu_colaborador: {
         Args: {
           p_bairro: string
-          p_cep: number
+          p_cep: string
           p_chave_pix: string
           p_cidade: string
           p_complemento: string

@@ -23,7 +23,9 @@ const BodySchema = z.object({
   colab_numero_casa: z.number().nullable().optional(),
   colab_bairro: z.string().max(26).nullable().optional(),
   colab_cidade: z.string().max(15).nullable().optional(),
-  colab_cep: z.number().nullable().optional(),
+  // Texto desde 2026-11-28 (era número e perdia o zero à esquerda). O tamanho quem confere
+  // é o banco (trigger CE001), e a frase dele volta crua no `error` — já em português.
+  colab_cep: z.string().nullable().optional(),
   colab_estado_civil: z.number().nullable().optional(),
   colab_raca: z.number().nullable().optional(),
   colab_grau_instrucao: z.number().nullable().optional(),

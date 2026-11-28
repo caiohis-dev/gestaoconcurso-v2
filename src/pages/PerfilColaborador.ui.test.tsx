@@ -111,7 +111,7 @@ describe("PerfilColaborador — a recusa do banco chega à pessoa", () => {
     id: "c-1", colab_matricula: "", colab_nome_completo: "MARIA DA SILVA",
     colab_cpf: "52998224725", colab_nacionalidade: "Brasileira", colab_pis: "",
     colab_rua: "Rua A", colab_numero_casa: 10, colab_complemento_endereco: "",
-    colab_bairro: "Centro", colab_cidade: "Barra do Piraí", colab_cep: 27100000,
+    colab_bairro: "Centro", colab_cidade: "Barra do Piraí", colab_cep: "27100000",
     colab_telefone: 24999990000, colab_grau_instrucao: 2, colab_estado_civil: 1, colab_raca: 1,
     colab_deficiente: false, colab_data_nascimento: "1980-01-01", colab_email: "maria@x.com",
     colab_chave_pix: "", codigo_banco: "", agencia: "12", agencia_dv: "",

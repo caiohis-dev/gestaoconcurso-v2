@@ -106,7 +106,8 @@ export interface Colaborador {
   colab_numero_casa: number | null;
   colab_bairro: string | null;
   colab_cidade: string | null;
-  colab_cep: number | null;
+  /** `text` desde 2026-11-28 (era bigint e perdia o zero à esquerda). Ver `src/lib/cep.ts`. */
+  colab_cep: string | null;
   colab_estado_civil: number | null;
   colab_raca: number | null;
   colab_grau_instrucao: number | null;
