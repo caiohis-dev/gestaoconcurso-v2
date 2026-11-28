@@ -81,6 +81,24 @@ Versionamento semântico, com prefixo `v`:
   HTTP 301, logo 200, **0** de `127.0.0.1`, 8 do projeto de produção, e a frase nova presente.
   ⚠️ **Não verificado num navegador.**
 
+- **`v3.13.0` nasceu em 2026-11-28**, no commit `eb2a89d`. MINOR — **banco + Edge Function +
+  site**. Exportação DAF: botão só para superadmin (admin e coordenador o viam), data
+  `DD-MM-AAAA`, arquivo `DAF_<edital>.xls` e falha que diz a etapa e o porquê. Colaboradores:
+  `colab_cep` `bigint` → `text` e trigger `check_colab_cep_oito_digitos` (`CE001`), que só confere
+  o CEP novo ou alterado; `get_meu_colaborador`/`update_meu_colaborador` recriadas com o CEP em
+  texto (`20261128233944`). 🔴 **Ordem: banco → EF → site**, porque a EF antiga recusava CEP em
+  texto e o perfil antigo mandava `p_cep = 0` para CEP vazio (recusado pelo `CE001`). Ritual:
+  2 commits em `dev` (o primeiro verificado isolado: índice extraído com `checkout-index`, tsc +
+  suíte) → `git fetch . dev:main` → tag → `link` → `prod:push:dry` (1, a esperada) → `prod:push`
+  → dry de novo (*"up to date"*) → `prod:unlink` → `functions deploy public-create-colaborador`
+  (v11 → nova; o que herda de `_shared/` desde 20/09 não muda o comportamento dela) →
+  `deploy.sh`. **Verificado ao vivo:** a EF recusa `colab_cep` numérico (`Expected string`) e
+  aceita texto — prova por payload incompleto, que para no Zod antes de gravar, enviar e-mail
+  ou contar no rate limit; bundle `index-C6YrINy4.js` idêntico ao buildado, HTTPS 200, HTTP 301,
+  logo 200, **0** de `127.0.0.1`, 8 do projeto de produção, e as frases novas presentes
+  (`DAF_`, `CEP inválido…`, as etapas da falha). ⚠️ **Não verificado:** nada num navegador,
+  e o CEP gravado de fato em produção (nenhuma escrita foi feita para provar). **Subiu sem
+  backup novo** (o mais recente é de 16/09); a migration converte tipo sem perda (`::text`).
 - **`v3.12.1` nasceu em 2026-11-27**, no commit `5791bf3`. PATCH — **só site**: o botão de
   totais de `/provas` troca a lanterna (`Flashlight`) por um gráfico de colunas (`ChartColumn`).
   Fast-forward de `main` até `dev`, tag, `deploy.sh`. Conferido: bundle `index-DP58mKCK.js`
