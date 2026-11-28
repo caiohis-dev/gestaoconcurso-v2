@@ -420,18 +420,22 @@ congelando-o (`PF001`, migration `20261128000031`), e a montagem foi extraída p
 `src/lib/exportacao-daf.ts` com teste de contrato. **Decisão do usuário: não exportar
 `tipo_chave_pix`.** Ficaram, por decisão dele ("depois cuidamos dos demais"):
 
-1. **Autorização — pergunta, não defeito.** O módulo Financeiro nasceu sem `admin` (decisão
-   D1), mas o DAF — CPF, chave PIX e valor de cada colaborador — é exportado por `admin`
-   (`/gerenciar-prova` é `papeis={["admin"]}`). Pode ser intencional (o arquivo vai para outro
-   setor); falta confirmar.
+1. ~~**Autorização — pergunta, não defeito.**~~ ✅ **DECIDIDO E FEITO em 2026-11-28:** o botão
+   é **só do superadmin**. ⚠️ A pergunta tinha premissa incompleta: dizia que o DAF era
+   exportado por `admin`, mas a rota é `papeis={["admin", "coordenador"]}` e o botão não tinha
+   guarda — o **coordenador** também o via. Guarda de tela (os dados seguem legíveis ao admin
+   pela RLS); ver `estrutura/modulos/aplicacao-provas/documentos-e-relatorios.md`.
 2. **Fidelidade de campos do arquivo** (medido no banco local em 27/11):
-   - **CEP** é coluna numérica e perde o zero à esquerda — 24 de 788;
-   - **Data de nascimento** sai `AAAA-MM-DD`, não `DD/MM/AAAA`;
-   - **"Valor Líquido"** é o valor bruto da função, sem desconto — o rótulo está certo para o uso?
-     ⚠️ É rótulo de CONTRATO com o Financeiro: mudá-lo exige mudar `COLUNAS_SISTEMA` junto (o
-     teste de contrato derruba se não);
-   - **nome do arquivo** sai `colaboradores_*.xls`, não "DAF";
-   - **falha de exportação** mostra genérico e descarta a mensagem do banco (§2 do CLAUDE.md).
+   - **CEP** — ⚠️ **premissa errada, corrigida em 2026-11-28.** Dizia *"perde o zero à
+     esquerda — 24 de 788"*. Medido: a coluna é `bigint`, mas os **25** CEPs fora de 8
+     dígitos começam **todos com `27`** (Sul Fluminense) — 23 com 7 dígitos, 1 com 6, 1 com 9.
+     É **dígito faltando ou sobrando na digitação**, não zero perdido: completar com zero os
+     viraria CEP de São Paulo, calado;
+   - ~~**Data de nascimento** sai `AAAA-MM-DD`~~ ✅ **2026-11-28:** sai `DD-MM-AAAA`;
+   - ~~**"Valor Líquido"** — o rótulo está certo?~~ ✅ **confirmado pelo usuário em 2026-11-28**;
+   - ~~**nome do arquivo** sai `colaboradores_*.xls`~~ ✅ **2026-11-28:** `DAF_<edital>.xls`;
+   - ~~**falha de exportação** mostra genérico~~ ✅ **2026-11-28:** diz a etapa e o porquê
+     (`mensagemErroDaf`).
 3. ~~🔴 `encerrar_ocorrencias_unidade` confia no `p_user_id` do cliente~~ — ✅ **FECHADO em
    2026-11-27** (migration `20261128002649`): `auth.uid()`, só superadmin ou coordenador da
    unidade, e senha recente conferida pelo banco. Ver `estrutura/modulos/aplicacao-provas/ocorrencias.md`.

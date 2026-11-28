@@ -4,6 +4,8 @@ import {
   COLUNAS_DAF,
   linhasDaExportacaoDaf,
   nomeDoArquivoDaf,
+  dataNascimentoDaf,
+  mensagemErroDaf,
   unidadesComOcorrenciasAbertas,
   type AlocacaoParaDaf,
 } from "@/lib/exportacao-daf";
@@ -72,7 +74,7 @@ describe("linhasDaExportacaoDaf", () => {
       "Valor Líquido": 150,
       "CPF": CPF_A,
       "PIS": "12345678901",
-      "Data Nascimento": "1990-05-10",
+      "Data Nascimento": "10-05-1990",
       "Rua": "Rua A",
       "Número": "12",
       "Complemento": "Casa 2",
@@ -174,9 +176,23 @@ describe("linhasDaExportacaoDaf", () => {
 
 describe("nomeDoArquivoDaf", () => {
   it("troca espaços por _ e cai em 'prova' sem edital", () => {
-    expect(nomeDoArquivoDaf("Edital 002/2026 - SMA")).toBe("colaboradores_Edital_002/2026_-_SMA.xls");
-    expect(nomeDoArquivoDaf(undefined)).toBe("colaboradores_prova.xls");
-    expect(nomeDoArquivoDaf("")).toBe("colaboradores_prova.xls");
+    expect(nomeDoArquivoDaf("Edital 002/2026 - SMA")).toBe("DAF_Edital_002/2026_-_SMA.xls");
+    expect(nomeDoArquivoDaf(undefined)).toBe("DAF_prova.xls");
+    expect(nomeDoArquivoDaf("")).toBe("DAF_prova.xls");
+  });
+});
+
+describe("dataNascimentoDaf", () => {
+  it("AAAA-MM-DD vira DD-MM-AAAA, sem andar um dia", () => {
+    // 1º de janeiro é o caso que `new Date()` erraria no fuso -03 (viraria 31/12).
+    expect(dataNascimentoDaf("1990-01-01")).toBe("01-01-1990");
+    expect(dataNascimentoDaf("1985-12-31")).toBe("31-12-1985");
+  });
+
+  it("fora do formato sai como veio, e vazio sai vazio", () => {
+    expect(dataNascimentoDaf("10/05/1990")).toBe("10/05/1990");
+    expect(dataNascimentoDaf(null)).toBe("");
+    expect(dataNascimentoDaf(undefined)).toBe("");
   });
 });
 
@@ -272,5 +288,54 @@ describe("unidadesComOcorrenciasAbertas", () => {
     expect(
       unidadesComOcorrenciasAbertas([{ ocorrencias_encerradas: false, unidades_prova: null }]),
     ).toEqual(["Unidade sem nome"]);
+  });
+});
+
+describe("mensagemErroDaf — onde parou e por quê (2026-11-28)", () => {
+  it("diz a ETAPA em que parou", () => {
+    const erro = { message: "Failed to fetch" };
+    expect(mensagemErroDaf("ocorrencias", erro)).toMatch(/^Falhou ao conferir as ocorrências das unidades: /);
+    expect(mensagemErroDaf("colaboradores", erro)).toMatch(/^Falhou ao buscar os colaboradores da prova: /);
+    expect(mensagemErroDaf("valores", erro)).toMatch(/^Falhou ao buscar os valores das funções: /);
+    expect(mensagemErroDaf("arquivo", erro)).toMatch(/^Falhou ao montar a planilha: /);
+  });
+
+  it("traduz o jargão: rede, sessão, RLS, tempo esgotado", () => {
+    expect(mensagemErroDaf("colaboradores", { message: "TypeError: Failed to fetch" })).toContain(
+      "sem conexão com o servidor",
+    );
+    expect(mensagemErroDaf("colaboradores", { code: "PGRST301", message: "JWT expired" })).toContain(
+      "sua sessão expirou",
+    );
+    expect(mensagemErroDaf("colaboradores", { code: "42501", message: "permission denied for table x" })).toContain(
+      "sem permissão para ler estes dados",
+    );
+    expect(mensagemErroDaf("valores", { code: "57014", message: "canceling statement due to statement timeout" })).toContain(
+      "demorou demais",
+    );
+  });
+
+  it("frase de regra do sistema passa INTACTA, não vira genérico", () => {
+    const frase = "A prova está finalizada. Reabra a configuração para mudar o valor.";
+    expect(mensagemErroDaf("valores", { code: "PF001", message: frase })).toBe(
+      `Falhou ao buscar os valores das funções: ${frase}.`,
+    );
+    expect(mensagemErroDaf("valores", { code: "P0001", message: frase })).toContain(frase);
+  });
+
+  it("código do Postgres com cara de código do sistema (XX000) NÃO passa cru", () => {
+    expect(mensagemErroDaf("colaboradores", { code: "XX000", message: "internal error" })).toContain(
+      "erro inesperado (XX000)",
+    );
+  });
+
+  it("o genérico leva o código — e sem nada, não quebra", () => {
+    expect(mensagemErroDaf("colaboradores", { code: "42703", message: "column x does not exist" })).toContain(
+      "erro inesperado (42703)",
+    );
+    expect(mensagemErroDaf("arquivo", new Error("boom"))).toContain("erro inesperado (boom)");
+    expect(mensagemErroDaf("arquivo", null)).toBe(
+      "Falhou ao montar a planilha: erro inesperado. Tente de novo; se continuar, avise o suporte.",
+    );
   });
 });

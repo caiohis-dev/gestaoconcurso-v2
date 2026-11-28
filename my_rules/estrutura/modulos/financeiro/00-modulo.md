@@ -34,7 +34,7 @@ por unidade + planilha de conferência. Portado de um projeto separado
 Supabase desenhadas e nunca ligadas ao frontend).
 
 🔵 **De onde vem a planilha (registrado em 2026-11-27):** na prática, da **Exportação DAF** do
-módulo Aplicação de Provas (`GerenciarProva`, prova finalizada) — os cabeçalhos dela são os
+módulo Aplicação de Provas (`GerenciarProva`, prova finalizada, **só superadmin** desde 2026-11-28 — coerente com a D1) — os cabeçalhos dela são os
 rótulos de `COLUNAS_SISTEMA`. O contrato entre os dois lados é guardado por
 `src/lib/exportacao-daf.test.ts`, inclusive ponta a ponta (gera o `.xls`, lê com `lerPlanilha`,
 confere o pagamento). ⚠️ **Mudar um rótulo de `COLUNAS_SISTEMA` derruba aquele teste** — é de

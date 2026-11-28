@@ -16,7 +16,7 @@
  * Ver `my_rules/estrutura/modulos/aplicacao-provas/provas-e-unidades.md` e as nove
  * armadilhas em `my_rules/estrutura/transversais/testes.md`.
  */
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type { ReactNode } from "react";
 import { Routes, Route } from "react-router-dom";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -35,24 +35,28 @@ vi.mock("@/integrations/supabase/client", async () => {
   return { supabase: supabaseMock };
 });
 
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const { toastMock } = vi.hoisted(() => ({ toastMock: vi.fn() }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: toastMock }) }));
 
 /**
  * O papel é o que decide se o painel existe, então ele é PARÂMETRO da bateria — não uma
  * constante. `vi.hoisted` porque o factory do `vi.mock` sobe para o topo do arquivo.
  */
-const { papel } = vi.hoisted(() => ({ papel: { admin: true, coordenador: false } }));
+const { papel } = vi.hoisted(() => ({
+  papel: { superadmin: false, admin: true, coordenador: false },
+}));
 
+// Mesma hierarquia do `useAuth` real: superadmin também é `isAdmin`.
 vi.mock("@/hooks/useAuth", () => ({
   useAuth: () => ({
     user: { id: "u-1", email: "admin@fevre.test", user_metadata: {} },
     session: null,
     loading: false,
-    role: papel.admin ? "admin" : "coordenador",
-    roles: papel.admin ? ["admin"] : ["coordenador"],
+    role: papel.superadmin ? "superadmin" : papel.admin ? "admin" : "coordenador",
+    roles: papel.superadmin ? ["superadmin"] : papel.admin ? ["admin"] : ["coordenador"],
     rolesLoaded: true,
-    isAdmin: papel.admin,
-    isSuperAdmin: false,
+    isAdmin: papel.superadmin || papel.admin,
+    isSuperAdmin: papel.superadmin,
     isCoordenador: papel.coordenador,
     isColaborador: false,
     isLoggingOut: false,
@@ -611,10 +615,50 @@ describe("GerenciarProva — Exportação DAF exige ocorrências encerradas", ()
 
   beforeEach(() => {
     resetSupabaseMock();
-    papel.admin = true;
+    // O botão é só do superadmin (2026-11-28); os casos de pré-condição rodam com ele.
+    papel.superadmin = true;
+    papel.admin = false;
     papel.coordenador = false;
+    toastMock.mockClear();
     setTableResult("provas", { data: [PROVA_FINALIZADA], error: null });
     setRpcResult("contar_candidatos_por_edital", { data: [], error: null });
+  });
+
+  afterEach(() => {
+    papel.superadmin = false;
+  });
+
+  /**
+   * 🔴 Quem vê o botão (2026-11-28): só superadmin. A rota aceita admin e coordenador, e
+   * até esta data os dois viam o DAF. "Configuração da Prova Finalizada" é a âncora de que
+   * a visão FINALIZADA carregou — ela só existe lá. ⚠️ "Exportar Coordenadores" NÃO serve:
+   * existe nas duas visões, e a não finalizada aparece enquanto a prova carrega — o "não vê"
+   * passaria de graça.
+   */
+  describe("quem vê o botão", () => {
+    async function esperarVisaoFinalizada() {
+      abrir();
+      await screen.findByText("Configuração da Prova Finalizada");
+    }
+
+    it("admin NÃO vê a Exportação DAF", async () => {
+      papel.superadmin = false;
+      papel.admin = true;
+      await esperarVisaoFinalizada();
+      expect(screen.queryByRole("button", { name: /Exportação DAF/ })).not.toBeInTheDocument();
+    });
+
+    it("coordenador NÃO vê a Exportação DAF", async () => {
+      papel.superadmin = false;
+      papel.coordenador = true;
+      await esperarVisaoFinalizada();
+      expect(screen.queryByRole("button", { name: /Exportação DAF/ })).not.toBeInTheDocument();
+    });
+
+    it("⭐ CONTROLE POSITIVO: superadmin vê a Exportação DAF", async () => {
+      await esperarVisaoFinalizada();
+      expect(screen.getByRole("button", { name: /Exportação DAF/ })).toBeInTheDocument();
+    });
   });
 
   async function clicarDaf(user: ReturnType<typeof userEvent.setup>) {
@@ -684,5 +728,28 @@ describe("GerenciarProva — Exportação DAF exige ocorrências encerradas", ()
     await new Promise((r) => setTimeout(r, 50));
     expect(buildersDaTabela("colaboradores_prova")).toHaveLength(0);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    // 2026-11-28: a mensagem diz ONDE parou e POR QUÊ — não o genérico de antes.
+    expect(toastMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variant: "destructive",
+        description:
+          "Falhou ao conferir as ocorrências das unidades: sem permissão para ler estes dados. A Exportação DAF é exclusiva do superadmin.",
+      }),
+    );
+  });
+
+  it("falha ao buscar os colaboradores diz que parou NESSA etapa", async () => {
+    setTableResult("prova_unidades", { data: [unidade("pu-1", "EMX", "ESCOLA MUNICIPAL X", true)], error: null });
+    setTableResult("colaboradores_prova", { data: null, error: erroPostgrest("57014", "canceling statement due to statement timeout") });
+    const user = userEvent.setup();
+    await clicarDaf(user);
+
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringMatching(/^Falhou ao buscar os colaboradores da prova: o servidor demorou demais/),
+        }),
+      ),
+    );
   });
 });

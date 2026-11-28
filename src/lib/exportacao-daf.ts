@@ -80,6 +80,18 @@ export const COLUNAS_DAF = [
 
 export type LinhaDaf = Record<(typeof COLUNAS_DAF)[number], string | number>;
 
+/**
+ * `AAAA-MM-DD` (como o banco devolve um `date`) → `DD-MM-AAAA` (decisão do usuário,
+ * 2026-11-28). Por TEXTO, nunca por `new Date()`: uma data sem hora vira meia-noite UTC e,
+ * no fuso -03, recua um dia. O que não tiver o formato esperado sai como veio — reformatar
+ * por adivinhação é perder o dado calado.
+ */
+export function dataNascimentoDaf(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : iso;
+}
+
 const descricao = (mapa: Record<number, string>, codigo: number | null | undefined) =>
   codigo ? (mapa[codigo] ?? "") : "";
 
@@ -107,7 +119,7 @@ export function linhasDaExportacaoDaf(
       "Valor Líquido": cp.funcao_id ? (valoresPorFuncao[cp.funcao_id] ?? "") : "",
       "CPF": colab?.colab_cpf?.trim() || "",
       "PIS": colab?.colab_pis || "",
-      "Data Nascimento": colab?.colab_data_nascimento || "",
+      "Data Nascimento": dataNascimentoDaf(colab?.colab_data_nascimento),
       "Rua": colab?.colab_rua || "",
       "Número": colab?.colab_numero_casa?.toString() || "",
       "Complemento": colab?.colab_complemento_endereco || "",
@@ -136,9 +148,12 @@ export function linhasDaExportacaoDaf(
   );
 }
 
-/** `colaboradores_<edital>.xls` — espaços viram `_`; sem edital, `colaboradores_prova.xls`. */
+/**
+ * `DAF_<edital>.xls` — espaços viram `_`; sem edital, `DAF_prova.xls`. 🔵 Até 2026-11-28
+ * o prefixo era `colaboradores_` (decisão do usuário: o arquivo se chama DAF).
+ */
 export function nomeDoArquivoDaf(nomeEdital: string | null | undefined): string {
-  return `colaboradores_${(nomeEdital ?? "").replace(/\s+/g, "_") || "prova"}.xls`;
+  return `DAF_${(nomeEdital ?? "").replace(/\s+/g, "_") || "prova"}.xls`;
 }
 
 /** Uma linha de `prova_unidades` com o que a checagem pré-DAF precisa. */
@@ -169,4 +184,56 @@ export function unidadesComOcorrenciasAbertas(unidades: UnidadeParaChecagemDaf[]
       return [sigla, nome].filter(Boolean).join(" — ") || "Unidade sem nome";
     })
     .sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+/** As quatro etapas da exportação, na ordem em que rodam. */
+export type EtapaDaf = "ocorrencias" | "colaboradores" | "valores" | "arquivo";
+
+const ONDE_PAROU: Record<EtapaDaf, string> = {
+  ocorrencias: "ao conferir as ocorrências das unidades",
+  colaboradores: "ao buscar os colaboradores da prova",
+  valores: "ao buscar os valores das funções",
+  arquivo: "ao montar a planilha",
+};
+
+/**
+ * SQLSTATE próprio do sistema (`PF001`, `OC002`…) — a frase já vem escrita para o
+ * usuário. ⚠️ `HV` (FDW) e `XX` (erro interno) também têm a forma "2 letras + 3 dígitos" e
+ * são do Postgres, com mensagem técnica: ficam de fora.
+ */
+const CODIGO_DO_SISTEMA = /^(P0001|(?!HV|XX)[A-Z]{2}\d{3})$/;
+
+/**
+ * A mensagem de falha da Exportação DAF: EM QUE ETAPA parou e POR QUÊ, em português
+ * (decisão do usuário, 2026-11-28). Até essa data toda falha virava "Não foi possível
+ * exportar os colaboradores", e a explicação do banco ia só para o console.
+ *
+ * Só se traduz o que é jargão (rede, RLS, sessão, tempo esgotado). Frase de regra do
+ * sistema (`P0001` e SQLSTATE próprio) passa INTACTA — é a regra da casa (CLAUDE.md §2).
+ * O genérico fica só para o que nada reconhece, e mesmo ele leva o código, que é o que
+ * permite a alguém achar a causa depois.
+ */
+export function mensagemErroDaf(etapa: EtapaDaf, error: unknown): string {
+  const e = (error ?? {}) as { message?: unknown; code?: unknown };
+  const msg = typeof e.message === "string" ? e.message.trim() : "";
+  const codigo = typeof e.code === "string" ? e.code : "";
+
+  let porque: string;
+  if (CODIGO_DO_SISTEMA.test(codigo) && msg) {
+    porque = msg;
+  } else if (/failed to fetch|networkerror|load failed|network request failed/i.test(msg)) {
+    porque = "sem conexão com o servidor. Confira a internet e tente de novo";
+  } else if (codigo === "PGRST301" || /jwt expired/i.test(msg)) {
+    porque = "sua sessão expirou. Entre de novo e repita a exportação";
+  } else if (codigo === "42501" || /row-level security|permission denied/i.test(msg)) {
+    porque = "sem permissão para ler estes dados. A Exportação DAF é exclusiva do superadmin";
+  } else if (codigo === "57014" || /statement timeout|canceling statement/i.test(msg)) {
+    porque = "o servidor demorou demais para responder. Tente de novo em instantes";
+  } else {
+    const ref = codigo || msg;
+    porque = ref
+      ? `erro inesperado (${ref}). Tente de novo; se continuar, avise o suporte com esta mensagem`
+      : "erro inesperado. Tente de novo; se continuar, avise o suporte";
+  }
+  return `Falhou ${ONDE_PAROU[etapa]}: ${porque}.`;
 }

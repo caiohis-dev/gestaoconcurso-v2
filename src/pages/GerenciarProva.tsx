@@ -41,13 +41,15 @@ import {
   linhasDaExportacaoDaf,
   nomeDoArquivoDaf,
   unidadesComOcorrenciasAbertas,
+  mensagemErroDaf,
+  type EtapaDaf,
 } from "@/lib/exportacao-daf";
 import { OcorrenciasPendentesDafDialog } from "@/components/OcorrenciasPendentesDafDialog";
 
 export default function GerenciarProva() {
   const { provaId } = useParams<{ provaId: string }>();
   const navigate = useNavigate();
-  const { user, loading: authLoading, isAdmin, isCoordenador } = useAuth();
+  const { user, loading: authLoading, isAdmin, isSuperAdmin, isCoordenador } = useAuth();
   const { provas, isLoading: isLoadingProvas, update: updateProva, isUpdating } = useProvas();
   const { unidades, isLoading: isLoadingUnidades } = useUnidadesProva();
   const {
@@ -248,6 +250,8 @@ export default function GerenciarProva() {
     if (!provaId || !prova) return;
     
     setIsExporting(true);
+    // Em que etapa estava, para a mensagem de falha dizer onde parou (2026-11-28).
+    let etapa: EtapaDaf = "ocorrencias";
     try {
       // 🔴 PRÉ-CONDIÇÃO (2026-11-27): toda unidade da prova com o registro de ocorrências
       // ENCERRADO — uma ocorrência (falta) ainda pode tirar gente do pagamento. Consulta
@@ -271,6 +275,7 @@ export default function GerenciarProva() {
       // ERRO, e uma prova grande geraria uma planilha oficial INCOMPLETA que ninguém
       // percebe. O `.order('id')` não é cosmético — é o que impede o laço de repetir e
       // pular linhas entre as fatias. A ordem do ARQUIVO é decidida em `exportacao-daf.ts`.
+      etapa = "colaboradores";
       const colaboradoresProva = await buscarEmFatias((de, ate) =>
         supabase
           .from('colaboradores_prova')
@@ -299,6 +304,7 @@ export default function GerenciarProva() {
         return;
       }
 
+      etapa = "valores";
       const { data: valoresFuncao, error: valoresError } = await supabase
         .from('valores_funcao_prova')
         .select('funcao_id, valor_pagamento')
@@ -315,6 +321,7 @@ export default function GerenciarProva() {
 
       // A montagem das linhas (colunas, ordem, valor AO VIVO) mora em `exportacao-daf.ts`,
       // com teste — inclusive o de contrato com o mapeamento do módulo Financeiro.
+      etapa = "arquivo";
       const data = linhasDaExportacaoDaf(colaboradoresProva, valoresFuncaoMap, prova.editais?.nome || "");
 
       const worksheet = XLSX.utils.json_to_sheet(data, { header: [...COLUNAS_DAF] });
@@ -330,8 +337,8 @@ export default function GerenciarProva() {
     } catch (error) {
       console.error("Erro ao exportar:", error);
       toast({
-        title: "Erro ao exportar",
-        description: "Não foi possível exportar os colaboradores.",
+        title: "Erro na Exportação DAF",
+        description: mensagemErroDaf(etapa, error),
         variant: "destructive",
       });
     } finally {
@@ -512,15 +519,23 @@ export default function GerenciarProva() {
               </p>
             </div>
             <div className="flex flex-wrap justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={exportColaboradores}
-                disabled={isExporting}
-                className="gap-2"
-              >
-                {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-                Exportação DAF
-              </Button>
+              {/* 🔴 SÓ SUPERADMIN (decisão do usuário, 2026-11-28). O DAF traz CPF, chave PIX
+                  e valor de cada colaborador — é a entrada do módulo Financeiro, que já nasceu
+                  sem `admin` (D1). Até esta data o botão não tinha guarda nenhuma: a rota é
+                  `papeis={["admin", "coordenador"]}`, então admin E coordenador o viam.
+                  ⚠️ É guarda de TELA: os dados seguem legíveis ao admin pela RLS, que outras
+                  telas (cadastro de colaboradores) exigem. */}
+              {isSuperAdmin && (
+                <Button
+                  variant="outline"
+                  onClick={exportColaboradores}
+                  disabled={isExporting}
+                  className="gap-2"
+                >
+                  {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                  Exportação DAF
+                </Button>
+              )}
               <Button
                 variant="outline"
                 onClick={exportCoordenadores}
