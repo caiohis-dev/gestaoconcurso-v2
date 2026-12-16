@@ -156,6 +156,14 @@ roadmap:
         - "Caso que falhar: distinguir bateria apodrecida (assinatura/fixture velha → atualizar a bateria) de regressão real (→ item novo AQUI, não conserto calado)."
         - "Registrar a data da rodada no 00-modulo.md (uma linha)."
       custo: "pequeno-médio — execução + leitura dos casos vermelhos, se houver"
+      feita_em_2026_12_16: >
+        🟢 FEITA. Eram 13, não 12: a bateria-edital-modelo.sql faltava na lista do
+        00-modulo.md (corrigida). As 13 rodaram contra o banco local (183/183 migrations,
+        container supabase_db_dqslqfzqukcahogkieet — o grep '^supabase_db' do cabeçalho
+        casava três containers de projetos diferentes): 142 vereditos OK, 0 ERROR, 0
+        vermelho; nenhuma apodreceu. Os "ACEITO" sem OK são aceitações deliberadas
+        (regra de linter, não de banco) e o CASO 12 de itens remete ao 12b, que passou.
+        A migration da E2+M11 (20/11) só cria duas colunas text opcionais — nada a cobrir.
 
     - id: E7
       nome: "DECISÃO: o e-mail da vista em duas colunas"

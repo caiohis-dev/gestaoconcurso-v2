@@ -33,16 +33,25 @@ def extrair_do_banco() -> str:
     Envolto em `sg docker` porque a sessão de login deste ambiente é anterior à
     inclusão do usuário no grupo `docker` — sem isso vem `permission denied` no
     socket, que parece daemon fora do ar e não é.
+
+    ⚠️ O container é `supabase_db_<project_id>`, com o `project_id` de
+    `supabase/config.toml`. Até 2026-12-16 pegava o PRIMEIRO `supabase_db_*` de
+    pé: com outro projeto Supabase rodando na máquina, conferia as docs contra o
+    banco ERRADO — dezenas de divergências falsas, ou um verde falso.
     """
     sql = (RAIZ / "scripts/conferir-docs.sql").read_text(encoding="utf-8")
+    m = re.search(r'^project_id\s*=\s*"([^"]+)"',
+                  (RAIZ / "supabase/config.toml").read_text(encoding="utf-8"), re.M)
+    if not m:
+        sys.exit("project_id não encontrado em supabase/config.toml")
+    container = f"supabase_db_{m.group(1)}"
     achar = subprocess.run(
-        ["sg", "docker", "-c", "docker ps --filter name=supabase_db_ --format {{.Names}}"],
+        ["sg", "docker", "-c", "docker ps --format {{.Names}}"],
         capture_output=True, text=True)
-    nomes = [n for n in achar.stdout.split() if n]
-    if not nomes:
-        sys.exit("Banco local não está de pé. Rode: sg docker -c 'npx supabase start'")
+    if container not in achar.stdout.split():
+        sys.exit(f"Banco local ({container}) não está de pé. Rode: sg docker -c 'npx supabase start'")
     r = subprocess.run(
-        ["sg", "docker", "-c", f"docker exec -i {nomes[0]} psql -U postgres -d postgres -t -A"],
+        ["sg", "docker", "-c", f"docker exec -i {container} psql -U postgres -d postgres -t -A"],
         input=sql, capture_output=True, text=True)
     if r.returncode != 0 or "ERROR" in r.stdout:
         sys.exit(f"Falha ao extrair do banco:\n{r.stdout}{r.stderr}")

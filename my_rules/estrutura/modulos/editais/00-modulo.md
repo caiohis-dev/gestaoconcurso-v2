@@ -35,10 +35,10 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 
 | | estado |
 |---|---|
-| **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 em `dev` (`b5b507d`, `97427e0`, empurrados), **fora de `main` e de produção**. Falta a etapa 5 |
+| **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. Falta a etapa 5 |
 | **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.0` |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
-| **Verificado** | `npm test` 2320/121 · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); ⚠️ as 12 baterias SQL não rodam desde setembro |
+| **Verificado** | `npm test` 2320/121 · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
 
 **O próximo passo, nesta ordem** (consertos E1 → E2+M11 → E3):
 1. ~~**E1:** conferir a fatia 12 no navegador.~~ 🟢 **Feita em 2026-11-20** (Playwright
@@ -59,6 +59,9 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 M6 mudam o texto do modelo e não se executam — nem em parte — até ele reabrir. Fora da E1–E3,
 o que segue livre são E4, E5 e E6 (independentes). A E7 foi **fechada** no mesmo dia: manter as
 duas colunas do e-mail da vista.
+
+🟢 **2026-12-16: E6 feita** — as baterias SQL do módulo rodadas, todas verdes. Livre agora: **E4**
+e **E5**; depois **E3 + E9**.
 
 ## Arquivos
 
@@ -1576,7 +1579,15 @@ O preço combinado: desligar um capítulo **padrão** gera **aviso** do linter �
 
 🔵 **A v3 trouxe 276 casos de LÓGICA PURA (2026-09-16 e 17),** em 14 arquivos: `edital-cotas` (36) · `edital-itens` (29) · `edital-linter` (26) · `edital-territorialidade` (24) · `edital-inscricao` (22) · `edital-numeracao` (20) · `edital-investidura` (19) · `edital-cronograma` (18) · `edital-desempate` (17) · `edital-conteudo` (15) · `edital-titulos` (15) · `edital-acoes-afirmativas` (13) · `edital-prova` (13) · `edital-texto` (9). 🔵 **Mais `edital-campos` (17) em 2026-09-18**, e 7 casos novos em `edital-linter` e em `edital-cronograma` cada. Mais **15 de interação** em `ArtigosDoCapitulo.ui.test.tsx`. 🔵 **E `edital-documento` (22) e `edital-anexos` (16) em 2026-11-16**, mais 5 casos de anexo e quadro em `edital-linter` — a ordem da cadeia de marcadores, a numeração do documento montado igual à que o linter vê, e a pendência de cada quadro vazio —, mais `useQuadrosDoEdital.test.tsx` (2), que afirma sobre **todos os renders** que nenhum devolve contagem parcial durante a carga. 🔵 **E `edital-markdown` (37), na etapa 3**: o escape de começo de linha (cada caso com o controle de que a entrada abriria bloco), a quebra dura, o negrito, a tabela, as pendências e o edital modelo inteiro sem nenhuma linha que vire lista. 🔵 **E, na etapa 4, `edital-exportacao` (19), `edital-conferencias` (17), `useConferenciasDoEdital` (2), `useConsultasComErro` (3, com QueryClient real) e `ExportarEdital.ui` (6)**: a confirmação por id (que pegou a versão por contagem), a ordem das recusas, falha ≠ vazio e o botão que só habilita com todas confirmadas.
 
-⚠️ **E 12 baterias SQL**, que é onde mora tudo que a suíte não alcança: `edital-capitulos` · `edital-itens` · `edital-cargos` · `edital-cronograma` · `edital-acoes-afirmativas` · `edital-prova-objetiva` · `edital-titulos` · `edital-territorialidade` · `edital-investidura` · `edital-inscricao` · `edital-conteudo` · `edital-desempate`. Nenhuma é alcançada por `npm test` nem por `npm run docs:conferir` — **rodá-las é passo manual**, e uma delas já apodreceu verde neste módulo (ver abaixo).
+⚠️ **E 13 baterias SQL**, que é onde mora tudo que a suíte não alcança: `edital-modelo` · `edital-capitulos` · `edital-itens` · `edital-cargos` · `edital-cronograma` · `edital-acoes-afirmativas` · `edital-prova-objetiva` · `edital-titulos` · `edital-territorialidade` · `edital-investidura` · `edital-inscricao` · `edital-conteudo` · `edital-desempate`. Nenhuma é alcançada por `npm test` nem por `npm run docs:conferir` — **rodá-las é passo manual**, e uma delas já apodreceu verde neste módulo (ver abaixo). 🔵 Até 2026-12-16 esta linha dizia **12** e omitia a `edital-modelo` (21 casos, rodada 0 do edital padrão).
+
+🟢 **Última rodada: 2026-12-16, as 13 verdes** (142 vereditos `OK`; os `ACEITO` sem `OK` são as aceitações deliberadas, cada uma dizendo que a regra é do linter). ⚠️ **O `grep '^supabase_db'` do cabeçalho das baterias casa mais de um container** quando há outros projetos Supabase de pé na máquina (havia três) — o deste é `supabase_db_<project_id>`, com o `project_id` de `supabase/config.toml`:
+
+```bash
+for f in docs/bateria-edital-*.sql; do
+  sg docker -c "docker exec -i supabase_db_dqslqfzqukcahogkieet psql -U postgres -d postgres" < "$f"
+done
+```
 
 ⭐ **O controle positivo são os editais REAIS**, não fixtures inventadas: os três dão três numerações de capítulo diferentes a partir do mesmo catálogo, e o **capítulo 6 do Edital 002** (Da Isenção) exercita os três tipos de linha de uma vez — 17 itens, alíneas em letra sob o 6.1 e o 6.6, e o parágrafo sem número do envelope entre o 6.6 e o 6.7.
 

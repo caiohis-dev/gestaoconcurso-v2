@@ -538,7 +538,7 @@ Funcionalidade nova. A fatia 12 vem primeiro porque fecha o objetivo do módulo 
 **Commitado e empurrado para `origin/dev` em 2026-11-16**, em dois commits: `feat(editais)` da
 exportação (etapas 1 a 4, conferências de painel, mensagem de cotas) e `fix(editais)` dos campos.
 Verificado no fim da sessão: `npm test` 2320/121 · `tsc` limpo · `lint:baseline` 51/51 · `build`
-ok · `docs:conferir` sem divergência. ⚠️ **Nada disto está em `main` nem em produção.** ⚠️ Os arquivos não rastreados em `my_rules/`
+ok · `docs:conferir` sem divergência. 🔵 ~~Nada disto está em `main` nem em produção~~ — **está no ar desde a v3.12.0** (conferido em 2026-12-16 por `git tag --contains`), junto com a E2+M11. ⚠️ Os arquivos não rastreados em `my_rules/`
 (`Captura de tela…png`, `Supabase Snippet…csv`, `analises/checkpoint-monitoramento.md`,
 `otimizing/`, `seguranca`) **não são desta fatia** — não entram no commit dela.
 
@@ -590,13 +590,13 @@ o detalhe da E1 e da E3.
 
 ## 📋 Editais — DOIS roadmaps novos: consertos e melhorias (2026-11-16)
 
-**Status:** ⏳ criados a pedido do usuário, por leitura geral do estado do módulo; nada executado.
+**Status:** 🟡 em execução — consertos E1, E2 e E6 feitos (E7 fechada por decisão); melhorias: M11 feita, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
 **Área:** módulo Editais · [`analises/roadmap-editais-consertos.yaml`](./analises/roadmap-editais-consertos.yaml) · [`analises/roadmap-editais-melhorias.yaml`](./analises/roadmap-editais-melhorias.yaml)
 
 - **Consertos (E1–E9):** ~~conferir a fatia 12 no navegador~~ (🟢 E1 feita em 20/11) · 🔴 **o cabeçalho do preâmbulo NÃO sai
   na exportação** (achado novo de 16/11, conferido por grep — a rodada 2 prometeu "vem da fatia 12"
   e ela veio sem ele) · etapa 5 (Edital 002 × publicado) · a RPC do `importarAbrangencia` (item
-  abaixo) · a prévia lendo falha como vazia · rodar as 12 baterias SQL · a decisão do e-mail da
+  abaixo) · a prévia lendo falha como vazia · ~~rodar as 12 baterias SQL~~ (🟢 E6 feita em 16/12: as 13, verdes) · a decisão do e-mail da
   vista · as dívidas de transição (inventário, não execução).
 - **Melhorias (M1–M10):** as três fontes de quadro que faltam (`documentos_investidura`,
   `criterios_desempate`, taxas — absorvem 3 das 5 pendências do EDITAL PADRÃO abaixo) · as 4
