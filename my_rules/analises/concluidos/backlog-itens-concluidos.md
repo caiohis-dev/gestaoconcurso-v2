@@ -1455,3 +1455,29 @@ preenchido) de **só abriu o link** (delta < 1 s entre `email_confirmed_at` e `l
 ⚠️ O limiar é **1 segundo e foi medido**, não arbitrado: a distribuição é bimodal (7 contas em 4–13
 ms, nada até 24,8 s, 40 contas acima). Um corte de 2 minutos classifica errado quem criou a senha e
 logou em seguida — o caminho normal.
+
+---
+
+## ✅ `importarAbrangencia` apaga e reinsere SEM transação — FECHADO em 2026-12-16
+
+**Área:** módulo Editais, territorialidade — `src/hooks/useTerritorialidade.tsx`
+
+Importar as ruas de uma unidade faz **dois passos PostgREST**: `DELETE` de todas as linhas da
+unidade em `territorialidade_abrangencia`, depois `INSERT` das novas. Se o segundo falhar (rede,
+uma linha recusada por constraint), o primeiro já valeu: **a unidade fica sem nenhuma rua**, o
+toast mostra o erro do insert e nada diz que as antigas sumiram. É o padrão "vários passos sem
+transação" do CLAUDE.md §8, e o Anexo de abrangência é exatamente o que a exportação publica.
+
+**Conserto pelo §2:** uma RPC que faz as duas coisas numa transação (e devolve a contagem). ⚠️
+Lembrar do teto de 1.000 do PostgREST na leitura (já em `buscar-em-fatias`) — na escrita, um
+único insert com 843 linhas cabe, mas medir o payload antes de desenhar.
+
+🔵 **Detalhado em 2026-11-16 como etapa E4 de
+[`analises/roadmap-editais-consertos.yaml`](./analises/roadmap-editais-consertos.yaml)** — este
+item continua sendo o registro; o roadmap é o plano.
+
+🟢 **Fechado em 2026-12-16 (E4).** A RPC `importar_abrangencia_da_unidade` (migration
+`20261216231345`) faz as duas coisas numa transação, com trava por `(edital, unidade)`; o hook só a
+chama. Bateria `docs/bateria-edital-abrangencia-importar.sql`, falsificada; detalhe em
+`feita_em_2026_12_16` da E4 e na seção da territorialidade do `00-modulo.md`. ⚠️ Ia a produção na
+release seguinte a 16/12 — confira a tag antes de supor que está no ar.

@@ -72,6 +72,17 @@ export function useUnidadesLotacao() {
   return { unidades: unidades.data ?? [], isLoading: unidades.isLoading, salvar: salvar.mutate };
 }
 
+/**
+ * A recusa da RPC de importação, em português e nomeando o que fazer. O SQLSTATE vem em
+ * `error.code`, nunca dentro de `message` (testes.md, "Verificar pelo PostgREST").
+ */
+export function mensagemErroDaImportacao(e: { code?: string; message: string }): string {
+  if (e.code === "42501") return "Só administrador pode importar a abrangência.";
+  if (e.code === "23514" || e.code === "23502") return "Há logradouro em branco na lista — corrija a colagem e importe de novo.";
+  if (e.code === "23503") return "A unidade ou o edital não existe mais — recarregue a página.";
+  return e.message;
+}
+
 export function useTerritorialidade(editalId: string | undefined, editalCargoIds: readonly string[]) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -142,29 +153,33 @@ export function useTerritorialidade(editalId: string | undefined, editalCargoIds
    * 🔴 **TROCA TOTAL daquela unidade, e o número de linhas volta para quem chamou.** É o
    * que a importação de candidatos ensinou: quem importa precisa saber quantas entraram,
    * senão uma linha perdida no caminho não aparece em lugar nenhum.
+   *
+   * 🔴 **Numa TRANSAÇÃO só, pela RPC `importar_abrangencia_da_unidade`.** Até 2026-12-16
+   * eram dois passos PostgREST — DELETE da unidade, depois INSERT — e um INSERT recusado
+   * deixava a unidade SEM NENHUMA rua, com o toast mostrando só o erro do insert. Agora,
+   * ou a lista nova entra inteira, ou a anterior fica como estava. `ordem` é calculada lá
+   * (a posição no array). Ver `docs/bateria-edital-abrangencia-importar.sql`.
    */
   const importarAbrangencia = useMutation({
     mutationFn: async (p: { unidadeId: string; linhas: { bairro: string | null; logradouro: string }[] }) => {
-      const { error: eDel } = await supabase
-        .from("territorialidade_abrangencia").delete()
-        .eq("edital_id", editalId!).eq("unidade_lotacao_id", p.unidadeId);
-      if (eDel) throw eDel;
-      if (p.linhas.length === 0) return 0;
-      const { data, error } = await supabase
-        .from("territorialidade_abrangencia")
-        .insert(p.linhas.map((l, i) => ({
-          edital_id: editalId!, unidade_lotacao_id: p.unidadeId,
-          bairro: l.bairro, logradouro: l.logradouro, ordem: i,
-        })))
-        .select("id");
+      const { data, error } = await supabase.rpc("importar_abrangencia_da_unidade", {
+        p_edital_id: editalId!,
+        p_unidade_lotacao_id: p.unidadeId,
+        p_linhas: p.linhas.map((l) => ({ bairro: l.bairro, logradouro: l.logradouro })),
+      });
       if (error) throw error;
-      return (data ?? []).length;
+      return data ?? 0;
     },
     onSuccess: (n) => {
       queryClient.invalidateQueries({ queryKey: ["territorialidade_abrangencia", editalId] });
       toast({ title: `${n} logradouro(s) importado(s)` });
     },
-    onError: erro,
+    onError: (e: { code?: string; message: string }) =>
+      toast({
+        title: "Erro ao importar",
+        description: `${mensagemErroDaImportacao(e)} Nada foi alterado: a lista anterior desta unidade continua.`,
+        variant: "destructive",
+      }),
   });
 
   return {

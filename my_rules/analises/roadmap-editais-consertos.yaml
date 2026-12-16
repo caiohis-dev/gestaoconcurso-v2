@@ -126,6 +126,19 @@ roadmap:
         - "Bateria SQL com controle positivo (importa e as linhas novas estão lá) e falsificação (um insert inválido no meio NÃO deixa a unidade vazia — rollback)."
         - "O hook passa a chamar a RPC; tirar o par delete/insert do cliente."
       custo: "médio — migration + bateria + hook"
+      feita_em_2026_12_16: >
+        🟢 FEITA. Premissa reconferida no código (o par delete/insert estava lá, como descrito).
+        Migration 20261216231345_importar_abrangencia_da_unidade: RPC SECURITY INVOKER,
+        TA001 para parâmetro que não é array, pg_advisory_xact_lock por (edital, unidade).
+        Payload medido no Edital_004_2026.md: o Anexo I inteiro como uma unidade só = 878
+        linhas, ~71 KiB — um POST basta. Bateria nova docs/bateria-edital-abrangencia-importar.sql
+        (13 vereditos, verde também depois de db reset), falsificada com 3 sabotagens: o par do
+        cliente com erro engolido (cai 4/4b/4c), sem DELETE (cai a troca total), SECURITY DEFINER
+        (cai CASO 0 e a autorização). A trava foi provada com duas sessões reais (sem ela, as
+        duas listas ficavam somadas). PostgREST conferido com JWT local: devolve o número puro,
+        23514 em `code` com HTTP 400 e a lista anterior intacta; anon recusado. Hook com teste
+        novo (useTerritorialidade.test.tsx, 8 casos, falsificado com a mutation antiga e com o
+        toast contando a colagem). ⚠️ Migration em dev — vai a produção na próxima release.
 
     - id: E5
       nome: "A PRÉVIA lê consulta que falhou como vazia"

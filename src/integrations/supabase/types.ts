@@ -2662,6 +2662,14 @@ export type Database = {
         Returns: boolean
       }
       hash_password: { Args: { password: string }; Returns: string }
+      importar_abrangencia_da_unidade: {
+        Args: {
+          p_edital_id: string
+          p_linhas: Json
+          p_unidade_lotacao_id: string
+        }
+        Returns: number
+      }
       is_coordenador_prova: {
         Args: { p_prova_id: string; p_user_id: string }
         Returns: boolean

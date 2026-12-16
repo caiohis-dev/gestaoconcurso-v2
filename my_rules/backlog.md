@@ -590,13 +590,13 @@ o detalhe da E1 e da E3.
 
 ## 📋 Editais — DOIS roadmaps novos: consertos e melhorias (2026-11-16)
 
-**Status:** 🟡 em execução — consertos E1, E2 e E6 feitos (E7 fechada por decisão); melhorias: M11 feita, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
+**Status:** 🟡 em execução — consertos E1, E2, E4 e E6 feitos (E7 fechada por decisão; falta E5, E3 + E9, e a E8 só com decisão); melhorias: M11 feita, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
 **Área:** módulo Editais · [`analises/roadmap-editais-consertos.yaml`](./analises/roadmap-editais-consertos.yaml) · [`analises/roadmap-editais-melhorias.yaml`](./analises/roadmap-editais-melhorias.yaml)
 
 - **Consertos (E1–E9):** ~~conferir a fatia 12 no navegador~~ (🟢 E1 feita em 20/11) · 🔴 **o cabeçalho do preâmbulo NÃO sai
   na exportação** (achado novo de 16/11, conferido por grep — a rodada 2 prometeu "vem da fatia 12"
-  e ela veio sem ele) · etapa 5 (Edital 002 × publicado) · a RPC do `importarAbrangencia` (item
-  abaixo) · a prévia lendo falha como vazia · ~~rodar as 12 baterias SQL~~ (🟢 E6 feita em 16/12: as 13, verdes) · a decisão do e-mail da
+  e ela veio sem ele) · etapa 5 (Edital 002 × publicado) · ~~a RPC do `importarAbrangencia`~~ (🟢 E4 feita em
+  16/12, movida para os concluídos) · a prévia lendo falha como vazia · ~~rodar as 12 baterias SQL~~ (🟢 E6 feita em 16/12: as 13, verdes) · a decisão do e-mail da
   vista · as dívidas de transição (inventário, não execução).
 - **Melhorias (M1–M10):** as três fontes de quadro que faltam (`documentos_investidura`,
   `criterios_desempate`, taxas — absorvem 3 das 5 pendências do EDITAL PADRÃO abaixo) · as 4
@@ -608,26 +608,6 @@ o detalhe da E1 e da E3.
   🟢 **Decisões de 2026-11-19:** o sufixo da secretaria vira **campo próprio** (número em três
   partes, `004/2026-SMA`, como nos publicados); **E7 fechada** — manter as duas colunas do e-mail
   da vista; **M1–M4 e M6 congeladas** ("não toque agora") — mudam o texto do modelo.
-
----
-
-## ⚠️ `importarAbrangencia` apaga e reinsere SEM transação (achado em 2026-11-16, não executado)
-
-**Área:** módulo Editais, territorialidade — `src/hooks/useTerritorialidade.tsx`
-
-Importar as ruas de uma unidade faz **dois passos PostgREST**: `DELETE` de todas as linhas da
-unidade em `territorialidade_abrangencia`, depois `INSERT` das novas. Se o segundo falhar (rede,
-uma linha recusada por constraint), o primeiro já valeu: **a unidade fica sem nenhuma rua**, o
-toast mostra o erro do insert e nada diz que as antigas sumiram. É o padrão "vários passos sem
-transação" do CLAUDE.md §8, e o Anexo de abrangência é exatamente o que a exportação publica.
-
-**Conserto pelo §2:** uma RPC que faz as duas coisas numa transação (e devolve a contagem). ⚠️
-Lembrar do teto de 1.000 do PostgREST na leitura (já em `buscar-em-fatias`) — na escrita, um
-único insert com 843 linhas cabe, mas medir o payload antes de desenhar.
-
-🔵 **Detalhado em 2026-11-16 como etapa E4 de
-[`analises/roadmap-editais-consertos.yaml`](./analises/roadmap-editais-consertos.yaml)** — este
-item continua sendo o registro; o roadmap é o plano.
 
 ---
 

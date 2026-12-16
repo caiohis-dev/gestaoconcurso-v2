@@ -38,7 +38,7 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. Falta a etapa 5 |
 | **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.0` |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
-| **Verificado** | `npm test` 2320/121 · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
+| **Verificado** | `npm test` 2413/126 (2026-12-16) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
 
 **O próximo passo, nesta ordem** (consertos E1 → E2+M11 → E3):
 1. ~~**E1:** conferir a fatia 12 no navegador.~~ 🟢 **Feita em 2026-11-20** (Playwright
@@ -60,8 +60,10 @@ M6 mudam o texto do modelo e não se executam — nem em parte — até ele reab
 o que segue livre são E4, E5 e E6 (independentes). A E7 foi **fechada** no mesmo dia: manter as
 duas colunas do e-mail da vista.
 
-🟢 **2026-12-16: E6 feita** — as baterias SQL do módulo rodadas, todas verdes. Livre agora: **E4**
-e **E5**; depois **E3 + E9**.
+🟢 **2026-12-16: E6 e E4 feitas.** E6 — as baterias SQL do módulo rodadas, todas verdes. E4 — a
+importação da abrangência virou a RPC `importar_abrangencia_da_unidade` (seção da territorialidade,
+abaixo); ⚠️ tem **migration nova em `dev`**, fora de `main` e de produção até a próxima release.
+Livre agora: **E5**; depois **E3 + E9**.
 
 ## Arquivos
 
@@ -111,6 +113,8 @@ e **E5**; depois **E3 + E9**.
 | `supabase/migrations/20260918103305_editais_campos_escalares_do_documento.sql` | 🔵 **2026-09-18** — as 5 colunas que faltavam |
 | `src/hooks/useAvisarAoSair.tsx` | 🔵 **2026-09-18** — o aviso do navegador ao fechar a aba com rascunho |
 | `src/hooks/useModeloPadrao.tsx` | 🔵 **2026-09-18** — o edital modelo e a absorção dele |
+| `src/hooks/useTerritorialidade.tsx` · `src/components/TerritorialidadeELotacao.tsx` | 🔵 **v3 fatia 7** — unidades de lotação, a distribuição do Quadro II e a abrangência do Anexo I (leitura em fatias). 🔵 Faltava nesta tabela até 2026-12-16 |
+| `supabase/migrations/20261216231345_importar_abrangencia_da_unidade.sql` | 🔵 **E4, 2026-12-16** — a RPC que importa o Anexo I de uma unidade numa transação. Bateria: `docs/bateria-edital-abrangencia-importar.sql` |
 | `src/components/FaixaDoModeloPadrao.tsx` | 🔵 **2026-09-18** — os três estados da faixa do modelo |
 | `supabase/migrations/20260918183433_editais_modelo_padrao_e_clonagem.sql` | 🔵 **2026-09-18** — o modelo, os 2 triggers e a RPC de clonagem |
 | `src/lib/edital-modelo/tipos.ts` · `index.ts` | 🔵 **rodada 2** — a espinha do texto do modelo: tipos, índice, `sqlDoCapitulo` |
@@ -1467,6 +1471,30 @@ O Anexo I lista nome de logradouro e nada mais. Das 843 linhas, 104 têm algo qu
 
 ⚠️ **A cobertura é parcial:** 39 unidades no Quadro II, **14** com lista publicada. A tela diz isso — ausência que não se explica parece carregamento pela metade.
 
+#### 🔴 Importar a lista de uma unidade é UMA transação (E4, 2026-12-16)
+
+"Importar" troca **toda** a abrangência daquela unidade naquele edital, pela RPC
+`importar_abrangencia_da_unidade(p_edital_id, p_unidade_lotacao_id, p_linhas jsonb) → integer`:
+apaga e reinsere na mesma transação, e devolve quantas linhas entraram (é esse o número do toast,
+não o tamanho da colagem). 🔵 **Até 2026-12-16 eram dois passos PostgREST no hook** — DELETE, depois
+INSERT —, e um INSERT recusado deixava a unidade **sem nenhuma rua**, com o toast mostrando só o erro
+do insert. Agora, recusada a lista nova, a anterior fica como estava, e o toast diz isso.
+
+- **`SECURITY INVOKER`**: quem autoriza são as policies de admin da tabela, como em
+  `reordenar_itens_do_capitulo`. Não há segunda cópia da regra de papel. ⚠️ Consequência medida
+  (CASO 7b): um não-admin que mande lista **vazia** recebe `0` e nada some — a RLS filtra o DELETE.
+- `ordem` é a posição no array (0..n-1), calculada no banco; bairro e logradouro entram **crus**.
+- **`TA001`**: `p_linhas` que não é array JSON. Logradouro vazio cai em `chk_abrangencia_logradouro`
+  (23514) e desfaz a importação inteira; o hook traduz 42501, 23514/23502 e 23503 pelo `error.code`
+  (`mensagemErroDaImportacao`).
+- **Lista vazia de admin apaga a unidade** (troca por nada, CASO 6). A tela não chega lá: o botão
+  exige ≥ 1 linha.
+- **Trava por `(edital, unidade)`** (`pg_advisory_xact_lock`): sem ela, duas importações simultâneas
+  da mesma unidade deixavam as duas listas **somadas** — medido com duas sessões reais em 16/12
+  (com a trava: só a segunda; sem: `S1-A,S1-B,S2-A`).
+- Payload medido antes de desenhar: o Anexo I **inteiro** do 004 como se fosse uma unidade só dá
+  878 linhas e ~71 KiB — um POST, sem tabela de preparo.
+
 🔴 **843 linhas são 84% do teto de 1.000 do PostgREST, que corta sem erro.** Toda leitura completa passa por `buscar-em-fatias`, com ordem estável (`ordem`, depois `id`). Sem o desempate único, o laço repete uma linha e pula outra — também calado. O sintoma seria uma rua sumindo do anexo publicado.
 
 ### 🔵 A prova de títulos, e a única tabela do módulo que NÃO reproduz o publicado (fatia 6, 2026-09-17)
@@ -1579,9 +1607,9 @@ O preço combinado: desligar um capítulo **padrão** gera **aviso** do linter �
 
 🔵 **A v3 trouxe 276 casos de LÓGICA PURA (2026-09-16 e 17),** em 14 arquivos: `edital-cotas` (36) · `edital-itens` (29) · `edital-linter` (26) · `edital-territorialidade` (24) · `edital-inscricao` (22) · `edital-numeracao` (20) · `edital-investidura` (19) · `edital-cronograma` (18) · `edital-desempate` (17) · `edital-conteudo` (15) · `edital-titulos` (15) · `edital-acoes-afirmativas` (13) · `edital-prova` (13) · `edital-texto` (9). 🔵 **Mais `edital-campos` (17) em 2026-09-18**, e 7 casos novos em `edital-linter` e em `edital-cronograma` cada. Mais **15 de interação** em `ArtigosDoCapitulo.ui.test.tsx`. 🔵 **E `edital-documento` (22) e `edital-anexos` (16) em 2026-11-16**, mais 5 casos de anexo e quadro em `edital-linter` — a ordem da cadeia de marcadores, a numeração do documento montado igual à que o linter vê, e a pendência de cada quadro vazio —, mais `useQuadrosDoEdital.test.tsx` (2), que afirma sobre **todos os renders** que nenhum devolve contagem parcial durante a carga. 🔵 **E `edital-markdown` (37), na etapa 3**: o escape de começo de linha (cada caso com o controle de que a entrada abriria bloco), a quebra dura, o negrito, a tabela, as pendências e o edital modelo inteiro sem nenhuma linha que vire lista. 🔵 **E, na etapa 4, `edital-exportacao` (19), `edital-conferencias` (17), `useConferenciasDoEdital` (2), `useConsultasComErro` (3, com QueryClient real) e `ExportarEdital.ui` (6)**: a confirmação por id (que pegou a versão por contagem), a ordem das recusas, falha ≠ vazio e o botão que só habilita com todas confirmadas.
 
-⚠️ **E 13 baterias SQL**, que é onde mora tudo que a suíte não alcança: `edital-modelo` · `edital-capitulos` · `edital-itens` · `edital-cargos` · `edital-cronograma` · `edital-acoes-afirmativas` · `edital-prova-objetiva` · `edital-titulos` · `edital-territorialidade` · `edital-investidura` · `edital-inscricao` · `edital-conteudo` · `edital-desempate`. Nenhuma é alcançada por `npm test` nem por `npm run docs:conferir` — **rodá-las é passo manual**, e uma delas já apodreceu verde neste módulo (ver abaixo). 🔵 Até 2026-12-16 esta linha dizia **12** e omitia a `edital-modelo` (21 casos, rodada 0 do edital padrão).
+⚠️ **E 14 baterias SQL**, que é onde mora tudo que a suíte não alcança: `edital-modelo` · `edital-abrangencia-importar` (🔵 2026-12-16, E4) · `edital-capitulos` · `edital-itens` · `edital-cargos` · `edital-cronograma` · `edital-acoes-afirmativas` · `edital-prova-objetiva` · `edital-titulos` · `edital-territorialidade` · `edital-investidura` · `edital-inscricao` · `edital-conteudo` · `edital-desempate`. Nenhuma é alcançada por `npm test` nem por `npm run docs:conferir` — **rodá-las é passo manual**, e uma delas já apodreceu verde neste módulo (ver abaixo). 🔵 Até 2026-12-16 esta linha dizia **12** e omitia a `edital-modelo` (21 casos, rodada 0 do edital padrão).
 
-🟢 **Última rodada: 2026-12-16, as 13 verdes** (142 vereditos `OK`; os `ACEITO` sem `OK` são as aceitações deliberadas, cada uma dizendo que a regra é do linter). ⚠️ **O `grep '^supabase_db'` do cabeçalho das baterias casa mais de um container** quando há outros projetos Supabase de pé na máquina (havia três) — o deste é `supabase_db_<project_id>`, com o `project_id` de `supabase/config.toml`:
+🟢 **Última rodada: 2026-12-16, as 13 verdes** (142 vereditos `OK`; os `ACEITO` sem `OK` são as aceitações deliberadas, cada uma dizendo que a regra é do linter). A 14ª, `edital-abrangencia-importar`, nasceu verde no mesmo dia, falsificada com três versões sabotadas da RPC. ⚠️ **O `grep '^supabase_db'` do cabeçalho das baterias casa mais de um container** quando há outros projetos Supabase de pé na máquina (havia três) — o deste é `supabase_db_<project_id>`, com o `project_id` de `supabase/config.toml`:
 
 ```bash
 for f in docs/bateria-edital-*.sql; do
