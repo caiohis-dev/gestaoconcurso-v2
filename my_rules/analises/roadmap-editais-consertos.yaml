@@ -154,6 +154,16 @@ roadmap:
         - "A prévia consome o mesmo useConsultasComErro e, havendo consulta ativa em erro, mostra uma faixa de falha (nomeando a consulta) NO LUGAR das pendências falsas — nunca as duas coisas."
         - "Teste de UI: consulta em erro → faixa, sem 'sem linha'; controle positivo: tudo carregado → documento normal."
       custo: "pequeno — o mecanismo já existe, é ligá-lo na segunda projeção"
+      feita_em_2026_12_16: >
+        🟢 FEITA. Premissa reconferida e ALARGADA no código: além da pendência falsa (consulta
+        de quadro/anexo em erro → isLoading false → `data ?? []`), uma falha da consulta do
+        PRÓPRIO edital deixava o documento undefined e a prévia girando o spinner para sempre.
+        O miolo da gaveta virou `ConteudoDaPrevia` (EditalStudio.tsx), que recebe o
+        `useConsultasComErro` e, havendo erro, mostra a faixa nomeando as consultas NO LUGAR do
+        documento e ANTES do spinner. Teste novo EditalStudio.previa.ui.test.tsx (4 casos, com
+        controle positivo), falsificado 3×: ignorar o erro, faixa + documento juntos, spinner
+        antes da faixa. O comentário de useConsultasComErro que dizia "para a prévia é
+        tolerável" foi corrigido no mesmo passe. ⚠️ Não conferido no navegador.
 
     - id: E6
       nome: "Rodar as 12 baterias SQL do módulo"

@@ -24,9 +24,11 @@ import { useAvisarAoSair } from "@/hooks/useAvisarAoSair";
 import { analisarEdital, resumoDoLinter, type Achado } from "@/lib/edital-linter";
 import type { CapituloResolvido } from "@/lib/edital-numeracao";
 import type { ItemBruto } from "@/lib/edital-itens";
-import { rotuloDoNumero, type CabecalhoMontado, type CapituloMontado } from "@/lib/edital-documento";
+import { rotuloDoNumero, type CabecalhoMontado, type CapituloMontado, type DocumentoMontado } from "@/lib/edital-documento";
 import { comporNumeroDoEdital } from "@/lib/edital-campos";
 import { useDocumentoDoEdital } from "@/hooks/useDocumentoDoEdital";
+import { useConsultasComErro } from "@/hooks/useConsultasComErro";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   ArtigosDoCapitulo,
   TextoFormatado,
@@ -404,6 +406,7 @@ function CabecalhoDaPrevia({ cabecalho }: { cabecalho: CabecalhoMontado }) {
 function BotaoDePrevia({ editalId }: { editalId: string | undefined }) {
   // Sem prop drilling: é o mesmo cache do React Query que os painéis já usam.
   const { documento } = useDocumentoDoEdital(editalId);
+  const consultasComErro = useConsultasComErro();
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -424,33 +427,68 @@ function BotaoDePrevia({ editalId }: { editalId: string | undefined }) {
           </SheetDescription>
         </SheetHeader>
         <ScrollArea className="h-[calc(100vh-5rem)]">
-          <div className="space-y-4 p-4">
-            {/* Enquanto qualquer parte carrega, nada de documento pela metade: um quadro
-                sairia como pendência e um campo como [?campo:…], plausíveis e falsos. */}
-            {!documento ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Montando o documento" />
-              </div>
-            ) : (
-              <>
-              <CabecalhoDaPrevia cabecalho={documento.cabecalho} />
-              {documento.capitulos.map((cap) => (
-                <section key={cap.chave} className="space-y-1">
-                  <h3 className="text-sm font-semibold uppercase">
-                    {cap.numero !== null && `${cap.numero}. `}
-                    {cap.titulo}
-                  </h3>
-                  <CorpoDoCapitulo capitulo={cap} />
-                </section>
-              ))}
-              </>
-            )}
-            {/* Os anexos saem DEPOIS do fecho, como nos três editais publicados. */}
-            {documento?.anexos.map((anexo) => <AnexoDoEdital key={anexo.chave} anexo={anexo} />)}
-          </div>
+          <ConteudoDaPrevia documento={documento} consultasComErro={consultasComErro} />
         </ScrollArea>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * O miolo da gaveta de prévia. Separado do `Sheet` para ser testável sem abrir a gaveta.
+ *
+ * 🔴 **Consulta que FALHOU tira o documento da tela** (E5, 2026-12-16). Os hooks do módulo
+ * leem falha como `[]`: com uma consulta de quadro ou de anexo em erro, o documento monta
+ * plausível e falso — "sem linha" onde há linha, mandando preencher o que já está
+ * preenchido. E se a falha é a do próprio edital, o documento nunca chega e o spinner gira
+ * para sempre. Por isso a faixa vem ANTES do spinner e NO LUGAR do documento, nunca junto:
+ * não há como saber quais pendências a falha inventou. É o mesmo `useConsultasComErro` do
+ * portão da exportação — uma regra, duas telas.
+ */
+export function ConteudoDaPrevia({
+  documento,
+  consultasComErro,
+}: {
+  documento: DocumentoMontado | undefined;
+  consultasComErro: readonly string[];
+}) {
+  return (
+    <div className="space-y-4 p-4">
+      {consultasComErro.length > 0 ? (
+        <Alert variant="destructive">
+          <CircleAlert className="h-4 w-4" />
+          <AlertTitle>Não foi possível ler todos os dados do edital.</AlertTitle>
+          <AlertDescription>
+            Falhou a leitura de: <span className="font-mono">{consultasComErro.join(", ")}</span>. A prévia não é
+            mostrada porque apareceria com quadros e anexos “sem linha” que talvez estejam preenchidos. Recarregue a
+            página e abra a prévia de novo.
+          </AlertDescription>
+        </Alert>
+      ) : !documento ? (
+        /* Enquanto qualquer parte carrega, nada de documento pela metade: um quadro
+           sairia como pendência e um campo como [?campo:…], plausíveis e falsos. */
+        <div className="flex justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="Montando o documento" />
+        </div>
+      ) : (
+        <>
+          <CabecalhoDaPrevia cabecalho={documento.cabecalho} />
+          {documento.capitulos.map((cap) => (
+            <section key={cap.chave} className="space-y-1">
+              <h3 className="text-sm font-semibold uppercase">
+                {cap.numero !== null && `${cap.numero}. `}
+                {cap.titulo}
+              </h3>
+              <CorpoDoCapitulo capitulo={cap} />
+            </section>
+          ))}
+          {/* Os anexos saem DEPOIS do fecho, como nos três editais publicados. */}
+          {documento.anexos.map((anexo) => (
+            <AnexoDoEdital key={anexo.chave} anexo={anexo} />
+          ))}
+        </>
+      )}
+    </div>
   );
 }
 

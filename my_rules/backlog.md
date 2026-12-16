@@ -590,13 +590,13 @@ o detalhe da E1 e da E3.
 
 ## 📋 Editais — DOIS roadmaps novos: consertos e melhorias (2026-11-16)
 
-**Status:** 🟡 em execução — consertos E1, E2, E4 e E6 feitos (E7 fechada por decisão; falta E5, E3 + E9, e a E8 só com decisão); melhorias: M11 feita, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
+**Status:** 🟡 em execução — consertos E1, E2, E4, E5 e E6 feitos (E7 fechada por decisão; falta E3 + E9, e a E8 só com decisão); melhorias: M11 feita, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
 **Área:** módulo Editais · [`analises/roadmap-editais-consertos.yaml`](./analises/roadmap-editais-consertos.yaml) · [`analises/roadmap-editais-melhorias.yaml`](./analises/roadmap-editais-melhorias.yaml)
 
 - **Consertos (E1–E9):** ~~conferir a fatia 12 no navegador~~ (🟢 E1 feita em 20/11) · 🔴 **o cabeçalho do preâmbulo NÃO sai
   na exportação** (achado novo de 16/11, conferido por grep — a rodada 2 prometeu "vem da fatia 12"
   e ela veio sem ele) · etapa 5 (Edital 002 × publicado) · ~~a RPC do `importarAbrangencia`~~ (🟢 E4 feita em
-  16/12, movida para os concluídos) · a prévia lendo falha como vazia · ~~rodar as 12 baterias SQL~~ (🟢 E6 feita em 16/12: as 13, verdes) · a decisão do e-mail da
+  16/12, movida para os concluídos) · ~~a prévia lendo falha como vazia~~ (🟢 E5 feita em 16/12) · ~~rodar as 12 baterias SQL~~ (🟢 E6 feita em 16/12: as 13, verdes) · a decisão do e-mail da
   vista · as dívidas de transição (inventário, não execução).
 - **Melhorias (M1–M10):** as três fontes de quadro que faltam (`documentos_investidura`,
   `criterios_desempate`, taxas — absorvem 3 das 5 pendências do EDITAL PADRÃO abaixo) · as 4

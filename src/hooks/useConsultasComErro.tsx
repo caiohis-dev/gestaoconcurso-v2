@@ -3,8 +3,9 @@
  *
  * 🔴 **Por que existe.** Os hooks do módulo devolvem `data ?? []`: uma consulta que falhou
  * aparece como lista VAZIA, e o documento montado a partir dela é plausível e falso — o
- * quadro sai como "sem linha", o anexo como "nenhuma ementa". Para a prévia é tolerável;
- * para a exportação, não (fatia 12, etapa 4).
+ * quadro sai como "sem linha", o anexo como "nenhuma ementa". Usam este hook o portão da
+ * exportação (fatia 12, etapa 4) e a PRÉVIA do Studio (E5, 2026-12-16). 🔵 Até 16/12 este
+ * comentário dizia "para a prévia é tolerável" — ela mostrava a pendência falsa.
  *
  * ⚠️ **Por que olha o CACHE em vez de um `isError` em cada hook.** São uns dez hooks, alguns
  * aninhados (`useCamposDoEdital` sozinho consulta seis). Um `isError` por hook seria uma

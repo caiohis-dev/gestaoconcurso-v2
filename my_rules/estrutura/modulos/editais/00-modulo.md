@@ -38,7 +38,7 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. Falta a etapa 5 |
 | **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.0` |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
-| **Verificado** | `npm test` 2413/126 (2026-12-16) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
+| **Verificado** | `npm test` 2417/127 (2026-12-16) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
 
 **O próximo passo, nesta ordem** (consertos E1 → E2+M11 → E3):
 1. ~~**E1:** conferir a fatia 12 no navegador.~~ 🟢 **Feita em 2026-11-20** (Playwright
@@ -60,10 +60,11 @@ M6 mudam o texto do modelo e não se executam — nem em parte — até ele reab
 o que segue livre são E4, E5 e E6 (independentes). A E7 foi **fechada** no mesmo dia: manter as
 duas colunas do e-mail da vista.
 
-🟢 **2026-12-16: E6 e E4 feitas.** E6 — as baterias SQL do módulo rodadas, todas verdes. E4 — a
+🟢 **2026-12-16: E6, E4 e E5 feitas.** E6 — as baterias SQL do módulo rodadas, todas verdes. E4 — a
 importação da abrangência virou a RPC `importar_abrangencia_da_unidade` (seção da territorialidade,
 abaixo); ⚠️ tem **migration nova em `dev`**, fora de `main` e de produção até a próxima release.
-Livre agora: **E5**; depois **E3 + E9**.
+E5 — a prévia mostra a faixa de falha no lugar do documento quando alguma consulta está em erro
+(seção "Consulta que FALHA", abaixo). Livre agora: **E3 + E9** (as duas juntas, numa sessão dedicada).
 
 ## Arquivos
 
@@ -103,7 +104,7 @@ Livre agora: **E5**; depois **E3 + E9**.
 | `src/hooks/useConferenciasDoEdital.tsx` | 🔵 **fatia 12, etapa 4** — o dado dos dez painéis; `undefined` até tudo chegar |
 | `src/components/CamposDoEdital.tsx` | 🔵 **2026-11-16** — o botão "Campos do edital" no alto de cada capítulo: todo `{{campo:}}`, com rótulo, marcador copiável, onde se preenche e o valor atual |
 | `src/components/VistaDaFolha.tsx` · `src/hooks/useVistaDeProva.tsx` | 🔵 **2026-11-16** — o editor de `recursos_prova_objetiva`: e-mail e interstício da vista. Até então NENHUMA tela escrevia `regras_vista_prova` |
-| `src/hooks/useConsultasComErro.tsx` | 🔵 **fatia 12, etapa 4** — as consultas ATIVAS da tela em erro, lidas do cache do React Query |
+| `src/hooks/useConsultasComErro.tsx` | 🔵 **fatia 12, etapa 4** — as consultas ATIVAS da tela em erro, lidas do cache do React Query. Usado pelo portão da exportação e, desde 2026-12-16 (E5), pela prévia |
 | `src/components/ExportarEdital.tsx` | 🔵 **fatia 12, etapa 4** — o botão "Exportar" do Studio e o diálogo de confirmação nomeada |
 | `src/components/QuadroDoArtigo.tsx` | 🔵 **v3** — desenha um `QuadroMontado`. 🔵 Até 2026-11-16 eram cinco componentes, cada um buscando o próprio dado e montando as linhas no JSX |
 | `src/hooks/useQuadrosDoEdital.tsx` | 🔵 **v3** — `useDadosDosQuadros` (o dado dos cinco quadros, `undefined` enquanto carrega) e `useLinhasPorFonte` (a contagem para a regra `quadro-sem-dado`). 🔵 Faltava nesta tabela até 2026-11-16 |
@@ -239,10 +240,17 @@ numeradas por unidade, agrupadas por bairro, unidades na ordem da distribuição
 de cargo fora do Quadro I e unidade com rua sem vaga **vão para o fim, não somem**. Anexo sem
 nenhuma linha vira **pendência nomeada**.
 
-⚠️ **Consulta que FALHA ainda é lida como vazia.** Os hooks devolvem `data ?? []` e não expõem
-o erro, então um quadro cuja consulta falhou sai como "sem linha". Para a prévia é tolerável.
-🔵 **A exportação já distingue (etapa 4):** `useConsultasComErro` recusa antes de montar, ver
-"O PORTÃO da exportação". A prévia continua sem essa distinção.
+⚠️ **Consulta que FALHA ainda é lida como vazia pelos hooks.** Eles devolvem `data ?? []` e não
+expõem o erro, então o documento montado sai com o quadro "sem linha". **As duas telas que o
+desenham se protegem pelo mesmo `useConsultasComErro`:** a exportação recusa antes de montar
+(etapa 4, ver "O PORTÃO da exportação"), e 🔵 **desde 2026-12-16 (E5) a prévia também** — com
+consulta ativa em erro, `ConteudoDaPrevia` (em `EditalStudio.tsx`) mostra uma faixa nomeando a
+consulta **no lugar** do documento, nunca junto: não há como saber quais pendências a falha
+inventou. A faixa vem antes do spinner, porque se a falha é a do próprio edital o documento nunca
+chega. Herda a regra do portão: uma consulta ativa da tela que não alimenta o documento também
+esconde a prévia — o erro sobra para o lado seguro. Teste: `EditalStudio.previa.ui.test.tsx`.
+🔵 Até 16/12 este parágrafo dizia *"Para a prévia é tolerável… A prévia continua sem essa
+distinção"*.
 
 ### 🔵 O Markdown — a numeração sai como TEXTO (fatia 12, etapa 3, 2026-11-16)
 
