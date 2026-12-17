@@ -21,6 +21,11 @@
  *    Hoje o campo é declarado no CATÁLOGO (`CargoDialog`, em `/candidatos/cargos`), porque
  *    é propriedade do cargo e não deste edital. O anteparo de verdade está na fatia 8: o
  *    trigger `IN001` em `documentos_investidura`.
+ *
+ * 3. 🔵 **Habilitação e carga horária só ganharam campo em 2026-12-16 (E10).** As colunas
+ *    existiam desde a fatia 2 e o Quadro I gerado já IMPRIMIA a habilitação — que, sem tela
+ *    que a escrevesse, saía "—" em todo edital real. Quem achou foi a montagem do 002 na E3,
+ *    e só depois: os dados tinham entrado por SQL, que não passa por aqui.
  */
 import { useState } from "react";
 import { useCargos } from "@/hooks/useCargos";
@@ -28,11 +33,19 @@ import { useEditalCargos, type EditalCargo } from "@/hooks/useEditalCargos";
 import { useAcoesAfirmativas } from "@/hooks/useAcoesAfirmativas";
 import { sugerirCotas } from "@/lib/edital-cotas";
 import { avisosDeCotasDaLinha, percentuaisDeclarados } from "@/lib/edital-conferencias";
+import { UNIDADES_DE_CARGA_HORARIA } from "@/lib/edital-documento";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Trash2, AlertTriangle } from "lucide-react";
+
+/** Rótulo de cada unidade no seletor; o sufixo impresso no Quadro I é o de `UNIDADES_DE_CARGA_HORARIA`. */
+const ROTULO_DA_UNIDADE: Record<keyof typeof UNIDADES_DE_CARGA_HORARIA, string> = {
+  HORAS_AULA_SEMANAIS: "horas-aula por semana",
+  HORAS_SEMANAIS: "horas por semana",
+  HORAS_MENSAIS: "horas por mês",
+};
 
 /** Conselhos que a fatia 8 conhece. `NENHUM` é afirmação, diferente de não preenchido. */
 const CONSELHOS = ["NENHUM", "COREN", "CRM", "CREF", "OAB", "CRO", "CRF", "CRP", "CRN", "CREA", "CRC", "CRESS", "CRMV", "CRB", "CRFa"] as const;
@@ -58,6 +71,11 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
   const disponiveis = cargos.filter((c) => !jaNoQuadro.has(c.id));
 
   /**
+   * 🔴 Toda gravação manda SÓ a coluna mexida (mais a chave `cargo_id`), nunca `...linha`.
+   * Até 2026-12-16 mandava a linha inteira como estava na ÚLTIMA LEITURA: escolher a unidade
+   * da carga logo depois de digitar o número regravava o número antigo por cima, calado —
+   * provado no navegador (E10). O upsert do PostgREST só atualiza as colunas do payload.
+   *
    * Mudar o TOTAL recalcula a sugestão das três colunas. ⚠️ Sobrescreve o que o usuário
    * tenha editado à mão — é o comportamento certo: ele acabou de mudar a base do cálculo.
    * Editar AC/PCD/CN depois disso não mexe no total.
@@ -65,12 +83,12 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
   const aoMudarTotal = (linha: EditalCargo, valor: string) => {
     const total = numeroOuNulo(valor);
     if (total === null) {
-      salvar({ ...linha, vagas_total: null });
+      salvar({ cargo_id: linha.cargo_id, vagas_total: null });
       return;
     }
     const s = sugerirCotas(total, declarados);
     salvar({
-      ...linha,
+      cargo_id: linha.cargo_id,
       vagas_total: s.total,
       vagas_ampla_concorrencia: s.amplaConcorrencia,
       vagas_pcd: s.pcd,
@@ -131,6 +149,8 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                 <TableHead className="w-24">AC</TableHead>
                 <TableHead className="w-24">PCD</TableHead>
                 <TableHead className="w-24">CN</TableHead>
+                <TableHead className="min-w-[16rem]">Habilitação</TableHead>
+                <TableHead className="w-64">Carga horária</TableHead>
                 <TableHead className="w-36">Vencimento</TableHead>
                 <TableHead className="w-10"></TableHead>
               </TableRow>
@@ -147,7 +167,7 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                         defaultValue={linha.codigo_inscricao ?? ""}
                         placeholder="MT 22"
                         className="min-w-[5.5rem]"
-                        onBlur={(e) => salvar({ ...linha, codigo_inscricao: e.target.value || null })}
+                        onBlur={(e) => salvar({ cargo_id: linha.cargo_id, codigo_inscricao: e.target.value || null })}
                       />
                     </TableCell>
                     <TableCell>
@@ -162,19 +182,48 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                     </TableCell>
                     <TableCell>
                       <Input type="number" min={0} className="min-w-[4.5rem] text-right tabular-nums" defaultValue={linha.vagas_ampla_concorrencia ?? ""}
-                        onBlur={(e) => salvar({ ...linha, vagas_ampla_concorrencia: numeroOuNulo(e.target.value) })} />
+                        onBlur={(e) => salvar({ cargo_id: linha.cargo_id, vagas_ampla_concorrencia: numeroOuNulo(e.target.value) })} />
                     </TableCell>
                     <TableCell>
                       <Input type="number" min={0} className="min-w-[4.5rem] text-right tabular-nums" defaultValue={linha.vagas_pcd ?? ""}
-                        onBlur={(e) => salvar({ ...linha, vagas_pcd: numeroOuNulo(e.target.value) })} />
+                        onBlur={(e) => salvar({ cargo_id: linha.cargo_id, vagas_pcd: numeroOuNulo(e.target.value) })} />
                     </TableCell>
                     <TableCell>
                       <Input type="number" min={0} className="min-w-[4.5rem] text-right tabular-nums" defaultValue={linha.vagas_negros ?? ""}
-                        onBlur={(e) => salvar({ ...linha, vagas_negros: numeroOuNulo(e.target.value) })} />
+                        onBlur={(e) => salvar({ cargo_id: linha.cargo_id, vagas_negros: numeroOuNulo(e.target.value) })} />
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        defaultValue={linha.habilitacao ?? ""}
+                        placeholder="Licenciatura Plena em Matemática"
+                        aria-label={`Habilitação de ${nomeDoCargo(linha.cargo_id)}`}
+                        onBlur={(e) => salvar({ cargo_id: linha.cargo_id, habilitacao: e.target.value.trim() || null })}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Input type="number" step="0.5" min={0} className="w-20 text-right tabular-nums"
+                          defaultValue={linha.carga_horaria_valor ?? ""}
+                          aria-label={`Carga horária de ${nomeDoCargo(linha.cargo_id)}`}
+                          onBlur={(e) => salvar({ cargo_id: linha.cargo_id, carga_horaria_valor: numeroOuNulo(e.target.value) })} />
+                        <Select
+                          value={linha.carga_horaria_unidade ?? undefined}
+                          onValueChange={(u) => salvar({ cargo_id: linha.cargo_id, carga_horaria_unidade: u })}
+                        >
+                          <SelectTrigger className="w-44" aria-label={`Unidade da carga horária de ${nomeDoCargo(linha.cargo_id)}`}>
+                            <SelectValue placeholder="unidade" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Object.entries(ROTULO_DA_UNIDADE).map(([u, rotulo]) => (
+                              <SelectItem key={u} value={u}>{rotulo}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Input type="number" step="0.01" min={0} className="min-w-[8rem] text-right tabular-nums" defaultValue={linha.vencimento_base ?? ""}
-                        onBlur={(e) => salvar({ ...linha, vencimento_base: numeroOuNulo(e.target.value) })} />
+                        onBlur={(e) => salvar({ cargo_id: linha.cargo_id, vencimento_base: numeroOuNulo(e.target.value) })} />
                     </TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" aria-label={`Remover ${nomeDoCargo(linha.cargo_id)} do quadro`}
@@ -183,7 +232,7 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                       </Button>
                     </TableCell>
                     {avisos.length > 0 && (
-                      <TableCell colSpan={8} className="pt-0">
+                      <TableCell colSpan={10} className="pt-0">
                         <ul className="space-y-0.5 text-xs text-amber-700">
                           {avisos.map((a, i) => (
                             <li key={i} className="flex items-center gap-1">

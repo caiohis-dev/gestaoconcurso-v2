@@ -19,6 +19,7 @@ import {
   montarEditalCompleto,
   montarQuadro,
   quadroDeCargos,
+  cargaHoraria,
   quadroDeTitulos,
   quadroDoCronograma,
   resolverMarcadores,
@@ -73,7 +74,10 @@ const SEM_DADOS: DadosDosQuadros = {
 const EC = (id: string, cargo_id: string) => ({
   id,
   cargo_id,
+  codigo_inscricao: null,
   habilitacao: null,
+  carga_horaria_valor: null,
+  carga_horaria_unidade: null,
   vagas_total: null,
   vagas_ampla_concorrencia: null,
   vagas_pcd: null,
@@ -259,9 +263,37 @@ describe("os quadros", () => {
       nomesDosCargos: new Map([["c1", "DOCENTE I"]]),
     });
     expect(q.pendencia).toBeNull();
-    expect(q.linhas[0].slice(0, 6)).toEqual(["DOCENTE I", "Licenciatura", "17", "12", "2", "3"]);
-    expect(q.linhas[0][6].replace(/\s/g, " ")).toBe("R$ 3.036,00");
-    expect(q.linhas[1]).toEqual(["(cargo fora do catálogo)", "—", "—", "—", "—", "—", "—"]);
+    expect(q.linhas[0].slice(0, 7)).toEqual(["—", "DOCENTE I", "17", "12", "2", "3", "Licenciatura"]);
+    expect(q.linhas[0][8].replace(/\s/g, " ")).toBe("R$ 3.036,00");
+    expect(q.linhas[1]).toEqual(["—", "(cargo fora do catálogo)", "—", "—", "—", "—", "—", "—", "—"]);
+  });
+
+  it("🔴 Quadro I com CÓDIGO e CARGA HORÁRIA, na ordem dos publicados — as linhas do 002 (E10)", () => {
+    // Até 2026-12-16 as duas colunas eram gravadas e não saíam: o 002 publica "AR 01" e
+    // "18h/aula", e o gerado não tinha onde pôr nenhum dos dois.
+    const q = quadroDeCargos({
+      ...SEM_DADOS,
+      cargosDoEdital: [
+        { ...EC("ec1", "c1"), codigo_inscricao: "MT 22", habilitacao: "Licenciatura Plena em Matemática", carga_horaria_valor: 18,
+          carga_horaria_unidade: "HORAS_AULA_SEMANAIS", vagas_total: 17, vagas_ampla_concorrencia: 12, vagas_pcd: 2, vagas_negros: 3, vencimento_base: 1807.29 },
+        { ...EC("ec2", "c2"), codigo_inscricao: "DC 25", carga_horaria_valor: 27, carga_horaria_unidade: "HORAS_SEMANAIS" },
+      ],
+      nomesDosCargos: new Map([["c1", "Docente I – Matemática"], ["c2", "Docente II"]]),
+    });
+    expect(q.colunas.map((c) => c.titulo)).toEqual(
+      ["Código", "Cargo", "Vagas", "AC", "PcD", "Negros", "Habilitação", "Carga horária", "Vencimento"]);
+    expect(q.linhas[0].slice(0, 8)).toEqual(
+      ["MT 22", "Docente I – Matemática", "17", "12", "2", "3", "Licenciatura Plena em Matemática", "18h-aula/semana"]);
+    expect(q.linhas[0][8].replace(/\s/g, " ")).toBe("R$ 1.807,29");
+    expect(q.linhas[1][0]).toBe("DC 25");
+    expect(q.linhas[1][7]).toBe("27h/semana");
+  });
+
+  it("carga horária: a unidade vira sufixo; sem unidade o número NÃO some; fração em pt-BR", () => {
+    expect(cargaHoraria(220, "HORAS_MENSAIS")).toBe("220h/mês");
+    expect(cargaHoraria(40, null)).toBe("40h");
+    expect(cargaHoraria(22.5, "HORAS_SEMANAIS")).toBe("22,5h/semana");
+    expect(cargaHoraria(null, "HORAS_SEMANAIS")).toBe("—");
   });
 
   it("matriz: na ordem do Quadro de Cargos, não na ordem em que as disciplinas chegam", () => {
@@ -278,6 +310,16 @@ describe("os quadros", () => {
       ["ENFERMEIRO", "Legislação do SUS", "10", "2"],
       ["TÉCNICO", "Português", "10", "1"],
     ]);
+  });
+
+  it("🔴 peso FRACIONÁRIO sai em pt-BR — '2,5', não '2.5' (E9)", () => {
+    const q = matrizDaProva({
+      ...SEM_DADOS,
+      cargosDoEdital: [EC("ec1", "c1")],
+      nomesDosCargos: new Map([["c1", "ENFERMEIRO"]]),
+      disciplinas: [{ id: "d1", edital_cargo_id: "ec1", nome_disciplina: "SUS", quantidade_questoes: 20, peso_por_questao: 2.5 }],
+    });
+    expect(q.linhas).toEqual([["ENFERMEIRO", "SUS", "20", "2,5"]]);
   });
 
   it("títulos: a área sai em negrito e a carga horária só quando declarada", () => {

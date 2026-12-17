@@ -590,7 +590,7 @@ o detalhe da E1 e da E3.
 
 ## 📋 Editais — DOIS roadmaps novos: consertos e melhorias (2026-11-16)
 
-**Status:** 🟡 em execução — consertos E1, E2, E4, E5, E6 e E11 feitos (E7 fechada por decisão; E3 montada e comparada em 16/12 — achados triados: E10 e E12 abertas, M12–M15 novas; E9 só falta decidir o formato; a E8 só com decisão); melhorias: M11 e M5 feitas, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
+**Status:** 🟡 em execução — consertos E1, E2, E4, E5, E6, E9, E10 e E11 feitos (E7 fechada por decisão; E3 montada e comparada em 16/12, achados triados; E12 aberta; a E8 só com decisão). 🔴 **Aberta a E13**, nascida da E10: 8 telas do módulo gravam `{ ...linha }` da última leitura e podem desfazer, calado, o campo recém-digitado (provado no Quadro I, já consertado lá). Melhorias: M11 e M5 feitas, M12–M15 novas, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
 **Área:** módulo Editais · [`analises/roadmap-editais-consertos.yaml`](./analises/roadmap-editais-consertos.yaml) · [`analises/roadmap-editais-melhorias.yaml`](./analises/roadmap-editais-melhorias.yaml)
 
 - **Consertos (E1–E9):** ~~conferir a fatia 12 no navegador~~ (🟢 E1 feita em 20/11) · 🔴 **o cabeçalho do preâmbulo NÃO sai

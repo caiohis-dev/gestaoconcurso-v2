@@ -8,7 +8,7 @@
 roadmap:
   titulo: "Editais — consertos (defeitos, dívidas e verificações pendentes)"
   criado: "2026-11-16"
-  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E11 feitas; E3 MONTADA E COMPARADA (16/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E10 e E12 abertas; E7 FECHADA por decisão (19/11); E8 só com decisão; E9 só falta decidir o formato"
+  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E9, E10, E11 feitas; E3 MONTADA E COMPARADA (16/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E12 e E13 abertas; E7 FECHADA por decisão (19/11); E8 só com decisão"
   # 🔵 Até 2026-12-16 esta linha dizia "⏳ NÃO INICIADO" — envelheceu a cada etapa entregue.
 
   origem: >
@@ -287,6 +287,11 @@ roadmap:
         - "Formatar em pt-BR na montagem (um só lugar: prévia e .md desenham o mesmo documento)."
         - "Teste com peso FRACIONÁRIO afirmando o texto exato — e falsificá-lo voltando ao String()."
       custo: "baixo — uma linha + teste; pode ir junto da E3, que abre o publicado de qualquer forma"
+      feita_em_2026_12_16: >
+        🟢 FEITA. Medido na E3: NENHUM dos três publicados imprime o peso no quadro (é "valendo
+        1 ponto cada", no texto) — então não há forma publicada a copiar, e vale a do resto do
+        documento: pt-BR sem casas fixas ("2,5", "1"), pela mesma `numeroBR` que formata a carga
+        horária. Teste com peso 2,5; falsificado voltando ao String() (cai).
 
     # ── 🔵 Nascida da E3 (montagem do 002, 2026-12-16), classificada DEFEITO pelo usuário ──
     - id: E10
@@ -304,6 +309,28 @@ roadmap:
         - "Teste afirmando as células exatas do 002 — e falsificá-lo tirando a coluna."
         - "Rodar a E3 de novo (exportar o 002 e comparar) como controle positivo."
       custo: "baixo — uma função + teste; a forma da carga é a única decisão"
+      premissa_corrigida_em_2026_12_16: >
+        ⚠️ "digita-se no formulário" valia só para o CÓDIGO. A carga horária NÃO tinha campo em
+        tela nenhuma desde a fatia 2 — e a HABILITAÇÃO também não, embora o Quadro I já a
+        imprimisse: em edital real ela saía "—". A E3 não viu porque o 002 foi montado por SQL.
+        Medido varrendo as colunas lidas pela montagem contra src/components e src/pages: as
+        únicas sem tela eram essas três + cadastro_reserva e regime_plantao_permitido (que o
+        documento não imprime) + permite_zerar_disciplina e intervalos_permitidos (só o linter lê).
+      feita_em_2026_12_16: >
+        🟢 FEITA. Quadro I = Código · Cargo · Vagas · AC · PcD · Negros · Habilitação · Carga
+        horária · Vencimento (a ordem dos três publicados). A carga sai "18h-aula/semana",
+        "27h/semana", "220h/mês": o cabeçalho é um só e os publicados mudam a periodicidade no
+        cabeçalho ("Semanal", "Mensal"), então a unidade vai na célula, como no 004
+        ("40h/semana"). Sem unidade declarada sai "40h" — o número não some.
+        O editor do Quadro I ganhou Habilitação e Carga horária (número + unidade).
+        🔴 Achado NO MESMO PASSE, no navegador: digitar a carga e logo escolher a unidade
+        regravava o número ANTIGO — cada gravação mandava `{ ...linha }` da última leitura, e o
+        upsert sobrescrevia a coluna recém-digitada. Calado: o 20 digitado voltava a 18. Agora
+        cada gravação manda só a coluna mexida; a mesma sequência rápida no navegador guarda o
+        24. Teste afirma o payload exato; falsificado voltando ao `...linha` (cai). As outras
+        telas do módulo seguem com o padrão — ver E13.
+        Controle no caso real: o 002 exportado pela tela sai com as 9 linhas do publicado
+        (AR 01 … DC 25, 18h-aula/semana e 27h/semana), e o texto fora das tabelas idêntico à v6.
 
     - id: E11
       nome: "O lembrete de redação acusava 'Todo' e o verbo 'preencher'"
@@ -344,6 +371,25 @@ roadmap:
         - "⚠️ Perda silenciosa: artigo escondido não pode sumir da TELA de edição — lá ele aparece marcado, para quem liga o capítulo saber o que volta."
         - "Controle positivo: o 002 (desligado) sai sem os 4 e sem pendência; um edital com o capítulo ligado sai com os 4 numerados como no 004."
       custo: "médio — migration + RPC + montagem + linter + tela + testes + bateria"
+
+    # ── 🔵 Nascida da E10 (2026-12-16) ──
+    - id: E13
+      nome: "Editores que gravam `{ ...linha }` da última leitura podem desfazer o campo recém-digitado"
+      prioridade: "🔴 perda silenciosa — mesmo defeito consertado no Quadro I pela E10; não executado"
+      premissa_conferida: >
+        Provado no Quadro I, no navegador: dois campos da mesma linha editados em sequência
+        rápida → a segunda gravação reenvia o valor ANTIGO do primeiro (a linha em memória é a
+        de antes da releitura) e o upsert grava por cima. Sem erro, sem aviso. Contagem de
+        gravações `salvar({ ...x, … })` por tela: InscricaoTaxasEIsencao 10, QuadroDeTitulos 6,
+        MatrizDaProva 3, ConteudoProgramatico 3, TerritorialidadeELotacao 2,
+        ChecklistDeInvestidura 2, CronogramaEtapas 2, CriteriosDeDesempate 1. ⚠️ Contagem, não
+        prova: só é defeito onde a mesma linha tem DOIS ou mais campos editáveis — medir tela a
+        tela antes de mexer.
+      entrega:
+        - "Por tela: confirmar no navegador (sequência rápida, como na E10) ANTES de mudar — a premissa desta etapa é extrapolada de uma tela só."
+        - "Gravar só a coluna mexida + a chave (id ou a do upsert). ⚠️ Conferir o que o hook faz com o payload: update por id aceita parcial; upsert precisa das colunas NOT NULL sem default."
+        - "Teste por tela afirmando o payload exato (o modelo é QuadroDeCargos.ui.test.tsx) e falsificado voltando ao espalhamento."
+      custo: "médio — 8 telas, mecânico depois de medir"
 
   # ═══════════════════════════════════════════════════════════════════════════
   nao_sao_consertos: |

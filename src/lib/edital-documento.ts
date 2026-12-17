@@ -115,7 +115,10 @@ export interface DadosDosQuadros {
   cargosDoEdital: readonly {
     id: string;
     cargo_id: string;
+    codigo_inscricao: string | null;
     habilitacao: string | null;
+    carga_horaria_valor: number | null;
+    carga_horaria_unidade: string | null;
     vagas_total: number | null;
     vagas_ampla_concorrencia: number | null;
     vagas_pcd: number | null;
@@ -135,14 +138,39 @@ export interface DadosDosQuadros {
 const col = (titulo: string, numerica = false): ColunaDoQuadro => ({ titulo, numerica });
 const ouTraco = (v: string | number | null | undefined) => (v === null || v === undefined ? "—" : String(v));
 
+/** Número em pt-BR, sem casas fixas: 1 → "1", 2.5 → "2,5", 1807.29 → "1.807,29". */
+const numeroBR = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+
+/**
+ * A unidade da carga horária, como sufixo da célula. 🔵 E10, 2026-12-16 — medido: o 002 imprime
+ * "18h/aula" e "27 horas" sob "Carga Horária Semanal", o 003 "220 horas" sob "Mensal", o 004
+ * "40h/semana" sob "Carga Horária". Cada edital escreve de um jeito, e o cabeçalho é o que diz
+ * a periodicidade; aqui o cabeçalho é um só, então a célula carrega a unidade (forma do 004).
+ */
+export const UNIDADES_DE_CARGA_HORARIA = {
+  HORAS_AULA_SEMANAIS: "h-aula/semana",
+  HORAS_SEMANAIS: "h/semana",
+  HORAS_MENSAIS: "h/mês",
+} as const;
+
+/** "18h-aula/semana". Sem unidade declarada sai só "18h" — o número não some. */
+export function cargaHoraria(valor: number | null, unidade: string | null): string {
+  if (valor === null) return "—";
+  const sufixo = UNIDADES_DE_CARGA_HORARIA[unidade as keyof typeof UNIDADES_DE_CARGA_HORARIA] ?? "h";
+  return `${numeroBR(valor)}${sufixo}`;
+}
+
 function pendente(fonte: string, colunas: ColunaDoQuadro[], motivo: string): QuadroMontado {
   return { fonte, colunas, linhas: [], pendencia: motivo };
 }
 
 export function quadroDeCargos(d: DadosDosQuadros): QuadroMontado {
+  // 🔵 E10 (2026-12-16): Código e Carga horária entraram, e a Habilitação foi para depois das
+  // vagas — a ordem dos três publicados (Código · Cargo · vagas · Habilitação · Carga ·
+  // Vencimento). Até então o código e a carga eram digitados/gravados e não saíam no documento.
   const colunas = [
-    col("Cargo"), col("Habilitação"), col("Vagas", true), col("AC", true),
-    col("PcD", true), col("Negros", true), col("Vencimento", true),
+    col("Código"), col("Cargo"), col("Vagas", true), col("AC", true), col("PcD", true),
+    col("Negros", true), col("Habilitação"), col("Carga horária"), col("Vencimento", true),
   ];
   if (d.cargosDoEdital.length === 0) {
     return pendente("cargos", colunas, "Nenhum cargo no Quadro de Cargos — a tabela sairia vazia.");
@@ -152,12 +180,14 @@ export function quadroDeCargos(d: DadosDosQuadros): QuadroMontado {
     colunas,
     pendencia: null,
     linhas: d.cargosDoEdital.map((c) => [
+      ouTraco(c.codigo_inscricao),
       d.nomesDosCargos.get(c.cargo_id) ?? "(cargo fora do catálogo)",
-      ouTraco(c.habilitacao),
       ouTraco(c.vagas_total),
       ouTraco(c.vagas_ampla_concorrencia),
       ouTraco(c.vagas_pcd),
       ouTraco(c.vagas_negros),
+      ouTraco(c.habilitacao),
+      cargaHoraria(c.carga_horaria_valor, c.carga_horaria_unidade),
       c.vencimento_base === null
         ? "—"
         : c.vencimento_base.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
@@ -182,7 +212,10 @@ export function matrizDaProva(d: DadosDosQuadros): QuadroMontado {
           d.nomesDosCargos.get(ec.cargo_id) ?? "(cargo)",
           x.nome_disciplina,
           String(x.quantidade_questoes),
-          String(x.peso_por_questao),
+          // 🔵 E9 (2026-12-16): era String(), que dava "2.5" ao lado de "R$ 2.345,67". Nenhum
+          // dos três publicados imprime o peso no quadro (é "valendo 1 ponto cada", no texto),
+          // então o formato é o do resto do documento: pt-BR, sem casas fixas.
+          numeroBR(x.peso_por_questao),
         ]),
     ),
   };

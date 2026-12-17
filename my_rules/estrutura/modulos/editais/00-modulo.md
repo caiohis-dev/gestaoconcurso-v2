@@ -76,6 +76,13 @@ redação que acusava "Todo"/"preencher" foi **consertado (E11)**, e os artigos 
 **sumir sozinhos** com o capítulo desligado (**E12**, decisão do usuário: a restrição é rara). A
 fatia 12 fecha depois de E10 e E12.
 
+🟢 **2026-12-16: E10 e E9 feitas.** O Quadro I imprime **código e carga horária** (seção do Quadro I,
+abaixo) e o peso por questão sai em pt-BR ("2,5"). No mesmo passe apareceram duas coisas que a E3
+não podia ver, porque montou o 002 por SQL: **habilitação e carga horária não tinham campo em tela
+nenhuma**, e o editor do Quadro I **desfazia calado o campo recém-digitado**. As duas foram
+consertadas no Quadro I. O mesmo padrão de gravação continua em outras 8 telas do módulo: é a
+**E13**.
+
 🟢 **2026-12-16: M5 feita** (melhorias) — três campos novos e o modelo na versão 1.1, corrigindo um
 defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante", abaixo.
 
@@ -1303,6 +1310,12 @@ AC    = total − PD − CN
 Cada grupo de dados descarta uma hipótese: **não é teto** (Arte tem 1 vaga e declara zero PCD), **não é piso** (Ed. Física tem 8 e declara 1), **é meio-para-cima e não meio-para-o-par** (Docente II: 0,5 → 1), e **a base é o total** (Matemática declara 2, que é 10% de 17 e não de 12).
 
 🔴 **Na tela, quem preenche digita o TOTAL** e o sistema propõe as três colunas. Inverter daria 11 de PCD onde o Edital 003 publica 16.
+
+🔵 **As colunas do quadro gerado (E10, 2026-12-16):** Código · Cargo · Vagas · AC · PcD · Negros · Habilitação · Carga horária · Vencimento — a ordem dos três publicados. Até essa data o código e a carga eram gravados e não saíam no documento. A carga sai com a unidade **na célula** (`18h-aula/semana`, `27h/semana`, `220h/mês`, por `cargaHoraria` e `UNIDADES_DE_CARGA_HORARIA` em `edital-documento.ts`). Os publicados põem a periodicidade no cabeçalho ("Carga Horária Semanal" no 002, "Mensal" no 003), mas aqui o cabeçalho é um só e cada linha pode ter unidade diferente. Carga sem unidade sai `40h`, para o número não sumir.
+
+⚠️ **Habilitação e carga horária só ganharam campo no editor em 2026-12-16.** As colunas existiam desde esta fatia, e a habilitação já era impressa. Sem tela que as escrevesse, ela saía "—" em todo edital real.
+
+🔴 **Cada gravação do editor manda SÓ a coluna mexida** (mais `cargo_id`), nunca `{ ...linha }`. A linha em memória é a da última leitura. Quem digitava a carga e logo escolhia a unidade **regravava o número antigo por cima**, sem erro: provado no navegador, onde o 20 digitado voltava a 18. O teste `QuadroDeCargos.ui.test.tsx` afirma o payload exato. ⚠️ As outras telas do módulo ainda espalham a linha (**E13**).
 
 🔵 **Os 10% e 20% são PADRÃO, não constante da regra (corrigido em 2026-09-16).** Até então `sugerirCotas` usava os dois fixos, enquanto o `percentual_reserva` declarado nos capítulos [8] e [9] era gravado, exibido e **nunca lido pelo cálculo**. Um edital podia declarar 15% no texto e publicar o Quadro I com números de 10% — divergência silenciosa dentro do mesmo documento, que é a classe de defeito deste módulo. Hoje o capítulo manda no cálculo, e os valores fixos só valem enquanto nada foi declarado.
 
