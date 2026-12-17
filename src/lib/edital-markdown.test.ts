@@ -326,6 +326,7 @@ describe("⭐ o edital modelo inteiro (controle positivo)", () => {
     cargosDoEdital: [],
     nomesDosCargos: new Map(),
     disciplinas: [],
+    configsDaProva: [],
     titulos: [],
     distribuicao: [],
     nomesDasUnidades: new Map(),

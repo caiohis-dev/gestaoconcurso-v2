@@ -33,7 +33,7 @@ import {
   resolverCampos,
 } from "@/lib/edital-campos";
 import { formatarDatasDaEtapa, type EtapaCronograma } from "@/lib/edital-cronograma";
-import type { Disciplina } from "@/lib/edital-prova";
+import { minimoParaAprovacao, type Disciplina } from "@/lib/edital-prova";
 import type { TituloItem } from "@/lib/edital-titulos";
 import { agruparPorBairro, type VagasNaUnidade } from "@/lib/edital-territorialidade";
 import type { Ementa } from "@/lib/edital-conteudo";
@@ -129,6 +129,12 @@ export interface DadosDosQuadros {
   /** `cargos.id` → nome. */
   nomesDosCargos: ReadonlyMap<string, string>;
   disciplinas: readonly (Disciplina & { id: string; edital_cargo_id: string })[];
+  /** O total e a nota de corte de cada cargo (`provas_objetivas_config`) — M13. */
+  configsDaProva: readonly {
+    edital_cargo_id: string;
+    total_questoes: number | null;
+    nota_corte_percentual: number | null;
+  }[];
   titulos: readonly (TituloItem & { id: string; edital_cargo_id: string })[];
   distribuicao: readonly (VagasNaUnidade & { id: string; edital_cargo_id: string })[];
   /** `unidades_lotacao.id` → nome. */
@@ -196,29 +202,56 @@ export function quadroDeCargos(d: DadosDosQuadros): QuadroMontado {
   };
 }
 
+/**
+ * O Quadro II, de `provas_disciplinas` + `provas_objetivas_config`.
+ *
+ * 🔵 M13 (2026-12-17), decisões do usuário: formato LONGO (uma linha por cargo × disciplina, o
+ * total e o mínimo repetidos em cada linha do cargo), SEM a coluna de peso (os três publicados
+ * dizem "valendo 1 (um) ponto cada uma" no texto, e `conferirProva` acusa peso ≠ 1) e o mínimo
+ * ARREDONDADO PARA CIMA (`minimoParaAprovacao`). Até 17/12 eram Cargo · Disciplina · Questões ·
+ * Peso, e o modelo mandava o candidato à "pontuação mínima indicada para o seu cargo" sem que
+ * quadro nenhum a indicasse.
+ *
+ * ⚠️ Cargo com disciplina e SEM total ou SEM nota de corte deixa o quadro inteiro PENDENTE,
+ * nomeando o cargo: o mínimo sairia "—", e é a regra de aprovação. Isso fica no quadro, e não em
+ * `conferirProva`, de propósito — o painel não acusa total vazio enquanto a matriz é montada.
+ */
 export function matrizDaProva(d: DadosDosQuadros): QuadroMontado {
-  const colunas = [col("Cargo"), col("Disciplina"), col("Questões", true), col("Peso por questão", true)];
+  const colunas = [
+    col("Cargo"), col("Disciplina"), col("Questões", true),
+    col("Total de questões", true), col("Mínimo para aprovação", true),
+  ];
   if (d.disciplinas.length === 0) {
     return pendente("disciplinas", colunas, "Nenhuma disciplina na matriz da prova — a tabela sairia vazia.");
+  }
+  // A ordem é a do Quadro de Cargos, e dentro dele a da matriz: é a ordem do documento.
+  const cargos = d.cargosDoEdital
+    .map((ec) => ({
+      nome: d.nomesDosCargos.get(ec.cargo_id) ?? "(cargo)",
+      disciplinas: d.disciplinas.filter((x) => x.edital_cargo_id === ec.id),
+      config: d.configsDaProva.find((c) => c.edital_cargo_id === ec.id),
+    }))
+    .filter((c) => c.disciplinas.length > 0);
+
+  const incompletos = cargos.filter((c) => !c.config?.total_questoes || !c.config?.nota_corte_percentual);
+  if (incompletos.length > 0) {
+    return pendente(
+      "disciplinas",
+      colunas,
+      `Sem total de questões ou sem nota de corte: ${incompletos.map((c) => c.nome).join(", ")} — ` +
+        "o mínimo para aprovação sairia \"—\".",
+    );
   }
   return {
     fonte: "disciplinas",
     colunas,
     pendencia: null,
-    // A ordem é a do Quadro de Cargos, e dentro dele a da matriz: é a ordem do documento.
-    linhas: d.cargosDoEdital.flatMap((ec) =>
-      d.disciplinas
-        .filter((x) => x.edital_cargo_id === ec.id)
-        .map((x) => [
-          d.nomesDosCargos.get(ec.cargo_id) ?? "(cargo)",
-          x.nome_disciplina,
-          String(x.quantidade_questoes),
-          // 🔵 E9 (2026-12-16): era String(), que dava "2.5" ao lado de "R$ 2.345,67". Nenhum
-          // dos três publicados imprime o peso no quadro (é "valendo 1 ponto cada", no texto),
-          // então o formato é o do resto do documento: pt-BR, sem casas fixas.
-          numeroBR(x.peso_por_questao),
-        ]),
-    ),
+    linhas: cargos.flatMap(({ nome, disciplinas, config }) => {
+      const total = config!.total_questoes!;
+      const corte = config!.nota_corte_percentual!;
+      const minimo = `${minimoParaAprovacao(total, corte)} (${numeroBR(corte)}%)`;
+      return disciplinas.map((x) => [nome, x.nome_disciplina, String(x.quantidade_questoes), String(total), minimo]);
+    }),
   };
 }
 

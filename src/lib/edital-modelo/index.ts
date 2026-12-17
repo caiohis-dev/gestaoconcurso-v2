@@ -39,7 +39,7 @@ export type { ArtigoDoModelo, CapituloDoModelo };
  * migration de cada rodada — e é de lá que a clonagem a lê, nunca daqui. Este valor existe
  * para a migration ser gerada a partir de um lugar só; o teste confere que os dois batem.
  */
-export const VERSAO = "1.2";
+export const VERSAO = "1.3";
 
 export const CAPITULOS_DO_MODELO: readonly CapituloDoModelo[] = [
   PREAMBULO,
@@ -160,6 +160,11 @@ export function sqlDoCapitulo(chave: string): string {
  * O teste confere que cada artigo com `soComCapitulo` tem o seu `UPDATE` em alguma migration
  * `modelo_edital_*`: marcar no TS sem levar ao banco faria o modelo nascer sem a marca.
  */
+// 🔵 A versão em que a marca NASCEU (E12), e não a `VERSAO` corrente: o NOTICE gerado tem de
+// reproduzir a migration da 1.2, que já foi aplicada e não se edita. Até 2026-12-17 usava
+// `VERSAO`, e subir o modelo para 1.3 (M13) desfez a igualdade com o que está no banco.
+const VERSAO_DA_MARCA = "1.2";
+
 export function sqlDaMarca(chave: string, ordem: number): string {
   const artigo = CAPITULO_DO_MODELO_POR_CHAVE.get(chave)?.artigos[ordem];
   if (!artigo?.soComCapitulo) throw new Error(`O artigo ${ordem} de "${chave}" não tem soComCapitulo.`);
@@ -170,7 +175,7 @@ export function sqlDaMarca(chave: string, ordem: number): string {
     `   WHERE ${onde};`,
     "  GET DIAGNOSTICS v_n = ROW_COUNT;",
     "  IF v_n = 0 THEN",
-    `    RAISE NOTICE 'Modelo ${VERSAO}: o artigo de % (ordem %) foi editado pela tela e NAO foi marcado — marque-o a mao se ainda depender de %.', ${literal(chave)}, ${ordem}, ${literal(artigo.soComCapitulo)};`,
+    `    RAISE NOTICE 'Modelo ${VERSAO_DA_MARCA}: o artigo de % (ordem %) foi editado pela tela e NAO foi marcado — marque-o a mao se ainda depender de %.', ${literal(chave)}, ${ordem}, ${literal(artigo.soComCapitulo)};`,
     "  END IF;",
   ].join("\n");
 }

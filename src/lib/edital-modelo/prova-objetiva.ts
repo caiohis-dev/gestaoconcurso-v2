@@ -39,10 +39,13 @@
  * cargo**. E `{{campo:}}` é escalar e por edital: qualificador por cargo foi medido e
  * rejeitado, porque valor que varia por cargo nunca aparece em frase nos três editais reais.
  *
- * O quadro gerado ainda não rende essas colunas (só cargo × disciplina × questões × peso),
- * então os três tempos ficam como `{{redigir:}}`, **nomeando de onde o número sai**, e a nota
- * de corte é descrita como *"a pontuação mínima indicada para o seu cargo"*, sem número.
- * ⏳ Registrado no backlog: quando a matriz render essas colunas, o texto aponta para ela.
+ * Os três tempos ficam como `{{redigir:}}`, **nomeando de onde o número sai**: o quadro não os
+ * rende. 🔵 **A nota de corte, sim, desde a versão 1.3 (M13, 2026-12-17):** o quadro passou a
+ * trazer total de questões e mínimo para aprovação por cargo, e perdeu a coluna de peso. Os
+ * três artigos que falavam dele seguiram: *"pelo peso por questão indicados no quadro"* virou
+ * *"valendo 1 (um) ponto cada uma"* (a frase dos três publicados), e *"a pontuação mínima
+ * indicada para o seu cargo"* — que nenhum quadro indicava — virou *"o mínimo de questões
+ * indicado para o seu cargo no quadro deste capítulo"*. Peso ≠ 1 é erro em `conferirProva`.
  *
  * ── ⚠️ Correções de transcrição ──────────────────────────────────────────────────────
  *
@@ -81,8 +84,8 @@ export const PROVA_OBJETIVA: CapituloDoModelo = {
       tipo: "item",
       nivel: 0,
       texto:
-        "A prova objetiva de cada cargo é composta pelas disciplinas, pelo número de questões e " +
-        "pelo peso por questão indicados no quadro deste capítulo.",
+        "A prova objetiva de cada cargo é composta pelas disciplinas e pelo número de questões " +
+        "indicados no quadro deste capítulo, valendo 1 (um) ponto cada uma.",
     },
     {
       // O segundo `quadro` gerado do modelo. A matriz vem de `provas_disciplinas`, uma linha por
@@ -91,8 +94,8 @@ export const PROVA_OBJETIVA: CapituloDoModelo = {
       nivel: 0,
       quadroFonte: "disciplinas",
       texto:
-        "Número de questões por disciplina e peso por questão, por cargo. O conteúdo " +
-        "programático sobre o qual as questões se baseiam segue como anexo deste Edital.",
+        "Número de questões por disciplina, total de questões e mínimo para aprovação, por cargo. " +
+        "O conteúdo programático sobre o qual as questões se baseiam segue como anexo deste Edital.",
     },
     {
       tipo: "item",
@@ -105,8 +108,8 @@ export const PROVA_OBJETIVA: CapituloDoModelo = {
       tipo: "item",
       nivel: 0,
       texto:
-        "Será considerado aprovado o candidato que atingir a pontuação mínima indicada para o seu " +
-        "cargo, **sem zerar em qualquer uma das áreas**.",
+        "Será considerado aprovado o candidato que atingir o mínimo de questões indicado para o seu " +
+        "cargo no quadro deste capítulo, **sem zerar em qualquer uma das áreas**.",
     },
     {
       tipo: "item",

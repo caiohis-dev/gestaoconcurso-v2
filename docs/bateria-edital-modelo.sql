@@ -444,6 +444,26 @@ BEGIN
   EXCEPTION WHEN others THEN
     RAISE NOTICE 'CASO 11c (marca legítima e NULL) 🔴 FALHOU — recusou o caso legítimo: % %', SQLSTATE, left(SQLERRM, 80);
   END;
+
+  -- ══ A VERSÃO 1.3 (M13, 2026-12-17) — o texto acompanha o Quadro II ════════════════════
+  -- O quadro perdeu a coluna de peso e ganhou total e mínimo. Um artigo do modelo que ainda
+  -- prometesse "peso por questão" sairia em todo edital novo apontando para coluna inexistente.
+  -- CASO 12 — nenhum artigo do modelo promete peso no quadro.
+  SELECT count(*) INTO v_n FROM public.edital_itens
+   WHERE edital_id = v_modelo AND texto ILIKE '%peso por questão%';
+  RAISE NOTICE 'CASO 12 (modelo sem "peso por questão") % artigo(s)  %', v_n,
+    CASE WHEN v_n = 0 THEN 'OK' ELSE '🔴 FALHOU — a migration 1.3 não trocou o texto' END;
+
+  -- CASO 12b — ⭐ CONTROLE POSITIVO: os três textos novos chegaram, cada um uma vez, e a versão
+  -- gravada é a 1.3. Sem este caso, o 12 passaria também com o capítulo inteiro apagado.
+  SELECT count(*) INTO v_n FROM public.edital_itens
+   WHERE edital_id = v_modelo AND capitulo_chave = 'prova_objetiva'
+     AND (texto LIKE '%valendo 1 (um) ponto cada uma.'
+       OR texto LIKE 'Número de questões por disciplina, total de questões e mínimo para aprovação, por cargo.%'
+       OR texto LIKE '%o mínimo de questões indicado para o seu cargo no quadro deste capítulo%');
+  SELECT modelo_versao INTO v_msg FROM public.editais WHERE eh_modelo;
+  RAISE NOTICE 'CASO 12b (os 3 textos da 1.3) % de 3, versão [%]  %', v_n, v_msg,
+    CASE WHEN v_n = 3 AND v_msg = '1.3' THEN 'OK' ELSE '🔴 FALHOU — texto ou versão da 1.3 não chegou' END;
 END $$;
 
 ROLLBACK;

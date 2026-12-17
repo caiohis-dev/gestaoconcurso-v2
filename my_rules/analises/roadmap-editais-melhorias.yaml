@@ -8,7 +8,7 @@
 roadmap:
   titulo: "Editais — melhorias (funcionalidade nova sobre o que está entregue)"
   criado: "2026-11-16"
-  status: "🟡 EM EXECUÇÃO — M11 feita (20/11) e M5 feita (16/12); M12–M15 nascidas da E3 (16/12), M13 marcada NECESSÁRIA; M1 a M4 e M6 CONGELADAS por decisão do usuário"
+  status: "🟡 EM EXECUÇÃO — M11 feita (20/11), M5 feita (16/12) e M13 feita (17/12); M12, M14 e M15 nascidas da E3 (16/12) e abertas; M1 a M4 e M6 CONGELADAS por decisão do usuário"
 
   decisao_2026_11_19: >
     🔴 "Não toque agora" — M1, M2, M3, M4 e M6 mudam o TEXTO DO MODELO, que a FEVRE
@@ -255,6 +255,40 @@ roadmap:
         - "Medir antes: o mínimo do 002 é '25' (número de questões), não '50%'; conferir no 003 e no 004 qual forma sai, e como arredonda com total ímpar."
         - "🔴 Se o mínimo for CALCULADO na tela a partir do percentual, traduzir a regra do banco/edital fielmente (CLAUDE.md §8) e testar com os números do 002."
         - "Formato longo (uma linha por disciplina) × largo (uma coluna por disciplina): decidir com o usuário — o largo é o do publicado."
+      decidido_em_2026_12_17: >
+        Pelo usuário, as três: (1) formato LONGO — uma linha por cargo × disciplina, com total e
+        mínimo repetidos em cada linha do cargo (o largo do publicado foi recusado); (2) SEM a
+        coluna de peso — os três publicados dizem "valendo 1 (um) ponto cada uma" no texto; (3) o
+        mínimo ARREDONDADO PARA CIMA — o edital diz "atingir o mínimo de X%", e com Math.round
+        40% de 33 imprimia 13, que são 39,4%.
+      feita_em_2026_12_17: >
+        🟢 FEITA. Medido antes: só o 002 tem prova no banco local, peso 1 nas 27 disciplinas;
+        os três publicados são exatos (50% de 50 e de 70) e não distinguem as regras de
+        arredondamento. Quadro II (matrizDaProva): Cargo · Disciplina · Questões · Total de
+        questões · Mínimo para aprovação ("25 (50%)"); o dado novo é `configsDaProva` em
+        DadosDosQuadros, vindo de useProvaObjetiva.configs. Cargo com disciplina e sem total ou
+        sem corte deixa o QUADRO pendente, nomeando o cargo — no quadro e não em conferirProva,
+        porque o painel tem um controle deliberado ("total vazio não acusa enquanto a matriz é
+        montada"). `minimoParaAprovacao` virou Math.ceil — e a tela da Matriz, que já o mostrava,
+        mudou junto. ⚠️ Eu tinha escrito que a conta precisava ser em inteiros por resíduo de
+        ponto flutuante; MEDIDO (total 1–200 × percentual com duas casas, 2 milhões de pares),
+        a conta direta nunca erra — o comentário cita a medição, não o medo.
+        `conferirProva` ganhou `peso-diferente-de-um` (erro): o documento não imprime peso.
+        🔴 O TEXTO DO MODELO TEVE DE MUDAR (versão 1.3, migration 20261217101149, guardada por
+        conteúdo como a 1.1): três artigos da prova objetiva prometiam "peso por questão" no
+        quadro e "a pontuação mínima indicada para o seu cargo", que nenhum quadro indicava.
+        No caminho, `sqlDaMarca` (E12) embutia a VERSAO corrente no NOTICE e deixou de
+        reproduzir a migration da 1.2 ao subir a versão — passou a usar a versão em que a
+        marca nasceu.
+        Testes: edital-documento (+3, com o caso do 002 e o cargo incompleto com controle
+        positivo), edital-prova (arredondamento com controle do exato, peso), edital-modelo (o
+        texto novo). Falsificado: Math.round → 3 caem; sem a pendência → 1; sem a regra do peso
+        → 1. Bateria edital-modelo ganhou CASO 12/12b, falsificados voltando o texto do modelo.
+        db reset limpo (sem NOTICE de artigo editado), as 14 baterias edital-* verdes, e o 002
+        remontado e exportado pela tela: 27 linhas, todas "50 · 25 (50%)", como o publicado.
+        ⚠️ FICA PARA O USUÁRIO: editais criados antes da 1.3 guardam o texto antigo (são
+        documentos próprios) — o artigo deles promete "peso por questão" num quadro que não o
+        imprime mais. Em produção, quais e quantos não se sabe daqui: medir lá antes de decidir.
     - id: M14
       nome: "Quadro de títulos com a linha 'TOTAL DE PONTOS'"
       prioridade: "🟡 melhoria (classificação do usuário, 2026-12-16)"

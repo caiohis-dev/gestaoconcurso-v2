@@ -534,7 +534,7 @@ Funcionalidade nova. 🔵 Até 2026-12-17 abria com a fatia 12 do Editais, *"que
 
 ## 📋 Editais — DOIS roadmaps novos: consertos e melhorias (2026-11-16)
 
-**Status:** 🟡 em execução — consertos E1, E2, E4, E5, E6 e E9 a E13 feitos (E7 fechada por decisão; E3 montada e comparada em 16/12, achados triados; a E8 só com decisão). 🟢 **E13 feita em 17/12**: medido no navegador, 9 telas desfaziam calado o campo recém-digitado; hoje toda edição grava só a coluna que mudou. 🔵 Até 2026-12-17 esta linha dizia *"aberta a E13"*. Melhorias: M11 e M5 feitas, M12–M15 novas, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
+**Status:** 🟡 em execução — consertos E1, E2, E4, E5, E6 e E9 a E13 feitos (E7 fechada por decisão; E3 montada e comparada em 16/12, achados triados; a E8 só com decisão). 🟢 **E13 feita em 17/12**: medido no navegador, 9 telas desfaziam calado o campo recém-digitado; hoje toda edição grava só a coluna que mudou. 🔵 Até 2026-12-17 esta linha dizia *"aberta a E13"*. Melhorias: M11, M5 e M13 feitas (🟢 M13 em 17/12: Quadro II com total e mínimo, mínimo arredondado para cima, sem peso, modelo 1.3), M12, M14 e M15 abertas, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
 **Área:** módulo Editais · [`analises/roadmap-editais-consertos.yaml`](./analises/roadmap-editais-consertos.yaml) · [`analises/roadmap-editais-melhorias.yaml`](./analises/roadmap-editais-melhorias.yaml)
 
 - **Consertos (E1–E13):** ~~conferir a fatia 12 no navegador~~ (🟢 E1 feita em 20/11) · ~~o cabeçalho do

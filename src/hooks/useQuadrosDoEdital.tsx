@@ -57,13 +57,14 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
       cargosDoEdital,
       nomesDosCargos: new Map(cargosQ.cargos.map((c) => [c.id, c.nome])),
       disciplinas: provaQ.disciplinas,
+      configsDaProva: provaQ.configs,
       titulos: titulosQ.itens,
       distribuicao: territorioQ.distribuicao,
       nomesDasUnidades: new Map(unidadesQ.unidades.map((u) => [u.id, u.nome])),
       etapas: cronogramaQ.etapas,
     };
   }, [
-    carregando, cargosDoEdital, cargosQ.cargos, provaQ.disciplinas, titulosQ.itens,
+    carregando, cargosDoEdital, cargosQ.cargos, provaQ.disciplinas, provaQ.configs, titulosQ.itens,
     territorioQ.distribuicao, unidadesQ.unidades, cronogramaQ.etapas,
   ]);
 }

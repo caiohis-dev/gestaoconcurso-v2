@@ -66,6 +66,7 @@ const SEM_DADOS: DadosDosQuadros = {
   cargosDoEdital: [],
   nomesDosCargos: new Map(),
   disciplinas: [],
+  configsDaProva: [],
   titulos: [],
   distribuicao: [],
   nomesDasUnidades: new Map(),
@@ -304,23 +305,85 @@ describe("os quadros", () => {
       nomesDosCargos: new Map([["c1", "ENFERMEIRO"], ["c2", "TÉCNICO"]]),
       disciplinas: [
         { id: "d1", edital_cargo_id: "ec2", nome_disciplina: "Português", quantidade_questoes: 10, peso_por_questao: 1 },
-        { id: "d2", edital_cargo_id: "ec1", nome_disciplina: "Legislação do SUS", quantidade_questoes: 10, peso_por_questao: 2 },
+        { id: "d2", edital_cargo_id: "ec1", nome_disciplina: "Legislação do SUS", quantidade_questoes: 10, peso_por_questao: 1 },
+      ],
+      configsDaProva: [
+        { edital_cargo_id: "ec1", total_questoes: 70, nota_corte_percentual: 50 },
+        { edital_cargo_id: "ec2", total_questoes: 50, nota_corte_percentual: 50 },
       ],
     });
     expect(q.linhas).toEqual([
-      ["ENFERMEIRO", "Legislação do SUS", "10", "2"],
-      ["TÉCNICO", "Português", "10", "1"],
+      ["ENFERMEIRO", "Legislação do SUS", "10", "70", "35 (50%)"],
+      ["TÉCNICO", "Português", "10", "50", "25 (50%)"],
     ]);
   });
 
-  it("🔴 peso FRACIONÁRIO sai em pt-BR — '2,5', não '2.5' (E9)", () => {
+  it("⭐ M13 — o Quadro II do 002: total e mínimo por cargo, repetidos em cada disciplina, SEM peso", () => {
+    // Publicado: Docente I · 50 questões · 10 + 15 + 25 · "Mínimo de Questões para aprovação
+    // (50% do total da prova)" 25. Formato longo e sem peso são decisões do usuário (17/12).
+    const q = matrizDaProva({
+      ...SEM_DADOS,
+      cargosDoEdital: [EC("ec1", "c1")],
+      nomesDosCargos: new Map([["c1", "Docente I – Arte"]]),
+      disciplinas: [
+        { id: "d1", edital_cargo_id: "ec1", nome_disciplina: "Língua Portuguesa", quantidade_questoes: 10, peso_por_questao: 1 },
+        { id: "d2", edital_cargo_id: "ec1", nome_disciplina: "Conhecimentos Pedagógicos", quantidade_questoes: 15, peso_por_questao: 1 },
+        { id: "d3", edital_cargo_id: "ec1", nome_disciplina: "Conhecimentos Específicos", quantidade_questoes: 25, peso_por_questao: 1 },
+      ],
+      configsDaProva: [{ edital_cargo_id: "ec1", total_questoes: 50, nota_corte_percentual: 50 }],
+    });
+    expect(q.colunas.map((c) => c.titulo)).toEqual(["Cargo", "Disciplina", "Questões", "Total de questões", "Mínimo para aprovação"]);
+    expect(q.pendencia).toBeNull();
+    expect(q.linhas).toEqual([
+      ["Docente I – Arte", "Língua Portuguesa", "10", "50", "25 (50%)"],
+      ["Docente I – Arte", "Conhecimentos Pedagógicos", "15", "50", "25 (50%)"],
+      ["Docente I – Arte", "Conhecimentos Específicos", "25", "50", "25 (50%)"],
+    ]);
+  });
+
+  it("🔴 o mínimo do quadro arredonda para CIMA e o percentual sai em pt-BR", () => {
     const q = matrizDaProva({
       ...SEM_DADOS,
       cargosDoEdital: [EC("ec1", "c1")],
       nomesDosCargos: new Map([["c1", "ENFERMEIRO"]]),
-      disciplinas: [{ id: "d1", edital_cargo_id: "ec1", nome_disciplina: "SUS", quantidade_questoes: 20, peso_por_questao: 2.5 }],
+      disciplinas: [{ id: "d1", edital_cargo_id: "ec1", nome_disciplina: "SUS", quantidade_questoes: 33, peso_por_questao: 1 }],
+      configsDaProva: [{ edital_cargo_id: "ec1", total_questoes: 33, nota_corte_percentual: 42.5 }],
     });
-    expect(q.linhas).toEqual([["ENFERMEIRO", "SUS", "20", "2,5"]]);
+    // 42,5% de 33 = 14,025 → 15. Arredondamento comum daria 14, abaixo do percentual.
+    expect(q.linhas).toEqual([["ENFERMEIRO", "SUS", "33", "33", "15 (42,5%)"]]);
+  });
+
+  it("🔴 cargo com disciplina e sem total ou sem corte deixa o quadro PENDENTE, nomeando o cargo", () => {
+    const base = {
+      ...SEM_DADOS,
+      cargosDoEdital: [EC("ec1", "c1"), EC("ec2", "c2"), EC("ec3", "c3")],
+      nomesDosCargos: new Map([["c1", "ENFERMEIRO"], ["c2", "TÉCNICO"], ["c3", "MÉDICO"]]),
+      disciplinas: [
+        { id: "d1", edital_cargo_id: "ec1", nome_disciplina: "SUS", quantidade_questoes: 50, peso_por_questao: 1 },
+        { id: "d2", edital_cargo_id: "ec2", nome_disciplina: "SUS", quantidade_questoes: 50, peso_por_questao: 1 },
+      ],
+    };
+    const q = matrizDaProva({
+      ...base,
+      configsDaProva: [
+        { edital_cargo_id: "ec1", total_questoes: 50, nota_corte_percentual: null },
+        // ec2 sem config nenhuma; ec3 sem disciplina NÃO entra na conta (não está no quadro)
+      ],
+    });
+    expect(q.linhas).toEqual([]);
+    expect(q.pendencia).toContain("ENFERMEIRO, TÉCNICO");
+    expect(q.pendencia).not.toContain("MÉDICO");
+
+    // Controle positivo: completando os dois, o quadro sai.
+    const ok = matrizDaProva({
+      ...base,
+      configsDaProva: [
+        { edital_cargo_id: "ec1", total_questoes: 50, nota_corte_percentual: 50 },
+        { edital_cargo_id: "ec2", total_questoes: 50, nota_corte_percentual: 60 },
+      ],
+    });
+    expect(ok.pendencia).toBeNull();
+    expect(ok.linhas.map((l) => l[4])).toEqual(["25 (50%)", "30 (60%)"]);
   });
 
   it("títulos: a área sai em negrito e a carga horária só quando declarada", () => {

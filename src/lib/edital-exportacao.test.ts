@@ -29,6 +29,7 @@ const SEM_DADOS: DadosDosQuadros = {
   cargosDoEdital: [],
   nomesDosCargos: new Map(),
   disciplinas: [],
+  configsDaProva: [],
   titulos: [],
   distribuicao: [],
   nomesDasUnidades: new Map(),

@@ -38,9 +38,9 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | | estado |
 |---|---|
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. 🟢 **Fatia 12 FECHADA em 2026-12-17**: a etapa 5 foi a E3. **A v3 está completa, 12 de 12.** ⚠️ Os consertos E4–E13 e a M5 estão em `dev`, não em produção, até a próxima release |
-| **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.2` (🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
+| **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.3` (🔵 2026-12-17: a 1.3 é a M13, 3 artigos da prova objetiva, ver "O Quadro II"; 🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
-| **Verificado** | `npm test` 2464/130 (2026-12-17) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
+| **Verificado** | `npm test` 2468/130 (2026-12-17) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations; 🟢 as **14** de novo em **2026-12-17** (M13), nenhum `FALHOU` nem `ERROR`, com as 189 |
 
 **O próximo passo, nesta ordem** (consertos E1 → E2+M11 → E3):
 1. ~~**E1:** conferir a fatia 12 no navegador.~~ 🟢 **Feita em 2026-11-20** (Playwright
@@ -78,6 +78,11 @@ redação que acusava "Todo"/"preencher" foi **consertado (E11)**, e os artigos 
 **sumir sozinhos** com o capítulo desligado (**E12**, decisão do usuário: a restrição é rara). A
 fatia 12 fecha depois de E10 e E12.
 
+🟢 **2026-12-17: M13 feita** (melhorias) — o Quadro II passou a trazer **total de questões e
+mínimo para aprovação** por cargo, no formato longo e **sem a coluna de peso**; o mínimo arredonda
+**para cima**; e o texto do modelo foi para a **versão 1.3**. Ver "🔴 O Quadro II: total e mínimo
+para aprovação", na seção da matriz da prova.
+
 🟢 **2026-12-17: fatia 12 FECHADA — a v3 do módulo está completa.** A condição acima se cumpriu
 (E10, E11 e E12 feitas em 16/12), e a última exportação do 002 saiu com uma pendência só, e
 verdadeira: o 002 não compensa o tempo de amamentação. O roadmap foi para
@@ -93,7 +98,8 @@ pela tela sai com **4 pendências a menos**, as quatro territoriais. O venciment
 exportado de novo sai idêntico byte a byte.
 
 🟢 **2026-12-16: E10 e E9 feitas.** O Quadro I imprime **código e carga horária** (seção do Quadro I,
-abaixo) e o peso por questão sai em pt-BR ("2,5"). No mesmo passe apareceram duas coisas que a E3
+abaixo) e o peso por questão sai em pt-BR ("2,5"). 🔵 Desde a M13 (2026-12-17) o Quadro II não
+imprime peso nenhum — a E9 vale para os outros números do documento. No mesmo passe apareceram duas coisas que a E3
 não podia ver, porque montou o 002 por SQL: **habilitação e carga horária não tinham campo em tela
 nenhuma**, e o editor do Quadro I **desfazia calado o campo recém-digitado**. As duas foram
 consertadas no Quadro I. O mesmo padrão de gravação continua em outras 8 telas do módulo: é a
@@ -693,12 +699,12 @@ Duração da prova, tempo mínimo de permanência, tempo para levar o caderno e 
 `{{campo:}}` é escalar e por edital: o qualificador por cargo foi **medido e rejeitado** na rodada
 0, porque valor que varia por cargo nunca aparece em frase nos três editais reais.
 
-O quadro gerado (`disciplinas`) ainda rende só cargo × disciplina × questões × peso. Então:
+O quadro gerado (`disciplinas`) rendia só cargo × disciplina × questões × peso. Então:
 
 | valor | no modelo |
 |---|---|
 | composição por disciplina | **o quadro**, e os itens 12.1/12.2 viram **um** (é a divergência) |
-| nota de corte | *"a pontuação mínima indicada para o seu cargo"* — sem número |
+| nota de corte | *"a pontuação mínima indicada para o seu cargo"* — sem número. 🔵 **Desde a 1.3 (M13, 2026-12-17)** o quadro traz o mínimo, e o texto é *"o mínimo de questões indicado para o seu cargo no quadro deste capítulo"* |
 | duração · permanência · caderno | `{{redigir:}}`, **nomeando a tabela** de onde o número sai |
 
 ⚠️ **E sem exemplo numérico dentro da instrução** — um *"ex.: 3 horas"* ali é o número de um cargo
@@ -1444,6 +1450,34 @@ Os editais dizem *"A Prova Objetiva **para os candidatos às vagas de `<cargo>`*
 🔴 **A soma das disciplinas × o total declarado NÃO é CHECK**, e é escolha: não dá para expressar agregação de outra tabela numa CHECK, e um trigger recusaria a digitação no meio do caminho — quem monta a matriz preenche uma disciplina por vez. Grava-se sempre; quem barra a **publicação** é o linter.
 
 ⚠️ **O índice de disciplina normaliza caixa e espaço, NÃO acento.** `lingua portuguesa` e `Língua Portuguesa` são disciplinas distintas para ele. É o mesmo comportamento de `cargos_nome_chave_key` — dobrar acento aqui seria identidade, não busca, e poderia fundir nomes legitimamente diferentes. Documentado no CASO 2a da bateria, porque a primeira versão do caso **afirmava a proteção que não existe**.
+
+### 🔴 O Quadro II: total e mínimo para aprovação (M13, 2026-12-17)
+
+O quadro gerado é **Cargo · Disciplina · Questões · Total de questões · Mínimo para aprovação**, uma
+linha por cargo × disciplina, com o total e o mínimo repetidos em cada linha do cargo. As três
+escolhas são do usuário, e cada uma diverge de algo de propósito:
+
+| decisão | o que diverge | por quê |
+|---|---|---|
+| formato **longo** | o 002 publica **largo** (disciplinas em colunas) | escolha do usuário; agrupar cargos numa linha segue sendo a M8 |
+| **sem peso** | até 17/12 havia a coluna "Peso por questão" | os três publicados dizem *"valendo 1 (um) ponto cada uma"* no texto |
+| mínimo **para cima** | até 17/12 era `Math.round` | o edital diz *"atingir o mínimo de X%"*: com arredondamento comum, 40% de 33 imprimia 13, e 13 acertos são 39,4% |
+
+- **A célula do mínimo** é `25 (50%)`: o número e o percentual de onde ele veio, por cargo. A conta é
+  `minimoParaAprovacao` (`edital-prova.ts`), a mesma que a tela da Matriz mostra — as duas mudaram
+  juntas.
+- 🔴 **Cargo com disciplina e SEM total ou SEM nota de corte deixa o quadro inteiro PENDENTE**,
+  nomeando os cargos: o mínimo é a regra de aprovação, e sairia "—". A pendência mora **no quadro**
+  e não em `conferirProva` de propósito — o painel tem um controle deliberado de não acusar total
+  vazio enquanto a matriz é montada.
+- 🔴 **Peso diferente de 1 é ERRO** (`peso-diferente-de-um`, em `conferirProva`): o documento não
+  imprime peso e afirma 1 ponto por questão, e o mínimo em questões deixaria de ser a pontuação
+  mínima. A tela não edita o peso; a regra é para o que entra por outro caminho.
+- **O texto do modelo acompanhou (versão 1.3):** *"pelo peso por questão indicados no quadro"* virou
+  *"valendo 1 (um) ponto cada uma"*; a legenda do quadro anuncia total e mínimo; e *"a pontuação
+  mínima indicada para o seu cargo"* virou *"o mínimo de questões indicado para o seu cargo no quadro
+  deste capítulo"*. ⚠️ **Edital criado antes da 1.3 guarda o texto antigo** — é documento próprio, e
+  o artigo dele promete um peso que o quadro não imprime mais. Revisar à mão.
 
 ⚠️ Os três editais exigem *"sem contudo zerar em qualquer uma das áreas"* — conferido nos três depois de eu ter afirmado errado que o 004 não tinha a cláusula (era linha truncada num grep). `permite_zerar_disciplina` segue como parâmetro, mas hoje os três concordam.
 

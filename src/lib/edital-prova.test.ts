@@ -65,6 +65,16 @@ describe("🎯 a soma que não fecha", () => {
       .toEqual(["prova-sem-disciplinas"]);
   });
 
+  it("🔴 peso diferente de 1 é ERRO — o documento não imprime peso e diz 1 ponto cada (M13)", () => {
+    const avisos = conferirProva({ config: cfg(50), disciplinas: [...E002.slice(0, 2), { ...E002[2], peso_por_questao: 2 }] });
+    expect(avisos.map((a) => a.regra)).toEqual(["peso-diferente-de-um"]);
+    expect(avisos[0].severidade).toBe("erro");
+    expect(avisos[0].mensagem).toContain("Conhecimentos Específicos vale 2 por questão");
+    // Vale também sem config: o peso está na disciplina, não na matriz.
+    expect(conferirProva({ config: null, disciplinas: [{ ...E002[0], peso_por_questao: 2.5 }] }).map((a) => a.regra))
+      .toEqual(["peso-diferente-de-um"]);
+  });
+
   it("⭐ CONTROLE: total ainda não declarado não acusa — a matriz está sendo montada", () => {
     // Gravar uma disciplina de cada vez é legítimo; barrar aí travaria a redação.
     expect(conferirProva({ config: cfg(null), disciplinas: [d("Português", 10)] })).toEqual([]);
@@ -77,10 +87,19 @@ describe("minimoParaAprovacao", () => {
     expect(minimoParaAprovacao(70, 50)).toBe(35);
   });
 
-  it("⚠️ total ímpar cai na fronteira do arredondamento — nenhum edital real exercita", () => {
-    // 50% de 45 é 22,5. Arredondamento comum: 23. Fica registrado porque, se a FEVRE um
-    // dia publicar prova de total ímpar, é esta linha que decide se o mínimo é 22 ou 23.
+  it("🔴 arredonda para CIMA: 40% de 33 é 13,2 e o mínimo é 14 — 13 acertos não atingem 40% (M13)", () => {
+    // Decisão do usuário em 2026-12-17. Com `Math.round` saía 13, e 13/33 = 39,4%: o quadro
+    // aprovaria abaixo do percentual que o próprio edital declara. É o caso que separa as duas
+    // regras — 50% de 45 (22,5) dá 23 nas duas e não serve de prova.
+    expect(minimoParaAprovacao(33, 40)).toBe(14);
     expect(minimoParaAprovacao(45, 50)).toBe(23);
+    expect(minimoParaAprovacao(33, 60)).toBe(20); // 19,8
+    expect(minimoParaAprovacao(70, 57.15)).toBe(41); // 40,005: percentual com duas casas também sobe
+  });
+
+  it("⭐ CONTROLE: o mínimo exato NÃO sobe um acerto — 50% de 50 é 25, não 26", () => {
+    expect(minimoParaAprovacao(50, 50)).toBe(25);
+    expect(minimoParaAprovacao(40, 25)).toBe(10);
   });
 
   it("sem total ou sem percentual devolve null, não zero", () => {

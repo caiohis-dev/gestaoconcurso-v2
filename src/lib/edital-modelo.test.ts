@@ -802,7 +802,11 @@ describe("capítulo `prova_objetiva` — o maior, e o item que publica formulár
     const tudo = cap.artigos.map((a) => a.texto).join(" ");
     expect(tudo).not.toMatch(/3\s*\(três\)\s*horas/i);
     expect(tudo).not.toMatch(/50%/);
-    expect(tudo).toContain("pontuação mínima indicada para o seu cargo");
+    // 🔵 Até a 1.3 (M13, 2026-12-17) afirmava "pontuação mínima indicada para o seu cargo" — que
+    // nenhum quadro indicava. Hoje o Quadro II traz o mínimo, e o texto aponta para ele sem número.
+    expect(tudo).toContain("o mínimo de questões indicado para o seu cargo no quadro deste capítulo");
+    expect(tudo).not.toMatch(/peso por questão/);
+    expect(tudo).toContain("valendo 1 (um) ponto cada uma");
     // Os três tempos ficam como instrução, NOMEANDO A TABELA de onde o número sai — e sem
     // exemplo numérico de propósito: um "ex.: 3 horas" na instrução é o número por cargo
     // convidando a ser copiado cegamente, que é o defeito que este capítulo evita.

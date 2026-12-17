@@ -43,13 +43,22 @@ export interface AvisoProva {
 export const somaDasQuestoes = (ds: readonly Disciplina[]) =>
   ds.reduce((t, d) => t + (d.quantidade_questoes || 0), 0);
 
-/** O mínimo de acertos para aprovação, a partir do total e do percentual de corte. */
+/**
+ * O mínimo de acertos para aprovação, a partir do total e do percentual de corte.
+ *
+ * 🔴 ARREDONDA PARA CIMA — decisão do usuário em 2026-12-17 (M13). O edital diz *"atingir o
+ * mínimo de X%"*: quem acerta menos que X% do total não atingiu, então o número impresso tem
+ * de ser o primeiro inteiro que chega lá. Até 17/12 era `Math.round`, que imprimia 13 para
+ * 40% de 33 — e 13 acertos são 39,4%, abaixo do mínimo que o próprio edital declara. Os três
+ * editais reais (50% de 50 e de 70) são exatos e não distinguem as duas regras.
+ *
+ * O teto direto em ponto flutuante foi MEDIDO contra a conta em inteiros (centésimos): total de
+ * 1 a 200 × percentual de 0,01 a 100 com duas casas, o domínio da coluna `numeric(5,2)` — 2
+ * milhões de pares, nenhuma diferença. Não há resíduo de representação a contornar aqui.
+ */
 export function minimoParaAprovacao(total: number | null, percentual: number | null): number | null {
   if (!total || !percentual) return null;
-  // ⚠️ Arredondamento comum, como nas cotas — e conferido contra os três editais: 50% de
-  // 50 é 25 e 50% de 70 é 35, os dois exatos, então nenhum deles exercita a fronteira.
-  // Se um dia houver total ímpar com corte de 50%, é aqui que a regra se decide.
-  return Math.round((total * percentual) / 100);
+  return Math.ceil((total * percentual) / 100);
 }
 
 export function conferirProva(entrada: {
@@ -58,6 +67,22 @@ export function conferirProva(entrada: {
 }): AvisoProva[] {
   const { config, disciplinas } = entrada;
   const avisos: AvisoProva[] = [];
+
+  // 🔴 M13 (2026-12-17): o quadro da prova NÃO imprime peso, e o modelo diz "valendo 1 (um)
+  // ponto cada uma" — decisão do usuário, como nos três publicados. Uma disciplina com outro
+  // peso sairia no documento valendo 1, e o mínimo em QUESTÕES deixaria de ser a pontuação
+  // mínima. A tela não edita o peso; este aviso é para o que entrar por outro caminho.
+  const comPeso = disciplinas.filter((x) => x.peso_por_questao !== 1);
+  if (comPeso.length > 0) {
+    avisos.push({
+      severidade: "erro",
+      regra: "peso-diferente-de-um",
+      mensagem:
+        `${comPeso.map((x) => `${x.nome_disciplina} vale ${x.peso_por_questao} por questão`).join("; ")}. ` +
+        "O documento não imprime peso e diz que cada questão vale 1 ponto — o mínimo para aprovação sairia errado.",
+    });
+  }
+
   if (!config) return avisos;
 
   const soma = somaDasQuestoes(disciplinas);
