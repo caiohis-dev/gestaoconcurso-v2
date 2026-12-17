@@ -24,8 +24,14 @@ import {
  * dos papéis que já existem em user_roles (via useAuth) — sem tabela/enum de módulos.
  */
 
-// Cresce com o sistema. Hoje só existe um módulo.
-export type ModuloId = 'aplicacao-provas' | 'editais' | 'candidatos' | 'alocacao-candidatos' | 'financeiro';
+// Cresce com o sistema. A ordem aqui não importa — quem manda na ordem dos cards é MODULOS.
+export type ModuloId =
+  | 'cargos'
+  | 'editais'
+  | 'candidatos'
+  | 'alocacao-candidatos'
+  | 'aplicacao-provas'
+  | 'financeiro';
 
 // Papéis de GESTÃO que podem receber um módulo. A dimensão 'colaborador' fica de fora:
 // colaborador sem gestão nunca vê o hub (segue direto para /perfil-colaborador), e
@@ -118,6 +124,25 @@ const aplicacaoProvas: Modulo = {
   ],
 };
 
+// Cargos é o CATÁLOGO GLOBAL de cargos (tabelas `cargos` e `cargo_apelidos`). Até
+// 2026-12-17 era um link dentro de Candidatos, em '/candidatos/cargos'; virou módulo
+// próprio a pedido do usuário, e o motivo de fundo é que o catálogo deixou de ser só de
+// Candidatos: o Quadro de Cargos do Editais (v3) também lê dele. Só admin, como Editais —
+// e é o que a RLS das duas tabelas já exige para escrever (`has_role(admin)`).
+// ⚠️ O prefixo '/cargos' é próprio e NÃO pode ficar sob '/candidatos/' (ver lá).
+const cargos: Modulo = {
+  id: 'cargos',
+  nome: 'Cargos',
+  descricao: 'O catálogo de cargos, comum a todos os editais e às importações de candidatos.',
+  icone: Briefcase,
+  papeis: ['superadmin', 'admin'],
+  rotaEntrada: () => '/cargos',
+  prefixosRota: ['/cargos'],
+  navLinks: [
+    { href: '/cargos', label: 'Cargos', icon: Briefcase, showFor: ['admin', 'superadmin'] },
+  ],
+};
+
 // Editais é um módulo à parte (só admin): a base sobre a qual as provas são criadas.
 // Aparece como card próprio no hub, não como link dentro de Aplicação de Provas.
 const editais: Modulo = {
@@ -146,17 +171,15 @@ const candidatos: Modulo = {
   papeis: ['superadmin', 'admin'],
   rotaEntrada: () => '/candidatos',
   // Um prefixo só: `moduloDaRota` casa por igualdade OU prefixo + '/', então
-  // '/candidatos/importar' e '/candidatos/cargos' já entram por aqui sem precisar ser
-  // listadas. ⭐ É por isso que a página de cargos ficou sob `/candidatos/`: uma rota de
-  // topo `/cargos` exigiria um prefixo novo, e esquecê-lo faria `moduloDaRota` devolver
-  // null — o header perderia o realce e o invariante de `modulos.test.ts` quebraria.
+  // '/candidatos/importar' já entra por aqui sem precisar ser listada.
+  // 🔵 Até 2026-12-17 a gestão de cargos morava em '/candidatos/cargos', justamente para
+  // caber neste prefixo. Ela virou módulo próprio em '/cargos' (ver `cargos` acima) — e
+  // NÃO pode voltar para baixo de '/candidatos/': este prefixo a capturaria e o header
+  // mostraria os links de Candidatos dentro do módulo Cargos.
   prefixosRota: ['/candidatos'],
   navLinks: [
     { href: '/candidatos', label: 'Candidatos', icon: Users, showFor: ['admin', 'superadmin'] },
     { href: '/candidatos/importar', label: 'Importar', icon: Upload, showFor: ['admin', 'superadmin'] },
-    // O catálogo de cargos é do módulo Candidatos porque cargo só existe para classificar
-    // inscrito — ele compõe a identidade do candidato desde a etapa 5.
-    { href: '/candidatos/cargos', label: 'Cargos', icon: Briefcase, showFor: ['admin', 'superadmin'] },
   ],
 };
 
@@ -195,7 +218,19 @@ const financeiro: Modulo = {
   ],
 };
 
-export const MODULOS: Modulo[] = [aplicacaoProvas, editais, candidatos, alocacaoCandidatos, financeiro];
+// ⭐ A ORDEM DESTE ARRAY É A ORDEM DOS CARDS NO HUB (e o número de cada card é a posição
+// na lista já filtrada por papel). Decisão do usuário em 2026-12-17: segue o fluxo do
+// trabalho — o catálogo de cargos, o edital que os usa, os inscritos, a alocação deles,
+// a aplicação da prova e, por fim, o pagamento. Até essa data Aplicação de Provas vinha
+// primeiro (era o módulo original).
+export const MODULOS: Modulo[] = [
+  cargos,
+  editais,
+  candidatos,
+  alocacaoCandidatos,
+  aplicacaoProvas,
+  financeiro,
+];
 
 // Papéis de gestão que o usuário efetivamente tem. superadmin ⊇ admin, então um
 // módulo restrito a ['admin'] continua visível para o superadmin.

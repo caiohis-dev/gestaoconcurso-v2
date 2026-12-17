@@ -228,19 +228,21 @@ O diálogo busca o colaborador (`useBuscarColaboradoresParaAcesso`, mesmo filtro
 
 ### Módulos: o que cada papel vê no hub (2026-07-24, linha do colaborador corrigida em 2026-09-18)
 
-A tela de entrada por módulos (o mecanismo em [`arquitetura-geral.md`](./arquitetura-geral.md) §6) deriva o acesso **dos papéis que já existem** — sem tabela nem enum de módulos no banco. 🔵 Desde 2026-09-23 são **cinco** módulos: Aplicação de Provas (todo gestor), Editais/Candidatos/Alocação de Candidatos (só admin/superadmin) e **Financeiro** (só **superadmin + financeiro** — `admin` comum fica de fora, a única assimetria desse tipo no registro; ver [`modulos/financeiro/00-modulo.md`](../modulos/financeiro/00-modulo.md)).
+A tela de entrada por módulos (o mecanismo em [`arquitetura-geral.md`](./arquitetura-geral.md) §6) deriva o acesso **dos papéis que já existem** — sem tabela nem enum de módulos no banco. 🔵 Desde 2026-12-17 são **seis** módulos: Aplicação de Provas (todo gestor), Cargos/Editais/Candidatos/Alocação de Candidatos (só admin/superadmin — Cargos era link de Candidatos até essa data) e **Financeiro** (só **superadmin + financeiro** — `admin` comum fica de fora, a única assimetria desse tipo no registro; ver [`modulos/financeiro/00-modulo.md`](../modulos/financeiro/00-modulo.md)).
 
 | Papel | Vê o hub? | Módulos no hub | Entrada do card *Aplicação de Provas* |
 |---|---|---|---|
-| `superadmin` | sim | Aplicação de Provas + Editais + Candidatos + Alocação de Candidatos + Financeiro (+ "Usuários" no header, fora dos cards) | `/dashboard` |
-| `admin` | sim | Aplicação de Provas + Editais + Candidatos + Alocação de Candidatos — **não** Financeiro | `/dashboard` |
-| `coordenador` | sim | Aplicação de Provas (os demais são só admin/superadmin) | `/colaboradores` |
+| `superadmin` | sim | Cargos + Editais + Candidatos + Alocação de Candidatos + Aplicação de Provas + Financeiro (+ "Usuários" no header, fora dos cards) | `/provas` |
+| `admin` | sim | Cargos + Editais + Candidatos + Alocação de Candidatos + Aplicação de Provas — **não** Financeiro | `/provas` |
+| `coordenador` | sim | Aplicação de Provas (os demais são só admin/superadmin) | `/provas` |
 | `user` puro (**sem** `colaborador`) | sim | **nenhum** — vê o estado vazio ("fale com a administração") | — |
 | **`colaborador` sem gestão** (`role` é `user` ou nulo) | **não** | — cai direto em `/perfil-colaborador` | — |
 | `financeiro` (sem outro papel de gestão) | sim | **só** Financeiro | — |
 | `colaborador` + `financeiro` (🔵 2026-09-24) | sim | **só** Financeiro (+ "Meu Cadastro" no menu) | — |
 
 > 🔴 **A última linha era "não vê o hub" até 2026-09-24.** `role` desse combo é `user` (financeiro não entra na escada), e o predicado de destino só contava a escada — então o colaborador promovido a financeiro caía em `/perfil-colaborador`, com a rota `/financeiro` aberta mas sem nada na tela que levasse até ela. Era o "degrau novo" que o comentário de `papeis.ts` previa, só que num papel **paralelo**. Controle na matriz de `guards.test.tsx` (papel `colaboradorFinanceiro`), falsificado: sem o conserto caem exatamente os casos dele.
+
+🔵 **2026-12-17:** as listas seguem a ordem dos cards no hub (Cargos primeiro). A última coluna dizia `/dashboard` para admin e `/colaboradores` para coordenador — desvio por papel que saiu em 2026-09-10, quando a entrada virou `/provas` para todos; a tabela ficou três meses atrasada.
 
 ⚠️ **A linha de `superadmin`/`admin` acima corrige uma omissão que já existia antes do Financeiro**: Alocação de Candidatos (criado em 2026-08-04) nunca tinha entrado nesta tabela, embora sempre tenha aparecido no hub — o doc ficou 7 semanas sem citar um módulo que já existia no código.
 

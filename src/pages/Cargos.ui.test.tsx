@@ -102,7 +102,7 @@ const SEM_USO = linha("ARTE", 0, 0, "cargo-arte");
 const SO_APELIDO = linha("DOCENTE I ¿ HISTÓRIA", 0, 3, "cargo-historia");
 
 function abrir() {
-  renderWithProviders(<Cargos />, { route: "/candidatos/cargos" });
+  renderWithProviders(<Cargos />, { route: "/cargos" });
   return userEvent.setup();
 }
 
@@ -308,11 +308,10 @@ describe("Cargos (interação)", () => {
     // coisa com o nome desta.
   });
 
-  it("volta para a listagem de candidatos", async () => {
-    const user = abrir();
+  it("não tem mais botão de voltar para Candidatos — é módulo próprio desde 2026-12-17", async () => {
+    abrir();
     await screen.findByText("DOCENTE II");
 
-    await user.click(screen.getByRole("button", { name: /Voltar para a lista de candidatos/i }));
-    expect(navigateMock).toHaveBeenCalledWith("/candidatos");
+    expect(screen.queryByRole("button", { name: /Voltar para a lista de candidatos/i })).toBeNull();
   });
 });

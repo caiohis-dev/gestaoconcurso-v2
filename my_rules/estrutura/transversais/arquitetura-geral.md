@@ -76,6 +76,7 @@ Toda lógica de negócio sensível ou que exige elevação de privilégio vive e
 | `/unidades-prova`, `/salas-prova/:unidadeId` | Cadastro de unidades e salas (template) | [`provas-e-unidades.md`](../modulos/aplicacao-provas/provas-e-unidades.md) |
 | `/provas`, `/gerenciar-prova/:provaId` | CRUD de provas | [`provas-e-unidades.md`](../modulos/aplicacao-provas/provas-e-unidades.md) |
 | `/editais` | CRUD de editais (só admin); a prova referencia um edital | **Módulo próprio:** [`editais/00-modulo.md`](../modulos/editais/00-modulo.md) |
+| `/cargos` | O catálogo global de cargos (só admin) — 🔵 era `/candidatos/cargos` até 2026-12-17 | **Módulo próprio:** [`cargos/00-modulo.md`](../modulos/cargos/00-modulo.md) |
 | `/candidatos`, `/candidatos/importar` | Os inscritos de cada edital e o assistente de importação de planilha (só admin) | **Módulo próprio:** [`candidatos/00-modulo.md`](../modulos/candidatos/00-modulo.md) |
 | `/alocacao-candidatos`, `/alocacao-candidatos/:provaId` | Distribuição dos inscritos nas salas de uma prova (só admin) | **Módulo próprio:** [`alocacao-candidatos/00-modulo.md`](../modulos/alocacao-candidatos/00-modulo.md) |
 | `/gerenciar-salas-distribuidas/:provaId/:unidadeId` | Distribuição de salas por prova/unidade | [`provas-e-unidades.md`](../modulos/aplicacao-provas/provas-e-unidades.md) |
@@ -90,7 +91,7 @@ Navegação visível no header (`Layout.tsx`) é filtrada por role **e por módu
 
 ## 6. Módulos e a tela de entrada (hub)
 
-Desde 2026-07-24 a raiz `/` não abre mais uma lista, e sim um **hub** (`src/pages/Inicio.tsx`) que mostra a cada gestor os **módulos** a que ele tem acesso. 🔵 Desde 2026-09-23 existem **cinco** módulos: *Aplicação de Provas* (todas as rotas de gestão da tabela acima), *Editais* (`/editais`, só admin/superadmin), *Candidatos* (`/candidatos`, idem, criado em 2026-07-27), *Alocação de Candidatos* (`/alocacao-candidatos`, idem, criado em 2026-08-04) e *Financeiro* (`/financeiro`, criado em 2026-09-23 — **só superadmin + financeiro**, o único módulo a que `admin` comum NÃO tem acesso; ver [`../modulos/financeiro/00-modulo.md`](../modulos/financeiro/00-modulo.md)). A estrutura está pronta para os próximos: o valor está no **mecanismo**, não na lista.
+Desde 2026-07-24 a raiz `/` não abre mais uma lista, e sim um **hub** (`src/pages/Inicio.tsx`) que mostra a cada gestor os **módulos** a que ele tem acesso. 🔵 Desde 2026-12-17 existem **seis** módulos, e esta é a ordem dos cards (decisão do usuário nessa data — antes Aplicação de Provas vinha primeiro): *Cargos* (`/cargos`, só admin/superadmin — até essa data era um link dentro de Candidatos), *Editais* (`/editais`, idem), *Candidatos* (`/candidatos`, idem, criado em 2026-07-27), *Alocação de Candidatos* (`/alocacao-candidatos`, idem, criado em 2026-08-04), *Aplicação de Provas* (todas as rotas de gestão da tabela acima) e *Financeiro* (`/financeiro`, criado em 2026-09-23 — **só superadmin + financeiro**, o único módulo a que `admin` comum NÃO tem acesso; ver [`../modulos/financeiro/00-modulo.md`](../modulos/financeiro/00-modulo.md)). A estrutura está pronta para os próximos: o valor está no **mecanismo**, não na lista.
 
 **A fonte de verdade é `src/lib/modulos.ts`.** Um módulo é uma entrada no array `MODULOS`, com: `id`, `nome`, `descricao`, `icone`, os `papeis` de gestão que o acessam, `rotaEntrada(ctx)` (para onde o card leva, por papel), `prefixosRota` (as rotas que pertencem ao módulo) e `navLinks` (os links que o header mostra dentro dele). **Módulo novo = 1 entrada aqui** — nunca duplicar a lista de rotas de um módulo em outro arquivo. Quem lê desse registro: o hub (`modulosDoUsuario`) e o header (`moduloDaRota` + `navLinks`). ⚠️ **Os guards NÃO leem daqui, e isso é decisão**: o registro conhece papel por MÓDULO, e as rotas são mais finas — `aplicacao-provas` admite coordenador, mas sete rotas dele são só admin. Ler os papéis daqui afrouxaria o acesso. Ver `RequireAcesso` em [`auth-e-permissoes.md`](./auth-e-permissoes.md).
 
@@ -105,7 +106,7 @@ Desde 2026-07-24 a raiz `/` não abre mais uma lista, e sim um **hub** (`src/pag
 
 O desenho fechado e as 5 decisões (D1–D5) estão em [`roadmap-modulos.yaml`](../../analises/concluidos/roadmap-modulos.yaml).
 
-**A documentação segue o mesmo recorte.** Cada módulo tem contrato próprio, e é ele — não este arquivo — a porta de entrada para trabalhar no módulo: [`aplicacao-provas/00-modulo.md`](../modulos/aplicacao-provas/00-modulo.md) e [`editais/00-modulo.md`](../modulos/editais/00-modulo.md). Módulo novo em `modulos.ts` = pasta nova em [`../modulos/`](../modulos/); a regra está em [`../00-indice.md`](../00-indice.md), seção "Como manter".
+**A documentação segue o mesmo recorte.** Cada módulo tem contrato próprio, e é ele — não este arquivo — a porta de entrada para trabalhar no módulo: uma pasta por módulo em [`../modulos/`](../modulos/), listadas em [`../00-indice.md`](../00-indice.md). Módulo novo em `modulos.ts` = pasta nova em [`../modulos/`](../modulos/); a regra está em [`../00-indice.md`](../00-indice.md), seção "Como manter".
 
 ## 7. Convenção de acessibilidade dos diálogos
 

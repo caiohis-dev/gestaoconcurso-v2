@@ -18,7 +18,7 @@
  *    escritor em todo o código. O comentário afirmava uma proteção inexistente, que é
  *    justamente o padrão do §8 do CLAUDE.md.
  *
- *    Hoje o campo é declarado no CATÁLOGO (`CargoDialog`, em `/candidatos/cargos`), porque
+ *    Hoje o campo é declarado no CATÁLOGO (`CargoDialog`, no módulo Cargos, em `/cargos`), porque
  *    é propriedade do cargo e não deste edital. O anteparo de verdade está na fatia 8: o
  *    trigger `IN001` em `documentos_investidura`.
  *

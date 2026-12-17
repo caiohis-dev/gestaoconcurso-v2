@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   useCargosComUso,
   useCriarCargo,
@@ -24,7 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Loader2, Briefcase, ArrowLeft, Lock } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Briefcase, Lock } from "lucide-react";
 
 /**
  * Gestão do catálogo de cargos.
@@ -33,6 +32,10 @@ import { Plus, Pencil, Trash2, Loader2, Briefcase, ArrowLeft, Lock } from "lucid
  * assistente de importação (passo 3), e a decisão D7 do roadmap de Cargos recomendava
  * deixar assim. O usuário pediu a tela; ela executa a "etapa 7" daquele roadmap, reduzida
  * ao CRUD.
+ *
+ * 🔵 Desde 2026-12-17 é o MÓDULO Cargos (card próprio no hub, rota `/cargos`). Até então
+ * era um link dentro de Candidatos, em `/candidatos/cargos`, e tinha um botão "Voltar
+ * para Candidatos" — que saiu junto: num módulo próprio, voltar é o hub.
  *
  * ⚠️ O QUE ELA DELIBERADAMENTE NÃO FAZ, e não é esquecimento:
  *
@@ -45,7 +48,6 @@ import { Plus, Pencil, Trash2, Loader2, Briefcase, ArrowLeft, Lock } from "lucid
  *     cliente deixariam estado pela metade. Está desenhada na etapa 7 do roadmap.
  */
 export default function Cargos() {
-  const navigate = useNavigate();
   const { cargos, isLoading } = useCargosComUso();
   const { criarCargo, isCriando } = useCriarCargo();
   const { atualizarCargo, isAtualizando } = useAtualizarCargo();
@@ -104,18 +106,6 @@ export default function Cargos() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {/* ⚠️ `aria-label` porque o header do Layout tem um link de navegação também
-                chamado "Candidatos": sem ele, leitor de tela anuncia dois controles
-                idênticos com destinos que parecem iguais e não são. */}
-            <Button
-              variant="outline"
-              className="gap-2"
-              aria-label="Voltar para a lista de candidatos"
-              onClick={() => navigate("/candidatos")}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Candidatos
-            </Button>
             <Button className="gap-2" onClick={abrirCriacao}>
               <Plus className="h-4 w-4" />
               Novo cargo

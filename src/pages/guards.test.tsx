@@ -425,9 +425,10 @@ const PAGINAS: Pagina[] = [
     permitidos: ["admin", "superadmin"],
   },
   {
+    // 🔵 Até 2026-12-17 era "/candidatos/cargos"; virou o módulo Cargos, em rota própria.
     nome: "Cargos",
-    path: "/candidatos/cargos",
-    rota: "/candidatos/cargos",
+    path: "/cargos",
+    rota: "/cargos",
     mod: () => import("./Cargos"),
     exige: ["admin"],
     permitidos: ["admin", "superadmin"],
@@ -613,6 +614,8 @@ describe("guards de página — matriz papel × rota", () => {
     //    Editais, em que o edital deixa de ser rótulo e vira o documento do certame.
     // 26 desde 2026-09-24, com o módulo Financeiro (/financeiro) — a primeira rota
     //    guardada por um papel que NÃO inclui admin (só superadmin + financeiro).
+    // Segue 26 em 2026-12-17: /candidatos/cargos virou /cargos (módulo Cargos) — rota
+    //    TROCADA, não somada.
     expect(PAGINAS.length).toBe(26);
     expect(new Set(PAGINAS.map((p) => p.nome)).size).toBe(PAGINAS.length);
   });

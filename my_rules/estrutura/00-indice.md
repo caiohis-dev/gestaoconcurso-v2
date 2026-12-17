@@ -12,11 +12,14 @@ Os módulos são os de **`src/lib/modulos.ts`** — a fonte de verdade. Módulo 
 
 | Módulo | Doc | Papéis | Entrada |
 |---|---|---|---|
-| **Aplicação de Provas** | [`modulos/aplicacao-provas/00-modulo.md`](./modulos/aplicacao-provas/00-modulo.md) | superadmin, admin, coordenador | `/dashboard` ou `/colaboradores` |
+| **Cargos** | [`modulos/cargos/00-modulo.md`](./modulos/cargos/00-modulo.md) | superadmin, admin | `/cargos` |
 | **Editais** | [`modulos/editais/00-modulo.md`](./modulos/editais/00-modulo.md) | superadmin, admin | `/editais` |
 | **Candidatos** | [`modulos/candidatos/00-modulo.md`](./modulos/candidatos/00-modulo.md) | superadmin, admin | `/candidatos` |
 | **Alocação de Candidatos** | [`modulos/alocacao-candidatos/00-modulo.md`](./modulos/alocacao-candidatos/00-modulo.md) | superadmin, admin | `/alocacao-candidatos` |
+| **Aplicação de Provas** | [`modulos/aplicacao-provas/00-modulo.md`](./modulos/aplicacao-provas/00-modulo.md) | superadmin, admin, coordenador | `/provas` |
 | **Financeiro** | [`modulos/financeiro/00-modulo.md`](./modulos/financeiro/00-modulo.md) | superadmin, financeiro (⚠️ admin comum NÃO acessa) | `/financeiro` |
+
+🔵 **A ordem da tabela é a ordem dos cards no hub** desde 2026-12-17 (decisão do usuário: o fluxo do trabalho, de cargos a pagamento). Até então Aplicação de Provas vinha primeiro — e a entrada dela aparecia aqui como *"`/dashboard` ou `/colaboradores`"*, desvio por papel que saiu em 2026-09-10.
 
 O `00-modulo.md` de cada pasta é o **contrato**: identidade, arquivos, tabelas, rotas e guards, RPCs, fronteiras e pontos frágeis. Módulo grande se subdivide **por feature/domínio** dentro da própria pasta — nunca por rota nem por camada técnica:
 

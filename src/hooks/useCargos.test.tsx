@@ -16,7 +16,7 @@
  *    cargo que já existe, porque a tela mostrou o catálogo como vazio enquanto carregava.
  *
  * Ler `my_rules/estrutura/transversais/testes.md` (as 7 armadilhas) antes de estender.
- * Contrato da feature: `my_rules/estrutura/modulos/candidatos/cargos.md`.
+ * Contrato da feature: `my_rules/estrutura/modulos/cargos/00-modulo.md`.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, waitFor } from "@testing-library/react";

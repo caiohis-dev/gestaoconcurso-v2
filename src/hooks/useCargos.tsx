@@ -5,11 +5,14 @@ import { useToast } from "@/hooks/use-toast";
 /**
  * Camada de dados dos CARGOS — o catálogo canônico e a memória de apelidos.
  *
- * Doc da feature: `my_rules/estrutura/modulos/candidatos/cargos.md` (o roadmap do tema está
+ * Doc da feature: `my_rules/estrutura/modulos/cargos/00-modulo.md` (o roadmap do tema está
  * arquivado em `my_rules/analises/concluidos/roadmap-cargos.yaml`).
  *
- * Dois consumidores: o passo "Cargos" do assistente de importação, que resolve texto sujo
- * em `cargo_id`, e o **filtro por cargo** da listagem, que só usa `useCargos`.
+ * Consumidores em três módulos: a tela do próprio módulo Cargos (`/cargos`, o CRUD); em
+ * Candidatos, o passo "Cargos" do assistente de importação, que resolve texto sujo em
+ * `cargo_id`, e o **filtro por cargo** da listagem, que só usa `useCargos`; e o módulo
+ * Editais, onde vários editores do edital (quadros, matriz, conteúdo programático,
+ * investidura, territorialidade, taxas) leem o catálogo.
  *
  * ⚠️ `cargos` NÃO tem relação com `funcoes_colaboradores`. Aquela é o que o COLABORADOR faz
  * ao aplicar a prova (tem pagamento, meta, alocação); esta é a vaga a que o CANDIDATO

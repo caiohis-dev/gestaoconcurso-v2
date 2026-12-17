@@ -67,13 +67,15 @@ const App = () => (
               <Route path="/unidades-prova" element={<RequireAcesso papeis={["admin"]}><UnidadesProva /></RequireAcesso>} />
               <Route path="/salas-prova/:unidadeId" element={<RequireAcesso papeis={["admin"]}><SalasProva /></RequireAcesso>} />
               <Route path="/provas" element={<RequireAcesso papeis={["admin", "coordenador"]}><Provas /></RequireAcesso>} />
+              {/* Cargos: módulo próprio desde 2026-12-17 (era /candidatos/cargos). Só admin,
+                  que é o que a RLS de `cargos` exige para escrever. */}
+              <Route path="/cargos" element={<RequireAcesso papeis={["admin"]}><Cargos /></RequireAcesso>} />
               <Route path="/editais" element={<RequireAcesso papeis={["admin"]}><Editais /></RequireAcesso>} />
               <Route path="/editais/:editalId" element={<RequireAcesso papeis={["admin"]}><EditalStudio /></RequireAcesso>} />
               {/* Candidatos: só admin, como Editais. O coordenador opera colaboradores,
                   não inscritos — e a RLS da tabela fecha a leitura no mesmo papel. */}
               <Route path="/candidatos" element={<RequireAcesso papeis={["admin"]}><Candidatos /></RequireAcesso>} />
               <Route path="/candidatos/importar" element={<RequireAcesso papeis={["admin"]}><CandidatosImportar /></RequireAcesso>} />
-              <Route path="/candidatos/cargos" element={<RequireAcesso papeis={["admin"]}><Cargos /></RequireAcesso>} />
               {/* Alocação de Candidatos: só admin, pela mesma razão de Candidatos — a
                   alocação só faz sentido junto do nome do inscrito, que é PII. */}
               <Route path="/alocacao-candidatos" element={<RequireAcesso papeis={["admin"]}><AlocacaoCandidatos /></RequireAcesso>} />

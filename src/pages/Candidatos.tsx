@@ -276,9 +276,11 @@ export default function Candidatos() {
   return (
     <Layout>
       <div className="space-y-6">
-        {/* ⚠️ Os acessos a /candidatos/importar e /candidatos/cargos saíram daqui em
+        {/* ⚠️ Os acessos a /candidatos/importar e à gestão de cargos saíram daqui em
             2026-08-01: as duas rotas já tinham link no headerbar (ver modulos.ts), e
-            manter os dois era duplicar a mesma ação em dois lugares da tela sem motivo. */}
+            manter os dois era duplicar a mesma ação em dois lugares da tela sem motivo.
+            🔵 Desde 2026-12-17 a gestão de cargos é o módulo Cargos (`/cargos`), com card
+            próprio no hub — não é mais nem link do header de Candidatos. */}
         <div>
           <h1 className="text-2xl font-bold text-foreground">Candidatos</h1>
           <p className="text-muted-foreground">

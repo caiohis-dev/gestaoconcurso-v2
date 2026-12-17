@@ -237,7 +237,7 @@ my_rules/
 
 Fora de `my_rules/`: **`docs/`** guarda as baterias de teste manual (`bateria-*.sql`) e roteiros de teste de frontend.
 
-**Módulos** são os de `src/lib/modulos.ts` — a fonte de verdade. Hoje: `aplicacao-provas`, `editais`, `candidatos`, `alocacao-candidatos`, `financeiro` (desde 2026-09-23 — único com acesso `superadmin`+`financeiro`, sem `admin`). Módulo novo lá = pasta nova em `estrutura/modulos/`.
+**Módulos** são os de `src/lib/modulos.ts` — a fonte de verdade. Hoje, na ordem dos cards do hub: `cargos` (desde 2026-12-17 — antes era link dentro de Candidatos), `editais`, `candidatos`, `alocacao-candidatos`, `aplicacao-provas`, `financeiro` (desde 2026-09-23 — único com acesso `superadmin`+`financeiro`, sem `admin`). Módulo novo lá = pasta nova em `estrutura/modulos/`.
 
 ⚠️ **O registro de módulos é UX e NÃO alimenta os guards.** Ler papéis de lá para autorizar afrouxaria 7 rotas — proposta já rejeitada, está em `concluidos/roadmap-modulos.yaml`.
 

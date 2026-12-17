@@ -42,10 +42,11 @@ describe("modulosDoUsuario", () => {
     // 'financeiro' a quem só tem isSuperAdmin (ver o teste de ADMIN logo abaixo, que
     // prova o contrapé).
     expect(idsDe(modulosDoUsuario(SUPERADMIN))).toEqual([
-      "aplicacao-provas",
+      "cargos",
       "editais",
       "candidatos",
       "alocacao-candidatos",
+      "aplicacao-provas",
       "financeiro",
     ]);
   });
@@ -56,7 +57,7 @@ describe("modulosDoUsuario", () => {
     // superadmin e financeiro. Se este teste passar a incluir 'financeiro', a
     // assimetria quebrou.
     const ids = idsDe(modulosDoUsuario(ADMIN));
-    expect(ids).toEqual(["aplicacao-provas", "editais", "candidatos", "alocacao-candidatos"]);
+    expect(ids).toEqual(["cargos", "editais", "candidatos", "alocacao-candidatos", "aplicacao-provas"]);
     expect(ids).not.toContain("financeiro");
   });
 
@@ -76,8 +77,23 @@ describe("modulosDoUsuario", () => {
   it("não duplica módulo para quem acumula admin e coordenador", () => {
     // Os dois papéis alcançam aplicacao-provas; o filtro usa `some`, não um flatMap.
     const ids = idsDe(modulosDoUsuario(ADMIN_E_COORDENADOR));
-    expect(ids).toEqual(["aplicacao-provas", "editais", "candidatos", "alocacao-candidatos"]);
+    expect(ids).toEqual(["cargos", "editais", "candidatos", "alocacao-candidatos", "aplicacao-provas"]);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("segue a ordem de cards decidida pelo usuário em 2026-12-17", () => {
+    // O fluxo do trabalho: o catálogo de cargos, o edital que os usa, os inscritos, a
+    // alocação deles, a aplicação da prova e o pagamento. Até essa data Aplicação de
+    // Provas era o primeiro card. ⚠️ O número do card no hub é a posição na lista JÁ
+    // filtrada por papel — por isso o coordenador continua vendo um card só, o "1".
+    expect(idsDe(MODULOS)).toEqual([
+      "cargos",
+      "editais",
+      "candidatos",
+      "alocacao-candidatos",
+      "aplicacao-provas",
+      "financeiro",
+    ]);
   });
 
   it("preserva a ordem de MODULOS (é a ordem dos cards no hub)", () => {
@@ -94,6 +110,17 @@ describe("moduloDaRota", () => {
     expect(moduloDaRota("/dashboard")?.id).toBe("aplicacao-provas");
     expect(moduloDaRota("/editais")?.id).toBe("editais");
     expect(moduloDaRota("/financeiro")?.id).toBe("financeiro");
+    expect(moduloDaRota("/cargos")?.id).toBe("cargos");
+  });
+
+  it("Cargos é módulo próprio, fora de Candidatos (2026-12-17)", () => {
+    // Até essa data a gestão era `/candidatos/cargos`, um link do header de Candidatos.
+    // Se a página voltar para baixo de `/candidatos/`, o prefixo de Candidatos a captura
+    // e o header passa a mostrar os links de Candidatos dentro do módulo Cargos.
+    const candidatos = MODULOS.find((m) => m.id === "candidatos")!;
+    expect(candidatos.navLinks.map((l) => l.href)).not.toContain("/candidatos/cargos");
+    expect(candidatos.navLinks.map((l) => l.label)).not.toContain("Cargos");
+    expect(moduloDaRota("/candidatos/cargos")?.id).not.toBe("cargos");
   });
 
   it("casa sub-rotas, que é como o header sabe em que módulo você está", () => {
@@ -156,6 +183,12 @@ describe("rotaEntrada", () => {
   it("leva Editais sempre para /editais, qualquer que seja o papel", () => {
     expect(editais.rotaEntrada({ isAdmin: true, isCoordenador: false })).toBe("/editais");
     expect(editais.rotaEntrada({ isAdmin: false, isCoordenador: true })).toBe("/editais");
+  });
+
+  it("leva Cargos sempre para /cargos, qualquer que seja o papel", () => {
+    const cargos = MODULOS.find((m) => m.id === "cargos")!;
+    expect(cargos.rotaEntrada({ isAdmin: true, isCoordenador: false })).toBe("/cargos");
+    expect(cargos.rotaEntrada({ isAdmin: false, isCoordenador: true })).toBe("/cargos");
   });
 
   it("leva Financeiro sempre para /financeiro, qualquer que seja o papel", () => {

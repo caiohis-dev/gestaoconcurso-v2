@@ -11,7 +11,7 @@
 | **Papéis com acesso** | `superadmin`, `admin` — **não** coordenador |
 | **Rota de entrada** | `/candidatos` (fixa, sem variação por papel) |
 | **`prefixosRota`** | `['/candidatos']` — cobre `/candidatos/importar` pela regra prefixo + `/` |
-| **`navLinks`** | Candidatos → `/candidatos` · Importar → `/candidatos/importar` · **Cargos → `/candidatos/cargos`** (os três `showFor: ['admin','superadmin']`) |
+| **`navLinks`** | Candidatos → `/candidatos` · Importar → `/candidatos/importar` (os dois `showFor: ['admin','superadmin']`). 🔵 Até 2026-12-17 havia um terceiro, **Cargos → `/candidatos/cargos`**; o catálogo virou o módulo [Cargos](../cargos/00-modulo.md), em `/cargos` |
 | **Ícone** | `Users` (lucide) |
 
 Módulo criado em **2026-07-27**, a partir do arquivo real de inscritos do concurso 002-2026-SMA (7.416 linhas, em `docs/temp/`).
@@ -51,9 +51,8 @@ Duas consequências que precisam sobreviver a qualquer refatoração:
 | `supabase/migrations/20260804101346_candidatos_sala_especial.sql` | 🔵 A coluna `sala_especial` (04/08): `text`, sem teto, sem validação |
 | `supabase/migrations/20260802145848_*` | 🔵 O relatório da importação passa a PERSISTIR: tabela `candidatos_relatorio_importacao` + a RPC ganha o parâmetro `p_relatorio`, gravado na MESMA transação da troca |
 | `docs/bateria-relatorio-importacao.sql` | A bateria do relatório persistido, 5 casos + RLS — inclui a prova de que uma GUARDA que recusa a troca preserva o relatório ANTIGO intacto |
-| `src/hooks/useCargos.tsx` | React Query dos cargos: catálogo (com e sem contagem de uso), apelidos, criação, **renomeação e exclusão** — ver [`cargos.md`](./cargos.md) |
-| `src/pages/Cargos.tsx` + `src/components/CargoDialog.tsx` | 🔵 A gestão do catálogo em `/candidatos/cargos` (30/07): listar com o uso, criar, renomear, excluir |
-| `src/pages/Cargos.ui.test.tsx` (11) + `CargoDialog.test.ts` (6) | Bateria do CRUD e o contrato do schema |
+| `src/hooks/useCargos.tsx` | React Query dos cargos — **é do módulo [Cargos](../cargos/00-modulo.md)**; este módulo consome `useCargos`, `useCargoApelidos`, `useCriarCargo` e `useSalvarApelidos` no passo Cargos do assistente e na listagem |
+| ~~`src/pages/Cargos.tsx` + `src/components/CargoDialog.tsx`~~ | 🔵 A gestão do catálogo **saiu deste módulo em 2026-12-17**: é o módulo [Cargos](../cargos/00-modulo.md), em `/cargos` (era `/candidatos/cargos`) |
 | `supabase/migrations/20260727000000_create_candidatos.sql` | O schema da tabela — coluna gerada, índices, 6 CHECKs, RLS, trigger e a RPC de contagem. ⚠️ **Os comentários de coluna dela sobre CPF e e-mail descrevem o comportamento ANTIGO** (gravar `NULL`); a `20260730100000` é que manda |
 | `supabase/migrations/20260727200000_candidatos_chave_cpf_cargo_inscricao.sql` | A chave natural ganhou o CPF, com `NULLS NOT DISTINCT` |
 | `supabase/migrations/20260728100000_candidatos_chave_cargo_id.sql` | A chave trocou o TEXTO do cargo pela REFERÊNCIA; `cargo_chave` dropada |
@@ -67,11 +66,11 @@ Não há Edge Function neste módulo. A única RPC é `contar_candidatos_por_edi
 
 **197 testes ao todo** (medidos em 2026-07-29), o que faz de Candidatos o módulo mais coberto do sistema. ⚠️ **Mas a suíte mocka o Supabase:** ela não exercita RLS, CHECK, índice único nem a coluna gerada. A tabela de permissões, a idempotência do upsert e as regras de `cargos` foram verificadas **à mão** contra o banco local — [`../../../../docs/bateria-cargos.sql`](../../../../docs/bateria-cargos.sql) e as consultas de [`../../transversais/invariantes.md`](../../transversais/invariantes.md). Quem mexer no schema refaz assim.
 
-> **Uma feature deste módulo tem doc própria:** [`cargos.md`](./cargos.md) — o cargo do candidato como entidade, o passo "Cargos" do assistente e a exibição na listagem. **Tema completo em 2026-07-29** (etapas 1 a 6); só a 7, a página `/cargos`, segue não planejada.
+> **Uma feature deste módulo tem doc própria:** [`cargos.md`](./cargos.md) — o cargo do candidato como entidade, o passo "Cargos" do assistente e a exibição na listagem. **Tema completo em 2026-07-29** (etapas 1 a 6). 🔵 O catálogo (tabelas, hooks, a tela de gestão) é o módulo [Cargos](../cargos/00-modulo.md) desde 2026-12-17. ⚠️ Esta linha dizia que a etapa 7, *"a página `/cargos`, segue não planejada"* — já era falso desde 30/07, quando o CRUD nasceu em `/candidatos/cargos`.
 
 ## Modelo de dados
 
-> **Duas tabelas do módulo vivem em doc próprio:** `cargos` e `cargo_apelidos`, em [`cargos.md`](./cargos.md). O passo "Cargos" do assistente é quem preenche `candidatos.cargo_id`.
+> **`cargos` e `cargo_apelidos` são do módulo [Cargos](../cargos/00-modulo.md)** desde 2026-12-17 (até então, doc própria deste módulo). Aqui fica só `candidatos.cargo_id`, a FK RESTRICT para o catálogo — e o passo "Cargos" do assistente é quem a preenche ([`cargos.md`](./cargos.md)).
 >
 > ⚠️ **Elas deixaram de ser parte da IDENTIDADE do candidato em 2026-08-01.** De 28/07 a 31/07, `cargo_id` compunha a chave natural; hoje a chave é `(edital_id, n_inscricao)` e o cargo é **atributo**. O vínculo continua obrigatório no assistente (D4) e a `CG001` continua trancando cargo com inscritos — o que mudou é só o que *identifica* a linha.
 
@@ -452,6 +451,8 @@ Cada bloco é uma transação sua: um bloco que falha não desfaz os anteriores,
 **Candidato ≠ colaborador.** O colaborador (fiscal, coordenador, apoio) é quem **aplica** a prova, tem conta de login, CPF como identidade e vive no módulo [Aplicação de Provas](../aplicacao-provas/colaboradores.md). O candidato **não tem conta**, não loga, não é alocado em sala e não recebe pagamento. Nenhuma das duas tabelas referencia a outra.
 
 ~~**Nada em `candidatos` liga a `provas`.**~~ 🔵 **Desde 2026-08-04 liga — pela tabela nova `candidatos_alocacao`**, exatamente como este parágrafo previa ("feature nova e provavelmente tabela nova"): nada foi pendurado em `candidatos`; o vínculo candidato ↔ prova/sala é do módulo [Alocação de Candidatos](../alocacao-candidatos/00-modulo.md). O vínculo direto desta tabela continua sendo só com o **edital** — e a FK RESTRICT da alocação passou a barrar exclusão/troca de candidato alocado (ver acima).
+
+**O catálogo de cargos é do módulo [Cargos](../cargos/00-modulo.md)** (desde 2026-12-17). Este módulo o consome — e o passo Cargos do assistente pode **criar** cargo e **gravar** apelido, mas renomear e excluir são só da tela daquele módulo.
 
 **O edital é do módulo [Editais](../editais/00-modulo.md).** Este módulo só o consome: lê a lista para escolher o destino da importação e para os cards da listagem.
 

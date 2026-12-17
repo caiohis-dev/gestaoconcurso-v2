@@ -39,7 +39,7 @@ Hoje, vivos: [`dividas-auth-colaborador.md`](./dividas-auth-colaborador.md), [`r
 
 ⚠️ **`roadmap-cargos.yaml` saiu daqui em 2026-07-29** e está em [`concluidos/`](./concluidos/roadmap-cargos.yaml): as etapas 1 a 6 foram executadas em 27–29/07.
 
-> 🔵 **Corrigido em 2026-07-31.** Este aviso dizia que a **etapa 7** (página de cargos) *"nunca foi planejada para a entrega"* e que não devia ser lida como pendência. **Metade dela foi executada:** o usuário pediu o CRUD depois, e ele existe em **`/candidatos/cargos`** — a decisão **D7 foi revertida**. O que segue fora do escopo é **fundir cargos** (três tabelas, exige RPC transacional), que continua desenhada lá.
+> 🔵 **Corrigido em 2026-07-31.** Este aviso dizia que a **etapa 7** (página de cargos) *"nunca foi planejada para a entrega"* e que não devia ser lida como pendência. **Metade dela foi executada:** o usuário pediu o CRUD depois, e ele existe em **`/cargos`** (🔵 módulo próprio desde 2026-12-17; nasceu em `/candidatos/cargos`) — a decisão **D7 foi revertida**. O que segue fora do escopo é **fundir cargos** (três tabelas, exige RPC transacional), que continua desenhada lá.
 >
 > É o próprio caso que esta página descreve, com o sinal trocado: um aviso `⚠️` **envelhecido tem autoridade** e teria feito alguém tratar como "descartado" algo que passou a existir.
 
