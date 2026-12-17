@@ -8,7 +8,8 @@
 roadmap:
   titulo: "Editais — consertos (defeitos, dívidas e verificações pendentes)"
   criado: "2026-11-16"
-  status: "⏳ NÃO INICIADO — levantamento feito, premissas-chave conferidas no código em 16/11; E7 FECHADA por decisão (19/11)"
+  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E11 feitas; E3 MONTADA E COMPARADA (16/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E10 e E12 abertas; E7 FECHADA por decisão (19/11); E8 só com decisão; E9 só falta decidir o formato"
+  # 🔵 Até 2026-12-16 esta linha dizia "⏳ NÃO INICIADO" — envelheceu a cada etapa entregue.
 
   origem: >
     Leitura geral de 2026-11-16: o 00-modulo.md inteiro (1773 linhas), o backlog, o
@@ -110,6 +111,57 @@ roadmap:
         - "Toda divergência vira: defeito (conserta), decisão registrada (aponta onde está escrita — ex.: quadros não agrupados, D do usuário de 16/09) ou melhoria (vai para o roadmap de melhorias)."
         - "Fechar a fatia 12: mover o roadmap dela para concluidos/, atualizar backlog e 00-modulo.md."
       custo: "o maior deste roadmap em tempo de digitação — ~330 artigos + dados estruturados"
+      montada_em_2026_12_16: >
+        🟡 MONTADA E COMPARADA no banco local (decisão do usuário: local, não produção). Falta
+        a TRIAGEM dos achados abaixo (R1: nada se consertou no meio) e, depois dela, fechar a
+        fatia 12. ⚠️ O 002 montado mora só no banco local: o próximo db reset o apaga.
+        COMO: os dados estruturados entraram por SQL rodando como admin real (role
+        authenticated + claims, ou seja, pelas policies): 9 cargos, 27 disciplinas + config da
+        prova, 27 títulos, 21 datas, 11 ementas lidas do Anexo I, 10 critérios de desempate, 12
+        documentos de posse, regras de PCD/cotas/lactante/isenção — nenhuma recusa. O texto
+        nasceu pela RPC aplicar_edital_modelo (377 artigos) e foi levado ao do 002 como um
+        operador faria: 152 artigos do modelo ficaram como estavam (marcadores resolvidos), 127
+        reescritos, 35 novos, 82 apagados, Prova de Títulos ligada, 3 âncoras reapontadas. A
+        exportação foi pela TELA (Playwright headless, o portão de verdade), 5 vezes.
+        RESULTADO: dos 312 artigos pareados, 311 com texto igual e NENHUM com número diferente
+        do publicado; o que sobra é o texto de quadro (a tabela achatada da transcrição). Portão:
+        47 pendências na 1ª exportação, 4 na última — e 3 dessas 4 são FALSAS (achado 2).
+        ⚠️ Limite: os 127 reescritos receberam o texto literal do 002, então referência e
+        marcador dentro deles não foram exercitados; o foram nos 152 aproveitados.
+        ACHADOS (classificação PROPOSTA, a decidir):
+        1. 🔴 defeito? Quadro I omite "Código da Inscrição" e "Carga Horária Semanal" — o 002
+           publica os dois, e o dado está gravado (edital_cargos.codigo_inscricao,
+           carga_horaria_valor/unidade): digita-se e não sai no documento.
+        2. 🔴 defeito: o linter de "lembrete de redação" (edital-linter.ts, regex com /i) casa
+           "Todo" e "preencher", palavras comuns. O PRÓPRIO MODELO dispara 5 avisos em todo
+           edital (5.5, 10.13, 12.18, 12.22, 13.6.1 na 1ª exportação); no 002 final, 3 das 4
+           pendências do portão eram isso. Portão que grita falso ensina a marcar sem ler.
+        3. 🟡 defeito ou melhoria: o título do capítulo vem só do catálogo, sem override por
+           edital (edital_capitulos não tem coluna de título). 12 dos 16 títulos diferem do 002,
+           e o do 12 ("… E VISTA DA FOLHA DE RESPOSTAS") promete uma vista que o 002 não tem.
+        4. 🟡 melhoria: Quadro II sai longo (cargo × disciplina, 27 linhas) e SEM "total de
+           questões" nem "mínimo para aprovação", que o 002 publica e o banco tem
+           (provas_objetivas_config). O agrupamento é decisão (M8); as duas colunas, não.
+        5. 🟡 melhoria: Quadro III sai único (27 linhas) contra III + IV do 002, sem a linha
+           "TOTAL DE PONTOS". Agrupar é decisão (M8); o total, não.
+        6. 🟡 melhoria: capítulo condicional DESLIGADO com dado cadastrado não avisa. Na 1ª
+           exportação os títulos (dados completos) sumiam do documento e os capítulos 13 a 16
+           saíam com número deslocado, sem pendência sobre isso.
+        7. ⚪ observação: capítulos fixos têm artigos que só fazem sentido com
+           distribuicao_geografica ligada (2.2, 2.3, 4.1.3 e um parágrafo dos pós-textuais); o
+           portão os acusa (referência sem número) — não é silencioso.
+        8. ⚪ forma: alínea sai sempre "a)"; o 002 usa "A)" na maioria e "a)" em 3 listas (é
+           inconsistente consigo mesmo). Anexo I sai "CARGO: DOCENTE I – ARTE" + disciplina
+           (forma do 004) contra "DOCENTE I – ARTE" do 002.
+        A FAVOR DO SISTEMA — defeitos do PUBLICADO que o sistema não repete: o 7.18 do 002 cita
+        "subitem 7.11" para o atestado médico, que está no 7.9 (o sistema, por âncora, imprime
+        7.9); "V0LTA REDONDA" com zero no cabeçalho; "Secretaria Municipal Educação" sem "de".
+        E9 medida no mesmo passe: nenhum dos três publicados imprime peso por questão no quadro
+        (é sempre "valendo 1 ponto cada", no texto) — o publicado não decide o formato.
+        TRIAGEM do usuário (2026-12-16): 1 → defeito (E10); 3 → melhoria (M12); 4 → melhoria
+        NECESSÁRIA (M13); 5 → melhoria (M14); 6 → melhoria menor (M15); 8 → alínea é minúscula
+        (decisão, em nao_sao_consertos; a forma "CARGO:" do Anexo I não foi decidida). 2 → defeito,
+        FEITO no mesmo dia (E11); 7 → o artigo territorial some sozinho (E12, a executar).
 
     - id: E4
       nome: "importarAbrangencia: DELETE + INSERT sem transação vira RPC"
@@ -236,6 +288,63 @@ roadmap:
         - "Teste com peso FRACIONÁRIO afirmando o texto exato — e falsificá-lo voltando ao String()."
       custo: "baixo — uma linha + teste; pode ir junto da E3, que abre o publicado de qualquer forma"
 
+    # ── 🔵 Nascida da E3 (montagem do 002, 2026-12-16), classificada DEFEITO pelo usuário ──
+    - id: E10
+      nome: "Quadro I omite o código de inscrição e a carga horária"
+      prioridade: "🔴 defeito (classificação do usuário, 2026-12-16)"
+      premissa_conferida: >
+        Achado 1 da E3, medido no .md exportado pela tela: quadroDeCargos (edital-documento.ts)
+        monta Cargo · Habilitação · Vagas · AC · PcD · Negros · Vencimento. O 002 publica
+        "Código da Inscrição" (AR 01, CI 02, …) e "Carga Horária Semanal" (18h/aula, 27 horas), e
+        os dois estão GRAVADOS em edital_cargos (codigo_inscricao, carga_horaria_valor +
+        carga_horaria_unidade) — digita-se no formulário e não sai no documento.
+      entrega:
+        - "Medir no 003 e no 004 a ordem das colunas e a forma da carga ('18h/aula', '27 horas', '40h semanais'?) antes de escolher o texto da unidade."
+        - "As duas colunas no quadroDeCargos, com '—' quando vazio (ouTraco), na ordem do publicado."
+        - "Teste afirmando as células exatas do 002 — e falsificá-lo tirando a coluna."
+        - "Rodar a E3 de novo (exportar o 002 e comparar) como controle positivo."
+      custo: "baixo — uma função + teste; a forma da carga é a única decisão"
+
+    - id: E11
+      nome: "O lembrete de redação acusava 'Todo' e o verbo 'preencher'"
+      prioridade: "🔴 defeito (classificação do usuário, 2026-12-16)"
+      premissa_conferida: >
+        Achado 2 da E3. A regra de placeholder (edital-linter.ts) usava a flag `i`: casava
+        "Todo documento…", "durante todo o período" e "deverá preencher sua Ficha". Medido no
+        modelo: 6 artigos disparavam em TODO edital; no 002 montado, 3 das 4 pendências do
+        portão eram isso.
+      feita_em_2026_12_16: >
+        🟢 FEITA. Sem a flag: "a preencher"/"a definir" (inicial em qualquer caixa) ou o marcador
+        em CAIXA ALTA (TODO, PREENCHER, DEFINIR). Testes: as formas de rascunho seguem acusando;
+        as 6 frases reais do modelo e "definir" solto não; e o MODELO INTEIRO não dispara
+        placeholder (o edital nasce sem pendência falsa). Falsificado nos dois sentidos (regex
+        antiga → 2 testes caem; regex sem TODO/PREENCHER → o positivo cai). Controle no caso
+        real: o 002 exportado de novo pela tela saiu com 1 pendência (a da lactante, legítima)
+        em vez de 4, e o documento idêntico byte a byte.
+
+    - id: E12
+      nome: "Artigos que só valem com restrição territorial devem sumir sozinhos"
+      prioridade: "🟡 conserto de desenho — caminho escolhido pelo usuário em 2026-12-16; não executado"
+      premissa_conferida: >
+        Achado 7 da E3. Os artigos 2.2, 2.3, 4.1.3 e um parágrafo dos pós-textuais citam
+        {{cap:distribuicao_geografica}}; com o capítulo desligado (o padrão) o portão os acusa
+        como erro e o operador os apaga à mão. O desenho atual ("o artigo se autodenuncia",
+        cabeçalho de quadro-de-cargos.ts e requisitos-investidura.ts) faz o caso COMUM pagar:
+        o usuário informou que restrição territorial é rara — a maioria dos editais não tem
+        (dos três publicados, só o 004).
+      decisao_do_usuario: >
+        "Somem sozinhos": o artigo ganha a marca "só com o capítulo X ligado" e sai do documento
+        quando X está desligado. Rejeitados: mover os 4 artigos para o capítulo (quebra a
+        numeração do 004), tirá-los do modelo (perde a orientação no caso raro) e deixar como
+        está.
+      entrega:
+        - "Coluna anulável em edital_itens (ex.: depende_do_capitulo text, CHECK de formato de chave), copiada pela aplicar_edital_modelo — conferir a lista de colunas do INSERT … SELECT dela e a bateria edital-modelo."
+        - "Migration modelo_edital_* marcando os 4 artigos do modelo (UPDATE guardado por conteúdo, como a 1.1) e o TS dos capítulos declarando a marca — o teste de sincronia tem de cobri-la."
+        - "A montagem (montarEditalCompleto) e o linter pulam o artigo marcado com o capítulo desligado, ANTES de numerar — a numeração não pode contar o artigo que some."
+        - "⚠️ Perda silenciosa: artigo escondido não pode sumir da TELA de edição — lá ele aparece marcado, para quem liga o capítulo saber o que volta."
+        - "Controle positivo: o 002 (desligado) sai sem os 4 e sem pendência; um edital com o capítulo ligado sai com os 4 numerados como no 004."
+      custo: "médio — migration + RPC + montagem + linter + tela + testes + bateria"
+
   # ═══════════════════════════════════════════════════════════════════════════
   nao_sao_consertos: |
     Coisas que uma auditoria reencontraria e NÃO são defeito — decisão registrada, com
@@ -257,6 +366,8 @@ roadmap:
       limite documentado no próprio teste.
     · Capítulo `anexos` desligado desliga os dois anexos — regra declarada no catálogo
       de anexos, não esquecimento.
+    · Alínea sai em letra MINÚSCULA ("a)"), mesmo onde o 002 publica "A)" — decisão do
+      usuário de 2026-12-16 (achado 8 da E3): "se for alínea, é minúscula".
     · O e-mail da vista em DUAS colunas (`regras_vista_prova.email_solicitacao` ×
       `edital_canais_atendimento`) — decisão do usuário de 2026-11-19 (E7, saída a):
       manter, com o linter e o portão como guarda permanente.

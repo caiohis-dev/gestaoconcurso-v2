@@ -77,7 +77,11 @@ export interface Achado {
 const PADROES_PLACEHOLDER: ReadonlyArray<{ re: RegExp; descricao: string }> = [
   { re: /x{2,}/i, descricao: "data ou valor não preenchido (XX)" },
   { re: /\[\s*\.{3}\s*\]|\[\s*\]/, descricao: "marcador vazio [...]" },
-  { re: /\b(a preencher|preencher|TODO|a definir|DEFINIR)\b/i, descricao: "lembrete de redação" },
+  // 🔴 SEM a flag `i` (E3, 2026-12-16). Com ela a regra casava "Todo documento…" e o verbo
+  // "preencher" — e o PRÓPRIO MODELO disparava 6 avisos falsos em todo edital, ensinando a marcar
+  // as caixas do portão sem ler. Lembrete é "a preencher"/"a definir" (qualquer caixa no início)
+  // ou o marcador em CAIXA ALTA: TODO, PREENCHER, DEFINIR.
+  { re: /\b(?:[Aa] [Pp]reencher|[Aa] [Dd]efinir|TODO|PREENCHER|DEFINIR)\b/, descricao: "lembrete de redação" },
 ];
 
 export interface EntradaLinter {

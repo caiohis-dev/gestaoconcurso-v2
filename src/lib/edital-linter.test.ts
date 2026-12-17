@@ -18,6 +18,7 @@ import { analisarEdital, resumoDoLinter } from "@/lib/edital-linter";
 import { CAPITULOS_CATALOGO } from "@/lib/edital-capitulos";
 import type { CapituloOverride } from "@/lib/edital-numeracao";
 import type { ItemBruto } from "@/lib/edital-itens";
+import { CAPITULOS_DO_MODELO } from "@/lib/edital-modelo";
 
 let seq = 0;
 const artigo = (capitulo: string, texto: string, extra: Partial<ItemBruto> = {}): ItemBruto => ({
@@ -92,6 +93,36 @@ describe("placeholder não preenchido — o defeito do Edital 004", () => {
   it("acusa marcador vazio `[...]` e lembrete de redação", () => {
     expect(regras(comArtigos("isencao_taxa", "O prazo é [...]"))).toContain("placeholder-nao-preenchido");
     expect(regras(comArtigos("isencao_taxa", "Valor a definir pela banca"))).toContain("placeholder-nao-preenchido");
+  });
+
+  it("acusa o lembrete nas formas que um rascunho usa", () => {
+    for (const t of ["Valor: a preencher", "A preencher pela comissão", "TODO: conferir a lei", "Taxa: [PREENCHER]", "Prazo A DEFINIR"]) {
+      expect(regras(comArtigos("isencao_taxa", t)), t).toContain("placeholder-nao-preenchido");
+    }
+  });
+
+  it("🔴 CONTROLE NEGATIVO: 'Todo' e o verbo 'preencher' são português, não lembrete (E3, 2026-12-16)", () => {
+    // As seis frases são do modelo, e com a flag `i` cada uma virava pendência no portão de
+    // TODO edital. "definir" solto também é verbo.
+    for (const t of [
+      "O candidato deverá preencher sua Ficha de Inscrição Eletrônica.",
+      "deverá solicitar a condição especial ao preencher a Ficha de Inscrição.",
+      "mantidas afastadas da mesa durante todo o período da vista.",
+      "Todo o procedimento de vista será registrado.",
+      "Todo documento expedido em língua estrangeira somente será considerado quando traduzido.",
+      "o candidato que não preencher o horário do nascimento na ficha de inscrição.",
+      "Caberá à Comissão definir os locais de prova.",
+    ]) {
+      expect(regras(comArtigos("isencao_taxa", t)), t).toEqual([]);
+    }
+  });
+
+  it("🔴 o MODELO inteiro não dispara placeholder — o edital nasce sem pendência falsa", () => {
+    for (const cap of CAPITULOS_DO_MODELO) {
+      const achados = analisarEdital({ itens: comArtigos(cap.chave, ...cap.artigos.map((a) => a.texto)) })
+        .filter((a) => a.regra === "placeholder-nao-preenchido");
+      expect(achados.map((a) => a.mensagem), `capítulo "${cap.chave}"`).toEqual([]);
+    }
   });
 
   it("⭐ CONTROLE NEGATIVO: um X sozinho NÃO é placeholder", () => {

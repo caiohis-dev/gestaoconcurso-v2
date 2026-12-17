@@ -66,6 +66,16 @@ abaixo); ⚠️ tem **migration nova em `dev`**, fora de `main` e de produção 
 E5 — a prévia mostra a faixa de falha no lugar do documento quando alguma consulta está em erro
 (seção "Consulta que FALHA", abaixo). Livre agora: **E3 + E9** (as duas juntas, numa sessão dedicada).
 
+🟡 **2026-12-16: E3 MONTADA E COMPARADA no banco local** — o 002 inteiro, exportado pela tela: dos 312
+artigos pareados com o publicado, nenhum com número diferente. Oito achados aguardam triagem (dois
+prováveis defeitos: o Quadro I sem código e carga horária, e o linter acusando "Todo"/"preencher");
+estão em `montada_em_2026_12_16` da E3. 🔵 Triados no mesmo dia: o Quadro I virou o conserto
+**E10**; título por edital, colunas do Quadro II (**necessária**), total do quadro de títulos e aviso
+de capítulo desligado com dado viraram **M12–M15**; alínea minúscula é decisão. O lembrete de
+redação que acusava "Todo"/"preencher" foi **consertado (E11)**, e os artigos territoriais vão
+**sumir sozinhos** com o capítulo desligado (**E12**, decisão do usuário: a restrição é rara). A
+fatia 12 fecha depois de E10 e E12.
+
 🟢 **2026-12-16: M5 feita** (melhorias) — três campos novos e o modelo na versão 1.1, corrigindo um
 defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante", abaixo.
 

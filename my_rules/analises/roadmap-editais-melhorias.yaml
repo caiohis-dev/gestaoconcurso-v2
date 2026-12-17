@@ -8,7 +8,7 @@
 roadmap:
   titulo: "Editais — melhorias (funcionalidade nova sobre o que está entregue)"
   criado: "2026-11-16"
-  status: "⏳ NÃO INICIADO — M11 liberada (sufixo decidido em 19/11); M1 a M4 e M6 CONGELADAS por decisão do usuário"
+  status: "🟡 EM EXECUÇÃO — M11 feita (20/11) e M5 feita (16/12); M12–M15 nascidas da E3 (16/12), M13 marcada NECESSÁRIA; M1 a M4 e M6 CONGELADAS por decisão do usuário"
 
   decisao_2026_11_19: >
     🔴 "Não toque agora" — M1, M2, M3, M4 e M6 mudam o TEXTO DO MODELO, que a FEVRE
@@ -230,6 +230,48 @@ roadmap:
         algum guardar a forma inteira em `numero_edital`, a correção é de DADO, e dado
         não vai em migration (CLAUDE.md §3). O linter do item acima é o que a torna
         visível sem reescrever nada por conta própria.
+
+    # ── 🔵 Nascidas da E3 (montagem do 002, 2026-12-16), classificadas pelo usuário no mesmo dia ──
+    - id: M12
+      nome: "Título do capítulo editável por edital"
+      prioridade: "🟡 melhoria (classificação do usuário, 2026-12-16)"
+      contexto: >
+        Achado 3 da E3. O título vem só do catálogo (edital-capitulos.ts); edital_capitulos não
+        tem coluna de título. 12 dos 16 títulos do 002 diferem do gerado, e o do capítulo 12
+        ("… E VISTA DA FOLHA DE RESPOSTAS") promete uma vista que o 002 não tem.
+      entrega:
+        - "Coluna anulável de título em edital_capitulos (override; NULL = o do catálogo), editada na tela do capítulo."
+        - "Prévia, Markdown e o painel usam o título resolvido — uma função só, como o número."
+        - "⚠️ A referência {{cap:}} imprime NÚMERO, não título: conferir se algum lugar imprime o título por referência antes de desenhar."
+    - id: M13
+      nome: "Quadro II com 'total de questões' e 'mínimo para aprovação'"
+      prioridade: "🔴 melhoria NECESSÁRIA (classificação do usuário, 2026-12-16)"
+      contexto: >
+        Achado 4 da E3. O 002 publica, por cargo, o total de questões e o mínimo para aprovação
+        (50% do total); o quadro gerado (matrizDaProva, edital-documento.ts) traz só cargo ×
+        disciplina × questões × peso. O dado existe: provas_objetivas_config.total_questoes e
+        nota_corte_percentual. NÃO é a M8: agrupar cargos segue decisão; as duas colunas não.
+      entrega:
+        - "Medir antes: o mínimo do 002 é '25' (número de questões), não '50%'; conferir no 003 e no 004 qual forma sai, e como arredonda com total ímpar."
+        - "🔴 Se o mínimo for CALCULADO na tela a partir do percentual, traduzir a regra do banco/edital fielmente (CLAUDE.md §8) e testar com os números do 002."
+        - "Formato longo (uma linha por disciplina) × largo (uma coluna por disciplina): decidir com o usuário — o largo é o do publicado."
+    - id: M14
+      nome: "Quadro de títulos com a linha 'TOTAL DE PONTOS'"
+      prioridade: "🟡 melhoria (classificação do usuário, 2026-12-16)"
+      contexto: >
+        Achado 5 da E3. Os Quadros III e IV do 002 fecham com "TOTAL DE PONTOS — 12"; o gerado
+        (quadroDeTitulos) não. O teto está em titulos_config.teto_maximo_pontos. ⚠️ No 002 o total
+        é o TETO (12) e coincide com a soma dos máximos (5+4+3); decidir qual dos dois imprimir
+        antes — a soma acima do teto entra no banco de propósito (CASO 9 da bateria de títulos).
+        Separar III e IV por família de cargo continua sendo a M8.
+    - id: M15
+      nome: "Avisar capítulo opcional DESLIGADO que tem dado cadastrado"
+      prioridade: "⚪ melhoria menor (classificação do usuário, 2026-12-16)"
+      contexto: >
+        Achado 6 da E3. Com titulos_config e 27 títulos gravados e prova_de_titulos desligado (o
+        padrão), a 1ª exportação do 002 omitia os títulos e numerava 13 a 16 fora do publicado —
+        sem nenhuma pendência sobre isso. Regra de linter, severidade aviso: "o capítulo X está
+        desligado, mas tem N linhas em <tabela>". Vale para distribuicao_geografica também.
 
   # ═══════════════════════════════════════════════════════════════════════════
   ordem_recomendada: |
