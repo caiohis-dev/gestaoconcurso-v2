@@ -6,6 +6,7 @@
  * — é assim que o `"dia XX/xx/2026"` do Edital 004 deixa de ser possível.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ehEdicao, type Edicao } from "@/lib/gravacao-parcial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { EtapaCronograma } from "@/lib/edital-cronograma";
@@ -44,12 +45,19 @@ export function useCronograma(editalId: string | undefined) {
   };
 
   const salvar = useMutation({
-    mutationFn: async (etapa: Partial<EtapaGravada> & { nome_evento: string }) => {
+    // 🔴 E13: a edição leva SÓ `id` e o que mudou — trocar o tipo logo depois de digitar as
+    // datas devolvia as datas antigas. E `created_by` é carimbo de CRIAÇÃO: até 17/12 toda
+    // edição o regravava com quem editou por último.
+    mutationFn: async (etapa: Edicao<EtapaGravada> | (Partial<EtapaGravada> & { nome_evento: string })) => {
+      if (ehEdicao(etapa)) {
+        const { error } = await supabase.from("cronograma_etapas").update(etapa).eq("id", etapa.id);
+        if (error) throw error;
+        return;
+      }
       const { data: userData } = await supabase.auth.getUser();
-      const linha = { ...etapa, edital_id: editalId!, created_by: userData.user?.id };
-      const { error } = etapa.id
-        ? await supabase.from("cronograma_etapas").update(linha).eq("id", etapa.id)
-        : await supabase.from("cronograma_etapas").insert(linha);
+      const { error } = await supabase
+        .from("cronograma_etapas")
+        .insert({ ...etapa, edital_id: editalId!, created_by: userData.user?.id });
       if (error) throw error;
     },
     onSuccess: invalidar,

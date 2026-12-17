@@ -8,7 +8,7 @@
 roadmap:
   titulo: "Editais — consertos (defeitos, dívidas e verificações pendentes)"
   criado: "2026-11-16"
-  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E9, E10, E11, E12 feitas; E3 MONTADA E COMPARADA (16/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E13 aberta; E7 FECHADA por decisão (19/11); E8 só com decisão"
+  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E9–E13 feitas; E3 MONTADA E COMPARADA (16/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E7 FECHADA por decisão (19/11); E8 só com decisão"
   # 🔵 Até 2026-12-16 esta linha dizia "⏳ NÃO INICIADO" — envelheceu a cada etapa entregue.
 
   origem: >
@@ -393,7 +393,7 @@ roadmap:
     # ── 🔵 Nascida da E10 (2026-12-16) ──
     - id: E13
       nome: "Editores que gravam `{ ...linha }` da última leitura podem desfazer o campo recém-digitado"
-      prioridade: "🔴 perda silenciosa — mesmo defeito consertado no Quadro I pela E10; não executado"
+      prioridade: "🔴 perda silenciosa — mesmo defeito consertado no Quadro I pela E10"
       premissa_conferida: >
         Provado no Quadro I, no navegador: dois campos da mesma linha editados em sequência
         rápida → a segunda gravação reenvia o valor ANTIGO do primeiro (a linha em memória é a
@@ -408,6 +408,30 @@ roadmap:
         - "Gravar só a coluna mexida + a chave (id ou a do upsert). ⚠️ Conferir o que o hook faz com o payload: update por id aceita parcial; upsert precisa das colunas NOT NULL sem default."
         - "Teste por tela afirmando o payload exato (o modelo é QuadroDeCargos.ui.test.tsx) e falsificado voltando ao espalhamento."
       custo: "médio — 8 telas, mecânico depois de medir"
+      feita_em_2026_12_17: >
+        🟢 FEITA. Medição ANTES de mexer, no navegador (Playwright, banco local, 002 montado):
+        mudar o campo A e sair dele direto para o controle B da mesma linha, com o resultado
+        lido do BANCO. Com as escritas na ordem em que a tela as dispara, perdia o campo A em
+        Matriz (config e disciplinas), Títulos (config e itens), Isenção (critério), Inscrição
+        (config), Canais, Territorialidade, Investidura e — a NONA tela, fora da contagem
+        acima — Ações afirmativas (`{ ...pcd, ...campos }`); Conteúdo e Cronograma perdiam com
+        300 ms de latência. No Desempate o efeito era outro: o seletor devolvia a
+        `ordem_prioridade` antiga no meio dos três passos do "subir", e a troca morria no índice
+        único (com aviso). ⚠️ Sem serializar as escritas, a mesma medição dava "ok" em telas que
+        perdiam: a ordem de chegada no servidor variava, e o acaso escondia o defeito.
+        Conserto: a edição manda `{ id, coluna }` ou, nos upsert, a chave do conflito e a coluna.
+        Tipo `Edicao<T>` + `ehEdicao` em src/lib/gravacao-parcial.ts; 8 hooks com a assinatura
+        edição | criação. A taxa de inscrição (`salvarCargo({ ...ec, … })`, que regravaria a
+        linha inteira de edital_cargos) foi junto, e o `salvar` do cronograma parou de regravar
+        `created_by` na edição. O seletor de tipo do cronograma ganhou aria-label.
+        Teste: editores-do-edital.gravacao.ui.test.tsx, 10 casos, corpo EXATO; falsificado
+        voltando as 9 telas ao espalhamento (10 caem) e, à parte, a taxa e o `created_by`.
+        Controle no navegador depois do conserto, com 300 ms de latência: os 12 cenários de
+        campo guardaram 3 de 3 (o PcD num segundo passe — no primeiro, um clique do roteiro
+        esgotou o tempo antes do gesto); o desempate subiu e guardou a disciplina, 2 de 2, sem aviso. Portões: 2464 testes/130 arquivos,
+        tsc limpo, lint 51/51, build.
+        ⚠️ Fica como está: `gravarCapitulo` (um interruptor por linha) e o `created_by` de
+        edital_capitulos, que o upsert regrava — nenhum dos dois perde o que se digitou.
 
   # ═══════════════════════════════════════════════════════════════════════════
   nao_sao_consertos: |

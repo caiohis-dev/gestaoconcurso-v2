@@ -590,7 +590,7 @@ o detalhe da E1 e da E3.
 
 ## 📋 Editais — DOIS roadmaps novos: consertos e melhorias (2026-11-16)
 
-**Status:** 🟡 em execução — consertos E1, E2, E4, E5, E6, E9, E10, E11 e E12 feitos (E7 fechada por decisão; E3 montada e comparada em 16/12, achados triados; a E8 só com decisão). 🔴 **Aberta a E13**, nascida da E10: 8 telas do módulo gravam `{ ...linha }` da última leitura e podem desfazer, calado, o campo recém-digitado (provado no Quadro I, já consertado lá). Melhorias: M11 e M5 feitas, M12–M15 novas, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
+**Status:** 🟡 em execução — consertos E1, E2, E4, E5, E6 e E9 a E13 feitos (E7 fechada por decisão; E3 montada e comparada em 16/12, achados triados; a E8 só com decisão). 🟢 **E13 feita em 17/12**: medido no navegador, 9 telas desfaziam calado o campo recém-digitado; hoje toda edição grava só a coluna que mudou. 🔵 Até 2026-12-17 esta linha dizia *"aberta a E13"*. Melhorias: M11 e M5 feitas, M12–M15 novas, M1–M4 e M6 congeladas. 🔵 Até 2026-12-16 esta linha dizia *"nada executado"*.
 **Área:** módulo Editais · [`analises/roadmap-editais-consertos.yaml`](./analises/roadmap-editais-consertos.yaml) · [`analises/roadmap-editais-melhorias.yaml`](./analises/roadmap-editais-melhorias.yaml)
 
 - **Consertos (E1–E13):** ~~conferir a fatia 12 no navegador~~ (🟢 E1 feita em 20/11) · ~~o cabeçalho do
@@ -598,7 +598,7 @@ o detalhe da E1 e da E3.
   montada e comparada em 16/12) · ~~a RPC do `importarAbrangencia`~~ (🟢 E4) · ~~a prévia lendo falha como
   vazia~~ (🟢 E5) · ~~rodar as baterias SQL~~ (🟢 E6) · ~~peso `2.5`~~ (🟢 E9) · ~~Quadro I sem código e
   carga~~ (🟢 E10) · ~~lembrete acusando "Todo"~~ (🟢 E11) · ~~artigo territorial acusado no portão~~ (🟢 E12,
-  todas em 16/12) · 🔴 **E13: editores que gravam `{ ...linha }`** (aberta) · a decisão do e-mail da vista ·
+  todas em 16/12) · ~~editores que gravam `{ ...linha }`~~ (🟢 E13, 17/12) · a decisão do e-mail da vista ·
   as dívidas de transição (E8, inventário, não execução).
 - **Melhorias (M1–M10):** as três fontes de quadro que faltam (`documentos_investidura`,
   `criterios_desempate`, taxas — absorvem 3 das 5 pendências do EDITAL PADRÃO abaixo) · as 4

@@ -7,6 +7,7 @@
  * documento, não na conveniência do código. Ver a migration 20260916234302.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ehEdicao, type Edicao } from "@/lib/gravacao-parcial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { ConfigTitulos, NivelTitulo, TituloItem } from "@/lib/edital-titulos";
@@ -85,15 +86,15 @@ export function useTitulos(editalId: string | undefined, editalCargoIds: readonl
    */
   const salvarTitulo = useMutation({
     mutationFn: async (
-      t: Partial<TituloGravado> & {
+      t: Edicao<TituloGravado> | (Partial<TituloGravado> & {
         edital_cargo_id: string;
         nivel: NivelTitulo;
         descricao: string;
         pontos_minimo: number;
         pontos_maximo: number;
-      },
+      }),
     ) => {
-      const { error } = t.id
+      const { error } = ehEdicao(t)
         ? await supabase.from("titulos_itens").update(t).eq("id", t.id)
         : await supabase.from("titulos_itens").insert(t);
       if (error) throw error;

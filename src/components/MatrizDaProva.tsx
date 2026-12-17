@@ -94,7 +94,7 @@ function MatrizDeUmCargo({
   const total = config?.total_questoes ?? null;
   const avisos = conferirProva({ config, disciplinas: ds });
   const cfg = (campos: Record<string, unknown>) =>
-    salvarConfig({ ...config, edital_cargo_id: editalCargoId, ...campos });
+    salvarConfig({ edital_cargo_id: editalCargoId, ...campos });
 
   return (
     <Card>
@@ -108,9 +108,9 @@ function MatrizDeUmCargo({
           {ds.map((d) => (
             <li key={d.id} className="flex items-center gap-2 text-sm">
               <Input className="flex-1" defaultValue={d.nome_disciplina}
-                onBlur={(e) => salvarDisciplina({ ...d, nome_disciplina: e.target.value })} />
+                onBlur={(e) => salvarDisciplina({ id: d.id, nome_disciplina: e.target.value })} />
               <Input className="w-24" type="number" defaultValue={d.quantidade_questoes}
-                onBlur={(e) => salvarDisciplina({ ...d, quantidade_questoes: Number(e.target.value) || 1 })} />
+                onBlur={(e) => salvarDisciplina({ id: d.id, quantidade_questoes: Number(e.target.value) || 1 })} />
               <Button variant="ghost" size="icon" aria-label={`Remover ${d.nome_disciplina}`}
                 onClick={() => removerDisciplina(d.id)}>
                 <Trash2 className="h-4 w-4 text-destructive" />

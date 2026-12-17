@@ -102,8 +102,8 @@ export function CronogramaEtapas({ editalId }: { editalId: string }) {
                   <TableRow key={e.id}>
                     <TableCell className="font-medium">{e.nome_evento}</TableCell>
                     <TableCell>
-                      <Select value={e.tipo} onValueChange={(tipo) => salvar({ ...e, tipo: tipo as TipoDeData })}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
+                      <Select value={e.tipo} onValueChange={(tipo) => salvar({ id: e.id, tipo: tipo as TipoDeData })}>
+                        <SelectTrigger aria-label={`Tipo de data de ${e.nome_evento}`}><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {(Object.keys(ROTULO) as TipoDeData[]).map((t) => (
                             <SelectItem key={t} value={t}>{ROTULO[t]}</SelectItem>
@@ -119,7 +119,7 @@ export function CronogramaEtapas({ editalId }: { editalId: string }) {
                           : e.tipo === "ALTERNATIVAS" ? "2026-07-06, 2026-07-09, 2026-07-13"
                           : "2026-09-20"
                         }
-                        onBlur={(ev) => salvar({ ...e, datas: lerDatas(ev.target.value) })}
+                        onBlur={(ev) => salvar({ id: e.id, datas: lerDatas(ev.target.value) })}
                         aria-label={`Datas de ${e.nome_evento}`}
                       />
                       {problemas.length > 0 && (

@@ -6,6 +6,7 @@
  * fazer. Já foi dívida duas vezes neste repo (CLAUDE.md §2).
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ehEdicao, type Edicao } from "@/lib/gravacao-parcial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { DocumentoInvestidura } from "@/lib/edital-investidura";
@@ -49,8 +50,8 @@ export function useInvestidura(editalId: string | undefined) {
   };
 
   const salvar = useMutation({
-    mutationFn: async (d: Partial<DocumentoGravado> & { nome_documento: string }) => {
-      const { error } = d.id
+    mutationFn: async (d: Edicao<DocumentoGravado> | (Partial<DocumentoGravado> & { nome_documento: string })) => {
+      const { error } = ehEdicao(d)
         ? await supabase.from("documentos_investidura").update(d).eq("id", d.id)
         : await supabase.from("documentos_investidura").insert({ ...d, edital_id: editalId! });
       if (error) throw error;

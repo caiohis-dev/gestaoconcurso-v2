@@ -7,6 +7,7 @@
  * teto, e paginar aqui seria cerimônia sobre um risco que o dado não sustenta.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ehEdicao, type Edicao } from "@/lib/gravacao-parcial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { Ementa } from "@/lib/edital-conteudo";
@@ -49,9 +50,9 @@ export function useConteudoProgramatico(editalId: string | undefined) {
 
   const salvar = useMutation({
     mutationFn: async (
-      e: Partial<EmentaGravada> & { nome_disciplina: string; texto_ementa: string },
+      e: Edicao<EmentaGravada> | (Partial<EmentaGravada> & { nome_disciplina: string; texto_ementa: string }),
     ) => {
-      const { error } = e.id
+      const { error } = ehEdicao(e)
         ? await supabase.from("conteudo_programatico").update(e).eq("id", e.id)
         : await supabase.from("conteudo_programatico").insert({ ...e, edital_id: editalId! });
       if (error) throw error;

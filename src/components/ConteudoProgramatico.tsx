@@ -80,14 +80,14 @@ function LinhaDeEmenta({
           aria-label={`Nome da disciplina ${e.nome_disciplina}`}
           onBlur={(ev) => {
             const v = ev.target.value.trim();
-            if (v && v !== e.nome_disciplina) salvar({ ...e, nome_disciplina: v });
+            if (v && v !== e.nome_disciplina) salvar({ id: e.id, nome_disciplina: v });
           }} />
         {/* 🔴 Escolha EXPLÍCITA: o banco recusa a linha sem ela (`chk_conteudo_escopo`),
             para que "vale para todos" não se confunda com "esqueci de escolher". */}
         <Select
           value={e.aplica_a_todos_os_cargos ? TODOS : (e.cargo_id ?? TODOS)}
           onValueChange={(v) =>
-            salvar({ ...e, cargo_id: v === TODOS ? null : v, aplica_a_todos_os_cargos: v === TODOS })
+            salvar({ id: e.id, cargo_id: v === TODOS ? null : v, aplica_a_todos_os_cargos: v === TODOS })
           }
         >
           <SelectTrigger className="w-56" aria-label={`Escopo da ementa de ${e.nome_disciplina}`}>
@@ -110,7 +110,7 @@ function LinhaDeEmenta({
         aria-label={`Ementa de ${e.nome_disciplina}`}
         onBlur={(ev) => {
           const v = ev.target.value.trim();
-          if (v && v !== e.texto_ementa) salvar({ ...e, texto_ementa: v });
+          if (v && v !== e.texto_ementa) salvar({ id: e.id, texto_ementa: v });
         }} />
       {e.cargo_id && (
         <p className="text-xs text-muted-foreground">só para {nomeDoCargo(e.cargo_id)}</p>

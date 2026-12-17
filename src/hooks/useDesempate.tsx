@@ -12,6 +12,7 @@
  * perdido. Na fatia 1 eram 300 artigos e a reescrita era da lista inteira.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ehEdicao, type Edicao } from "@/lib/gravacao-parcial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { Criterio, ListaDeDesempate } from "@/lib/edital-desempate";
@@ -55,14 +56,16 @@ export function useDesempate(editalId: string | undefined) {
     // ⚠️ `ordem_prioridade` é OBRIGATÓRIA na assinatura, e não por acaso: a coluna não tem
     // DEFAULT no banco. Uma posição omitida não teria para onde cair — e a posição é o
     // conteúdo deste capítulo, não um detalhe de apresentação.
+    // 🔴 E13: a edição leva SÓ `id` e o que mudou. Mandar a linha inteira devolvia ao banco a
+    // `ordem_prioridade` lida antes de um "subir" — no meio dos três passos do `mover`.
     mutationFn: async (
-      c: Partial<CriterioGravado> & {
+      c: Edicao<CriterioGravado> | (Partial<CriterioGravado> & {
         lista: ListaDeDesempate;
         criterio_tipo: string;
         ordem_prioridade: number;
-      },
+      }),
     ) => {
-      const { error } = c.id
+      const { error } = ehEdicao(c)
         ? await supabase.from("criterios_desempate").update(c).eq("id", c.id)
         : await supabase.from("criterios_desempate").insert({
             ...c, edital_id: editalId!, aplica_a_todos_os_cargos: true, cargo_id: null,

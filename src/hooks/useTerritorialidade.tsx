@@ -10,6 +10,7 @@
  * e pula outra, também calado. Por isso `.order('ordem').order('id')`.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ehEdicao, type Edicao } from "@/lib/gravacao-parcial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { buscarEmFatias } from "@/lib/buscar-em-fatias";
@@ -121,8 +122,10 @@ export function useTerritorialidade(editalId: string | undefined, editalCargoIds
   });
 
   const salvarVagas = useMutation({
-    mutationFn: async (v: Partial<VagasGravadas> & { edital_cargo_id: string; unidade_lotacao_id: string }) => {
-      const { error } = v.id
+    mutationFn: async (
+      v: Edicao<VagasGravadas> | (Partial<VagasGravadas> & { edital_cargo_id: string; unidade_lotacao_id: string }),
+    ) => {
+      const { error } = ehEdicao(v)
         ? await supabase.from("edital_cargo_unidades").update(v).eq("id", v.id)
         : await supabase.from("edital_cargo_unidades").insert(v);
       if (error) throw error;

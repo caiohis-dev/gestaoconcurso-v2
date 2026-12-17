@@ -71,7 +71,7 @@ function RegrasGerais({
     <label key={campo} className="flex items-center gap-2 text-sm">
       <Switch
         checked={!!config?.[campo]}
-        onCheckedChange={(v) => salvar({ ...config, [campo]: v })}
+        onCheckedChange={(v) => salvar({ [campo]: v })}
         aria-label={rotulo}
       />
       {rotulo}
@@ -85,11 +85,11 @@ function RegrasGerais({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm">Teto máximo (pontos)
             <Input type="number" step="0.01" defaultValue={config?.teto_maximo_pontos ?? ""}
-              onBlur={(e) => salvar({ ...config, teto_maximo_pontos: num(e.target.value) })} />
+              onBlur={(e) => salvar({ teto_maximo_pontos: num(e.target.value) })} />
           </label>
           <label className="text-sm">Concluídos até (dias antes do fim das inscrições)
             <Input type="number" defaultValue={dias ?? ""}
-              onBlur={(e) => salvar({ ...config, dias_conclusao_antes_fim_inscricoes: num(e.target.value) })} />
+              onBlur={(e) => salvar({ dias_conclusao_antes_fim_inscricoes: num(e.target.value) })} />
           </label>
         </div>
 
@@ -142,11 +142,11 @@ function LinhaDeTitulo({
       <Input className="min-w-[12rem] flex-1" defaultValue={t.area_exigida ?? ""}
         placeholder="Área exigida"
         aria-label="Área exigida"
-        onBlur={(e) => salvar({ ...t, area_exigida: e.target.value.trim() || null })} />
+        onBlur={(e) => salvar({ id: t.id, area_exigida: e.target.value.trim() || null })} />
       <Input className="w-24" type="number" defaultValue={t.carga_horaria_minima_horas ?? ""}
         placeholder="CH mín."
         aria-label="Carga horária mínima em horas"
-        onBlur={(e) => salvar({ ...t, carga_horaria_minima_horas: num(e.target.value) })} />
+        onBlur={(e) => salvar({ id: t.id, carga_horaria_minima_horas: num(e.target.value) })} />
       <Input className="w-20" type="number" step="0.01" defaultValue={t.pontos_maximo}
         aria-label="Pontos"
         // ⚠️ Um campo só move os DOIS pontos. Nos 6 títulos reais mínimo e máximo são
@@ -154,7 +154,7 @@ function LinhaDeTitulo({
         // banco a guarda, para o dia em que um deles a use.
         onBlur={(e) => {
           const p = Number(e.target.value);
-          if (p > 0) salvar({ ...t, pontos_minimo: p, pontos_maximo: p });
+          if (p > 0) salvar({ id: t.id, pontos_minimo: p, pontos_maximo: p });
         }} />
       <Button variant="ghost" size="icon" aria-label={`Remover título de ${t.area_exigida ?? rotuloDoNivel(t.nivel)}`}
         onClick={() => remover(t.id)}>

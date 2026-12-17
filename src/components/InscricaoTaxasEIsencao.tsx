@@ -136,7 +136,7 @@ function Isencao({
                   <Input defaultValue={c.lei_referencia ?? ""}
                     placeholder="Lei que fundamenta o critério"
                     aria-label={`Lei do critério ${def.rotulo}`}
-                    onBlur={(e) => salvarCriterio({ ...c, lei_referencia: e.target.value.trim() || null })} />
+                    onBlur={(e) => salvarCriterio({ id: c.id, lei_referencia: e.target.value.trim() || null })} />
 
                   {def.tipo === "DOADOR_SANGUE_OU_MEDULA" && (
                     <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -144,14 +144,14 @@ function Isencao({
                         Mínimo de doações em 12 meses
                         <Input className="w-20" type="number" defaultValue={c.minimo_doacoes_sangue_12m ?? ""}
                           aria-label="Mínimo de doações em 12 meses"
-                          onBlur={(e) => salvarCriterio({ ...c, minimo_doacoes_sangue_12m: num(e.target.value) })} />
+                          onBlur={(e) => salvarCriterio({ id: c.id, minimo_doacoes_sangue_12m: num(e.target.value) })} />
                       </label>
                       {/* ⚠️ É o parâmetro que de fato VARIA: o 003 e o 004 exigem carteira
                           emitida no ano vigente; o 002 não. */}
                       <label className="flex items-center gap-2 text-xs">
                         <Switch checked={!!c.redome_exige_ano_vigente}
                           aria-label="REDOME exige carteira do ano vigente"
-                          onCheckedChange={(v) => salvarCriterio({ ...c, redome_exige_ano_vigente: v })} />
+                          onCheckedChange={(v) => salvarCriterio({ id: c.id, redome_exige_ano_vigente: v })} />
                         carteira do REDOME emitida no ano vigente
                       </label>
                     </div>
@@ -168,14 +168,14 @@ function Isencao({
           <label className="flex items-center gap-2 text-sm">
             <Switch checked={!!config?.documentacao_isencao_vale_para_um_cargo}
               aria-label="A documentação vale para um cargo apenas"
-              onCheckedChange={(v) => salvarConfig({ ...config, documentacao_isencao_vale_para_um_cargo: v })} />
+              onCheckedChange={(v) => salvarConfig({ documentacao_isencao_vale_para_um_cargo: v })} />
             A documentação vale para um cargo apenas
           </label>
           <label className="flex items-center gap-2 text-sm">
             Limite de envelopes por candidato
             <Input className="w-20" type="number" defaultValue={config?.limite_envelopes_por_candidato ?? ""}
               aria-label="Limite de envelopes por candidato"
-              onBlur={(e) => salvarConfig({ ...config, limite_envelopes_por_candidato: num(e.target.value) })} />
+              onBlur={(e) => salvarConfig({ limite_envelopes_por_candidato: num(e.target.value) })} />
           </label>
         </div>
       </CardContent>
@@ -206,7 +206,7 @@ function Canais({
             divergir. O tipo é o MEIO; a finalidade vai no rótulo. */}
         {canais.map((c) => (
           <div key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
-            <Select value={c.tipo_canal} onValueChange={(v) => salvarCanal({ ...c, tipo_canal: v })}>
+            <Select value={c.tipo_canal} onValueChange={(v) => salvarCanal({ id: c.id, tipo_canal: v })}>
               <SelectTrigger className="w-40" aria-label={`Tipo do canal ${c.rotulo}`}>
                 <SelectValue />
               </SelectTrigger>
@@ -220,16 +220,16 @@ function Canais({
               aria-label={`Rótulo do canal ${c.rotulo}`}
               onBlur={(e) => {
                 const v = e.target.value.trim();
-                if (v && v !== c.rotulo) salvarCanal({ ...c, rotulo: v });
+                if (v && v !== c.rotulo) salvarCanal({ id: c.id, rotulo: v });
               }} />
             <Input className="min-w-[14rem] flex-1" defaultValue={c.endereco ?? ""}
               placeholder="Endereço, e-mail ou telefone"
               aria-label={`Endereço do canal ${c.rotulo}`}
-              onBlur={(e) => salvarCanal({ ...c, endereco: e.target.value.trim() || null })} />
+              onBlur={(e) => salvarCanal({ id: c.id, endereco: e.target.value.trim() || null })} />
             <Input className="w-40" defaultValue={c.horario_funcionamento ?? ""}
               placeholder="Horário"
               aria-label={`Horário do canal ${c.rotulo}`}
-              onBlur={(e) => salvarCanal({ ...c, horario_funcionamento: e.target.value.trim() || null })} />
+              onBlur={(e) => salvarCanal({ id: c.id, horario_funcionamento: e.target.value.trim() || null })} />
             <Button variant="ghost" size="icon" aria-label={`Remover o canal ${c.rotulo}`}
               onClick={() => removerCanal(c.id)}>
               <Trash2 className="h-4 w-4 text-destructive" />
@@ -284,7 +284,7 @@ export function InscricaoTaxasEIsencao({ editalId }: { editalId: string }) {
         cargos={comTaxa}
         salvarCargo={(p) => {
           const ec = cargosDoEdital.find((x) => x.id === p.id);
-          if (ec) salvarCargo({ ...ec, taxa_inscricao: p.taxa_inscricao });
+          if (ec) salvarCargo({ cargo_id: ec.cargo_id, taxa_inscricao: p.taxa_inscricao });
         }}
       />
       <Isencao criterios={criterios} config={config} salvarCriterio={salvarCriterio}

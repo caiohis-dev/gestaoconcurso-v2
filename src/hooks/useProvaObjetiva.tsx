@@ -5,6 +5,7 @@
  * PARA OS CANDIDATOS ÀS VAGAS DE <cargo> constará de…". Medido nos três.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ehEdicao, type Edicao } from "@/lib/gravacao-parcial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { ConfigProva, Disciplina } from "@/lib/edital-prova";
@@ -68,8 +69,11 @@ export function useProvaObjetiva(editalCargoIds: readonly string[]) {
   });
 
   const salvarDisciplina = useMutation({
-    mutationFn: async (d: Partial<DisciplinaGravada> & { edital_cargo_id: string; nome_disciplina: string; quantidade_questoes: number }) => {
-      const { error } = d.id
+    mutationFn: async (
+      d: Edicao<DisciplinaGravada>
+        | (Partial<DisciplinaGravada> & { edital_cargo_id: string; nome_disciplina: string; quantidade_questoes: number }),
+    ) => {
+      const { error } = ehEdicao(d)
         ? await supabase.from("provas_disciplinas").update(d).eq("id", d.id)
         : await supabase.from("provas_disciplinas").insert(d);
       if (error) throw error;

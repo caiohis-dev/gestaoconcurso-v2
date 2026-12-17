@@ -127,11 +127,11 @@ function LinhaDaUnidade({
       <span className="min-w-[12rem] flex-1 font-medium">{nome}</span>
       <Input className="w-24" defaultValue={v.codigo_inscricao ?? ""} placeholder="DN-1"
         aria-label={`Código de inscrição de ${nome}`}
-        onBlur={(e) => salvar({ ...v, codigo_inscricao: e.target.value.trim() || null })} />
+        onBlur={(e) => salvar({ id: v.id, codigo_inscricao: e.target.value.trim() || null })} />
       {(["vagas_ampla_concorrencia", "vagas_pcd", "vagas_negros"] as const).map((campo) => (
         <Input key={campo} className="w-16" type="number" defaultValue={v[campo]}
           aria-label={`${rotulo[campo]} em ${nome}`}
-          onBlur={(e) => salvar({ ...v, [campo]: inteiro(e.target.value) })} />
+          onBlur={(e) => salvar({ id: v.id, [campo]: inteiro(e.target.value) })} />
       ))}
       <span className={`w-20 text-right text-xs ${divergente ? "text-amber-700" : "text-muted-foreground"}`}>
         {t} vaga(s)

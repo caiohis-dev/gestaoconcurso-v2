@@ -53,7 +53,7 @@ function LinhaDeCriterio({
       {exigeDisciplina && (
         <Select
           value={c.disciplina_referencia ?? ""}
-          onValueChange={(v) => salvar({ ...c, disciplina_referencia: v })}
+          onValueChange={(v) => salvar({ id: c.id, disciplina_referencia: v })}
         >
           <SelectTrigger className="w-56" aria-label={`Disciplina do ${c.ordem_prioridade}º critério`}>
             <SelectValue placeholder="Escolha a disciplina" />

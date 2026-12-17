@@ -38,7 +38,7 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. Falta a etapa 5 |
 | **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.2` (🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
-| **Verificado** | `npm test` 2454/129 (2026-12-16) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
+| **Verificado** | `npm test` 2464/130 (2026-12-17) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
 
 **O próximo passo, nesta ordem** (consertos E1 → E2+M11 → E3):
 1. ~~**E1:** conferir a fatia 12 no navegador.~~ 🟢 **Feita em 2026-11-20** (Playwright
@@ -90,6 +90,43 @@ nenhuma**, e o editor do Quadro I **desfazia calado o campo recém-digitado**. A
 consertadas no Quadro I. O mesmo padrão de gravação continua em outras 8 telas do módulo: é a
 **E13**.
 
+🟢 **2026-12-17: E13 feita — nenhum editor do módulo grava mais a linha inteira.** Medido no
+navegador antes de mexer, com o resultado lido do banco: mudar um campo e sair dele direto para
+outro controle da mesma linha (Tab+Tab, clique num interruptor, escolha num seletor) **perdia o
+campo recém-digitado em 9 telas** — as 8 da lista e as **Ações afirmativas** (PcD, cotas,
+lactantes), que a contagem original não pegou porque espalhavam `{ ...pcd, ...campos }`. No
+**desempate** o estrago era outro: o seletor de disciplina devolvia a `ordem_prioridade` antiga no
+meio dos três passos do "subir", e a troca de posição era recusada pelo índice único. Ver
+"🔴 Edição grava só a coluna que mudou", logo abaixo.
+
+### 🔴 Edição grava só a coluna que mudou (E13, 2026-12-17)
+
+**A regra, para toda tela que salva campo a campo:** a edição manda `{ id, coluna }` (ou, nos
+`upsert`, a chave do conflito e a coluna), **nunca** `{ ...linha, coluna }`. A linha em memória é
+a da última leitura; a segunda gravação disparada antes da releitura carregava o valor ANTIGO do
+primeiro campo e o desfazia. O PostgREST só escreve as colunas presentes no corpo — `update` e
+`upsert` igualmente —, então o corpo parcial basta.
+
+- **O tipo:** `Edicao<T>` e `ehEdicao` em `src/lib/gravacao-parcial.ts`. Os `salvar` dos hooks
+  (`useInscricao`, `useTitulos`, `useProvaObjetiva`, `useConteudoProgramatico`,
+  `useTerritorialidade`, `useInvestidura`, `useCronograma`, `useDesempate`) recebem
+  `Edicao<Linha> | Criação`: com `id` é edição e aceita parcial; sem `id` é criação e exige as
+  colunas que o banco pede. Os `upsert` de config (`titulos_config`, `inscricao_config`,
+  `provas_objetivas_config`, `regras_pcd`/`_cotas_raciais`/`_lactantes`, `edital_cargos`) já
+  aceitavam parcial — ali o conserto foi só na tela.
+- **A taxa de inscrição** grava em `edital_cargos`: mandava a linha inteira do cargo, que
+  regravaria vagas e carga horária com o que o cache tivesse. Hoje manda `{ cargo_id, taxa_inscricao }`.
+- 🔵 **`cronograma_etapas.created_by` deixou de ser regravado na edição.** Até 17/12 o `salvar`
+  do cronograma carimbava quem editou por último num campo que é de criação.
+- **O teste:** `src/components/editores-do-edital.gravacao.ui.test.tsx`, um caso por tela,
+  com o corpo EXATO (`toEqual`) da gravação do segundo controle. O mock devolve sempre a linha
+  antiga, como uma releitura que ainda não chegou. Falsificado voltando cada tela ao
+  espalhamento: os 10 casos caem; a taxa e o `created_by` foram falsificados à parte, porque
+  ficam atrás de outra asserção.
+- ⚠️ **O que continua igual:** a gravação do capítulo (`gravarCapitulo`, um interruptor só por
+  linha) e o `created_by` de `edital_capitulos`, que o `upsert` também regrava a cada mudança.
+  Nenhum dos dois perde o que o usuário digitou.
+
 🟢 **2026-12-16: M5 feita** (melhorias) — três campos novos e o modelo na versão 1.1, corrigindo um
 defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante", abaixo.
 
@@ -116,6 +153,7 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `src/hooks/useAcoesAfirmativas.tsx` · `src/components/AcoesAfirmativas.tsx` | 🔵 **v3 fatia 4** |
 | `supabase/migrations/20260916193309_editais_acoes_afirmativas.sql` | 🔵 **v3 fatia 4** — PCD, cotas e lactantes |
 | `src/hooks/useCronograma.tsx` · `src/components/CronogramaEtapas.tsx` | 🔵 **v3 fatia 3** |
+| `src/lib/gravacao-parcial.ts` · `src/components/editores-do-edital.gravacao.ui.test.tsx` | 🔴 **E13** — `Edicao<T>`/`ehEdicao`: a edição grava só a coluna que mudou; o teste prova tela a tela |
 | `supabase/migrations/20260916191028_editais_cronograma_etapas.sql` | 🔵 **v3 fatia 3** — `cronograma_etapas` |
 | `src/hooks/useEditalCargos.tsx` | 🔵 **v3 fatia 2** — o Quadro I; escreve em `edital_cargos` |
 | `src/components/QuadroDeCargos.tsx` | 🔵 **v3 fatia 2** — o primeiro capítulo com parâmetro estruturado |
@@ -1362,7 +1400,7 @@ Cada grupo de dados descarta uma hipótese: **não é teto** (Arte tem 1 vaga e 
 
 ⚠️ **Habilitação e carga horária só ganharam campo no editor em 2026-12-16.** As colunas existiam desde esta fatia, e a habilitação já era impressa. Sem tela que as escrevesse, ela saía "—" em todo edital real.
 
-🔴 **Cada gravação do editor manda SÓ a coluna mexida** (mais `cargo_id`), nunca `{ ...linha }`. A linha em memória é a da última leitura. Quem digitava a carga e logo escolhia a unidade **regravava o número antigo por cima**, sem erro: provado no navegador, onde o 20 digitado voltava a 18. O teste `QuadroDeCargos.ui.test.tsx` afirma o payload exato. ⚠️ As outras telas do módulo ainda espalham a linha (**E13**).
+🔴 **Cada gravação do editor manda SÓ a coluna mexida** (mais `cargo_id`), nunca `{ ...linha }`. A linha em memória é a da última leitura. Quem digitava a carga e logo escolhia a unidade **regravava o número antigo por cima**, sem erro: provado no navegador, onde o 20 digitado voltava a 18. O teste `QuadroDeCargos.ui.test.tsx` afirma o payload exato. 🔵 Até 2026-12-17 esta frase terminava em *"as outras telas do módulo ainda espalham a linha"* — a **E13** levou a regra a todas; ver "🔴 Edição grava só a coluna que mudou".
 
 🔵 **Os 10% e 20% são PADRÃO, não constante da regra (corrigido em 2026-09-16).** Até então `sugerirCotas` usava os dois fixos, enquanto o `percentual_reserva` declarado nos capítulos [8] e [9] era gravado, exibido e **nunca lido pelo cálculo**. Um edital podia declarar 15% no texto e publicar o Quadro I com números de 10% — divergência silenciosa dentro do mesmo documento, que é a classe de defeito deste módulo. Hoje o capítulo manda no cálculo, e os valores fixos só valem enquanto nada foi declarado.
 

@@ -45,7 +45,7 @@ function LinhaDeDocumento({
         aria-label={`Nome do documento ${d.nome_documento}`}
         onBlur={(e) => {
           const v = e.target.value.trim();
-          if (v && v !== d.nome_documento) salvar({ ...d, nome_documento: v });
+          if (v && v !== d.nome_documento) salvar({ id: d.id, nome_documento: v });
         }} />
 
       {/* 🔴 O escopo é escolha EXPLÍCITA, nunca um nulo implícito: o banco recusa a linha
@@ -79,7 +79,7 @@ function LinhaDeDocumento({
 
       <label className="flex items-center gap-1.5 text-xs">
         <Switch checked={d.obrigatorio}
-          onCheckedChange={(v) => salvar({ ...d, obrigatorio: v })}
+          onCheckedChange={(v) => salvar({ id: d.id, obrigatorio: v })}
           aria-label={`${d.nome_documento} é obrigatório`} />
         obrigatório
       </label>

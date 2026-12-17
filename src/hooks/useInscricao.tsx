@@ -6,6 +6,7 @@
  * lida junto do resto, para o linter poder conferir tudo de uma vez.
  */
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { ehEdicao, type Edicao } from "@/lib/gravacao-parcial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { CriterioIsencao, TipoCriterioIsencao } from "@/lib/edital-inscricao";
@@ -113,8 +114,10 @@ export function useInscricao(editalId: string | undefined) {
     queryClient.invalidateQueries({ queryKey: [chave, editalId] });
 
   const salvarCriterio = useMutation({
-    mutationFn: async (c: Partial<CriterioGravado> & { tipo_criterio: TipoCriterioIsencao }) => {
-      const { error } = c.id
+    mutationFn: async (
+      c: Edicao<CriterioGravado> | (Partial<CriterioGravado> & { tipo_criterio: TipoCriterioIsencao }),
+    ) => {
+      const { error } = ehEdicao(c)
         ? await supabase.from("regras_isencao").update(c).eq("id", c.id)
         : await supabase.from("regras_isencao").insert({ ...c, edital_id: editalId! });
       if (error) throw error;
@@ -133,8 +136,10 @@ export function useInscricao(editalId: string | undefined) {
   });
 
   const salvarCanal = useMutation({
-    mutationFn: async (c: Partial<CanalGravado> & { tipo_canal: string; rotulo: string }) => {
-      const { error } = c.id
+    mutationFn: async (
+      c: Edicao<CanalGravado> | (Partial<CanalGravado> & { tipo_canal: string; rotulo: string }),
+    ) => {
+      const { error } = ehEdicao(c)
         ? await supabase.from("edital_canais_atendimento").update(c).eq("id", c.id)
         : await supabase.from("edital_canais_atendimento").insert({ ...c, edital_id: editalId! });
       if (error) throw error;

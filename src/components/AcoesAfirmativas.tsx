@@ -29,7 +29,7 @@ const num = (v: string) => (v.trim() === "" ? null : Number(v));
 
 function CardPcd({ pcd, gravar }: { pcd: RegrasPcdLinha | null; gravar: Gravar }) {
   const salvar = (campos: Partial<RegrasPcdLinha>) =>
-    gravar({ tabela: "regras_pcd", dados: { ...pcd, ...campos } });
+    gravar({ tabela: "regras_pcd", dados: campos });
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Reserva para pessoas com deficiência</CardTitle></CardHeader>
@@ -74,7 +74,7 @@ function CardPcd({ pcd, gravar }: { pcd: RegrasPcdLinha | null; gravar: Gravar }
 
 function CardCotas({ cotas, gravar }: { cotas: RegrasCotasLinha | null; gravar: Gravar }) {
   const salvar = (campos: Partial<RegrasCotasLinha>) =>
-    gravar({ tabela: "regras_cotas_raciais", dados: { ...cotas, ...campos } });
+    gravar({ tabela: "regras_cotas_raciais", dados: campos });
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Reserva para negros</CardTitle></CardHeader>
@@ -106,7 +106,7 @@ function CardLactantes({
   dataDaProva: string | null;
 }) {
   const salvar = (campos: Partial<RegrasLactantesLinha>) =>
-    gravar({ tabela: "regras_lactantes", dados: { ...lactantes, ...campos } });
+    gravar({ tabela: "regras_lactantes", dados: campos });
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Candidata lactante</CardTitle></CardHeader>
