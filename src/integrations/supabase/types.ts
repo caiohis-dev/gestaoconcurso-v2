@@ -846,9 +846,11 @@ export type Database = {
           data_publicacao: string | null
           decreto_autorizador: string | null
           eh_modelo: boolean
+          email_impugnacao: string | null
           entidade_executora: string | null
           executora_endereco: string | null
           id: string
+          local_atendimento_candidato: string | null
           modelo_aplicado_em: string | null
           modelo_versao: string | null
           n_candidatos: number | null
@@ -856,6 +858,7 @@ export type Database = {
           nome: string
           numero_edital: string | null
           orgao_demandante: string | null
+          orgao_oficial_publicacao: string | null
           prazo_validade_anos: number | null
           prorrogavel: boolean | null
           regime_trabalho: string | null
@@ -875,9 +878,11 @@ export type Database = {
           data_publicacao?: string | null
           decreto_autorizador?: string | null
           eh_modelo?: boolean
+          email_impugnacao?: string | null
           entidade_executora?: string | null
           executora_endereco?: string | null
           id?: string
+          local_atendimento_candidato?: string | null
           modelo_aplicado_em?: string | null
           modelo_versao?: string | null
           n_candidatos?: number | null
@@ -885,6 +890,7 @@ export type Database = {
           nome: string
           numero_edital?: string | null
           orgao_demandante?: string | null
+          orgao_oficial_publicacao?: string | null
           prazo_validade_anos?: number | null
           prorrogavel?: boolean | null
           regime_trabalho?: string | null
@@ -904,9 +910,11 @@ export type Database = {
           data_publicacao?: string | null
           decreto_autorizador?: string | null
           eh_modelo?: boolean
+          email_impugnacao?: string | null
           entidade_executora?: string | null
           executora_endereco?: string | null
           id?: string
+          local_atendimento_candidato?: string | null
           modelo_aplicado_em?: string | null
           modelo_versao?: string | null
           n_candidatos?: number | null
@@ -914,6 +922,7 @@ export type Database = {
           nome?: string
           numero_edital?: string | null
           orgao_demandante?: string | null
+          orgao_oficial_publicacao?: string | null
           prazo_validade_anos?: number | null
           prorrogavel?: boolean | null
           regime_trabalho?: string | null

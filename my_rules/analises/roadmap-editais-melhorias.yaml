@@ -99,6 +99,20 @@ roadmap:
         - "O e-mail da impugnação é um CANAL (meio e-mail, finalidade no rotulo) — provavelmente não precisa de coluna nova, e sim de o capítulo citá-lo; medir se precisa de marcador de coleção ou de convenção de rótulo."
         - "Órgão oficial e endereço do demandante: medir nos três editais se variam; variando, viram campo escalar do catálogo (edital-campos.ts + coluna + editor no capítulo certo + ondeSePreenche medido contra a TELA, que o teste de 16/11 agora exige)."
         - "O que não variar fica literal, e a decisão entra no 00-modulo.md para a auditoria não reabrir."
+      feita_em_2026_12_16: >
+        🟢 FEITA, com a medição mudando o desenho. Medido nos três publicados: os três valores
+        são IGUAIS nos três (o 002 nem tem cláusula de impugnação). Pela regra acima, ficariam
+        literais — o usuário decidiu CAMPO mesmo assim. 🔴 E a premissa "endereço do órgão
+        demandante" era FALSA: os três publicados mandam o candidato ao Departamento de Gestão
+        de Pessoas da SMA (Rua 1º de Maio, 106 – Aterrado), e o demandante é a Educação ou a
+        Saúde. O modelo 1.0 escrevia "ao {{campo:orgao_demandante}}" nos caps. 15 e 16 — defeito
+        de texto, corrigido com o OK do usuário (descongela SÓ esses artigos; M1–M4/M6 seguem
+        congeladas). Campos: local_atendimento_candidato, email_impugnacao,
+        orgao_oficial_publicacao (migration 20261216235212, inputs no Preâmbulo). O e-mail ficou
+        coluna, não canal: o usuário escolheu campo, e não há marcador para coleção. Texto:
+        migration 20261216235214 com UPDATE guardado por conteúdo (artigo editado pela FEVRE não
+        é sobrescrito; NOTICE nomeia), modelo 1.1. Teste novo useCamposDoEdital.test.ts fecha a
+        lacuna "campo no catálogo sem par em paresDoEdital/CAMPOS_EDITAL", que nenhum teste pegava.
 
     - id: M6
       nome: "O modelo passa a citar os números de anexo e quadro"

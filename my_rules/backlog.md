@@ -636,8 +636,12 @@ fatia nova, e sem o renderizador o artigo cai no ramo "fonte desconhecida".
    medido e rejeitado na rodada 0.
 5. **Valores sem coluna em lugar nenhum**, hoje literais ou instrução: a fonte da prova ampliada,
    os 60 minutos de tempo adicional, as 72 horas do pedido tardio, a antecedência de uma hora, o
-   **e-mail da impugnação**, o órgão oficial de publicação e o endereço do **órgão demandante**
-   (que não é o da entidade executora — confundi-los manda o candidato ao lugar errado).
+   ~~**e-mail da impugnação**, o órgão oficial de publicação e o endereço do **órgão demandante**~~.
+   🟢 **Os três últimos viraram campo em 2026-12-16 (M5, modelo 1.1)** — e o terceiro estava com a
+   premissa ERRADA: o lugar aonde o candidato vai (posse, alteração de dados) **não é o órgão
+   demandante**, é o Departamento de Gestão de Pessoas da SMA nos três publicados; o modelo 1.0
+   mandava o candidato à Saúde/Educação. Ver o `00-modulo.md`. Os quatro primeiros seguem
+   literais **de propósito** (idênticos nos três editais).
 
 🔵 **Numerar ANEXO e QUADRO saiu daqui em 2026-11-16** — feito na fatia 12, etapa 2. Ver [`analises/concluidos/backlog-itens-concluidos.md`](./analises/concluidos/backlog-itens-concluidos.md).
 

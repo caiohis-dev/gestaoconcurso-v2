@@ -314,6 +314,31 @@ const CAMPOS_DO_EDITAL: readonly CampoCatalogo[] = [
     fonte: "editais.executora_endereco",
     ondeSePreenche: "preambulo",
   },
+  // ── 🔵 M5 (2026-12-16): os três que eram `{{redigir:}}` nos capítulos 15 e 16 ─────────
+  // Iguais nos três editais publicados; viraram campo por decisão do usuário. ⚠️ O local de
+  // atendimento NÃO é o órgão demandante nem a sede da executora: é o Departamento de Gestão de
+  // Pessoas da SMA nos três — e o modelo 1.0 mandava o candidato ao demandante.
+  {
+    chave: "local_atendimento_candidato",
+    rotulo: "Local de atendimento ao candidato",
+    formato: "texto",
+    fonte: "editais.local_atendimento_candidato",
+    ondeSePreenche: "preambulo",
+  },
+  {
+    chave: "email_impugnacao",
+    rotulo: "E-mail para impugnação do edital",
+    formato: "texto",
+    fonte: "editais.email_impugnacao",
+    ondeSePreenche: "preambulo",
+  },
+  {
+    chave: "orgao_oficial_publicacao",
+    rotulo: "Órgão oficial de publicação",
+    formato: "texto",
+    fonte: "editais.orgao_oficial_publicacao",
+    ondeSePreenche: "preambulo",
+  },
   {
     chave: "signatario_nome",
     rotulo: "Nome de quem assina",

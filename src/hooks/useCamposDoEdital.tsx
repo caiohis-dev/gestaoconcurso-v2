@@ -45,7 +45,10 @@ type Par = readonly [string, string | null];
  * ⚠️ Mora fora do hook porque o `useMemo` passou de 15 de complexidade no lint com tudo junto —
  * cada `?.` e cada `??` conta. Extrair é a saída deste repo; elevar o baseline não é.
  */
-function paresDoEdital(edital: EditalMetadados): Par[] {
+// Exportada para o teste que a confere contra o CATÁLOGO inteiro: um campo de `editais` que
+// esteja no catálogo e falte aqui sai `[?campo:…]` para sempre, sem teste nenhum caindo (medido
+// em 2026-12-16, na M5).
+export function paresDoEdital(edital: EditalMetadados): Par[] {
   return [
     // 🔵 Composto desde 2026-11-20 (M11): `004/2026-SMA`. A regra mora numa função só.
     [
@@ -60,6 +63,9 @@ function paresDoEdital(edital: EditalMetadados): Par[] {
     ["regime_trabalho", formatarTexto(edital.regime_trabalho)],
     ["site_oficial", formatarTexto(edital.site_oficial)],
     ["executora_endereco", formatarTexto(edital.executora_endereco)],
+    ["local_atendimento_candidato", formatarTexto(edital.local_atendimento_candidato)],
+    ["email_impugnacao", formatarTexto(edital.email_impugnacao)],
+    ["orgao_oficial_publicacao", formatarTexto(edital.orgao_oficial_publicacao)],
     ["signatario_nome", formatarTexto(edital.signatario_nome)],
     ["signatario_cargo", formatarTexto(edital.signatario_cargo)],
     ["data_publicacao", formatarDataExtenso(edital.data_publicacao)],

@@ -179,6 +179,32 @@ function CardQuemRealiza({ edital, salvar }: { edital: EditalMetadados; salvar: 
             onBlur={(e) => salvar({ site_oficial: texto(e.target.value) })}
           />
         </Campo>
+        {/* 🔵 M5 (2026-12-16). ⚠️ O local de atendimento NÃO é o órgão demandante: nos três
+            editais publicados é o Departamento de Gestão de Pessoas da SMA, enquanto o
+            demandante é a Educação ou a Saúde. */}
+        <Campo
+          rotulo="Local de atendimento ao candidato"
+          dica="Onde o convocado se apresenta e onde se pede alteração de dados — não é o órgão demandante. Sai depois de “ao”/“no”: ex.: Departamento de Gestão de Pessoas da Secretaria Municipal de Administração (SMA), Rua 1º de Maio, 106 – Aterrado."
+          largo
+        >
+          <Input
+            defaultValue={edital.local_atendimento_candidato ?? ""}
+            onBlur={(e) => salvar({ local_atendimento_candidato: texto(e.target.value) })}
+          />
+        </Campo>
+        <Campo rotulo="E-mail para impugnação do edital" dica="Não é o e-mail da vista da folha de respostas.">
+          <Input
+            type="email"
+            defaultValue={edital.email_impugnacao ?? ""}
+            onBlur={(e) => salvar({ email_impugnacao: texto(e.target.value) })}
+          />
+        </Campo>
+        <Campo rotulo="Órgão oficial de publicação" dica="Onde sai a homologação — ex.: Órgão Oficial do Município – Jornal Volta Redonda em Destaque.">
+          <Input
+            defaultValue={edital.orgao_oficial_publicacao ?? ""}
+            onBlur={(e) => salvar({ orgao_oficial_publicacao: texto(e.target.value) })}
+          />
+        </Campo>
       </CardContent>
     </Card>
   );

@@ -937,6 +937,17 @@ describe("capítulo `desempate_e_resultado` — o subitem com o CAPÍTULO errado
 describe("capítulo `investidura_e_posse` — a lista que NÃO se transcreve", () => {
   const cap = CAPITULOS_DO_MODELO.find((c) => c.chave === "investidura_e_posse")!;
 
+  it("🔴 o convocado se apresenta no LOCAL DE ATENDIMENTO — nunca no órgão demandante", () => {
+    // O defeito da versão 1.0 (M5, 2026-12-16): "apresentar ao {{campo:orgao_demandante}}" —
+    // gerado, o 004 mandaria o convocado à Secretaria de Saúde. Os três publicados mandam ao
+    // Departamento de Gestão de Pessoas da SMA.
+    const apresentacao = cap.artigos.find((a) => a.ancora === "prazo_de_apresentacao")!;
+    expect(apresentacao.texto).toContain("{{campo:local_atendimento_candidato}}");
+    expect(apresentacao.texto).not.toContain("orgao_demandante");
+    expect(apresentacao.texto).not.toContain("executora_endereco");
+    expect(trechosARedigir(apresentacao.texto)).toEqual([]);
+  });
+
   it("🔴 10 artigos contra 21 na fonte, e o motivo é o defeito de abertura do módulo", () => {
     expect(cap.artigos).toHaveLength(10);
     expect(cap.artigosNaFonte).toBe(21);
@@ -997,12 +1008,30 @@ describe("capítulo `disposicoes_gerais` — onde o documento não sabe o que el
     expect(cap.artigos.map((a) => a.texto).join(" ")).not.toMatch(/\b0?2 \(dois\) anos/);
   });
 
-  it("⚠️ o e-mail da impugnação é INSTRUÇÃO — não empresta o e-mail da vista", () => {
-    // O teste geral proíbe e-mail literal; e `regras_vista_prova.email_solicitacao` é de outra
-    // finalidade — emprestá-lo mandaria a impugnação para a caixa errada.
+  it("🔵 o e-mail da impugnação é CAMPO PRÓPRIO — e não empresta o e-mail da vista", () => {
+    // 🔵 Até a versão 1.0 era `{{redigir:}}` (sem coluna). Virou `email_impugnacao` na M5
+    // (2026-12-16), por decisão do usuário. O que NÃO mudou: `regras_vista_prova.email_solicitacao`
+    // é de outra finalidade, e emprestá-lo mandaria a impugnação para a caixa errada.
     const impugnacao = cap.artigos[1];
-    expect(trechosARedigir(impugnacao.texto)[0]).toMatch(/impugnação/i);
+    expect(impugnacao.texto).toMatch(/impugnação/i);
+    expect(impugnacao.texto).toContain("{{campo:email_impugnacao}}");
+    expect(trechosARedigir(impugnacao.texto)).toEqual([]);
     expect(cap.camposUsados).not.toContain("email_vista_folha");
+  });
+
+  it("🔴 alterar dados da ficha vai ao LOCAL DE ATENDIMENTO — nunca ao órgão demandante", () => {
+    // O defeito da versão 1.0: "entregar ao {{campo:orgao_demandante}}". Os três publicados
+    // mandam ao Departamento de Gestão de Pessoas da SMA; o demandante é a Educação ou a Saúde.
+    const ficha = cap.artigos.find((a) => a.texto.includes("ficha de inscrição"))!;
+    expect(ficha.texto).toContain("{{campo:local_atendimento_candidato}}");
+    expect(ficha.texto).not.toContain("orgao_demandante");
+    expect(trechosARedigir(ficha.texto)).toEqual([]);
+  });
+
+  it("a homologação sai no ÓRGÃO OFICIAL, que é campo", () => {
+    const homologacao = cap.artigos.find((a) => a.texto.includes("valendo para esse fim a homologação"))!;
+    expect(homologacao.texto).toContain("{{campo:orgao_oficial_publicacao}}");
+    expect(trechosARedigir(homologacao.texto)).toEqual([]);
   });
 });
 

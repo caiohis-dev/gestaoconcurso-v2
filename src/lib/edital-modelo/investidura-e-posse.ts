@@ -38,12 +38,15 @@
  * é *"a escolha de vagas obedecerá à ordem de classificação"*, que **não estipula prazo
  * nenhum**. Quem estipula o prazo de apresentação é o **15.5**. Relido, não traduzido.
  *
- * ── ⚠️ O que ficou `{{redigir:}}` ────────────────────────────────────────────────────
+ * ── 🔴 Aonde o convocado se apresenta (M5, 2026-12-16, versão 1.1) ───────────────────
  *
- * O endereço do **órgão demandante** (Rua 1º de Maio, 106, no 004) aparece aqui e no capítulo
- * 16, e não tem coluna: `executora_endereco` é a sede da executora, que é outra entidade. São
- * dois endereços diferentes no mesmo edital, e confundi-los mandaria o candidato ao lugar
- * errado — por isso instrução, não campo emprestado.
+ * `{{campo:local_atendimento_candidato}}` — `editais.local_atendimento_candidato`, o mesmo do
+ * capítulo 16. 🔵 **Até a versão 1.0 este artigo mandava o convocado "ao
+ * {{campo:orgao_demandante}}"**, com o endereço do demandante por instrução, e isso era um
+ * DEFEITO: os três publicados mandam ao **Departamento de Gestão de Pessoas da Secretaria
+ * Municipal de Administração (SMA), Rua 1º de Maio, 106 – Aterrado**, e o demandante é a
+ * Educação (002) ou a Saúde (003, 004). ⚠️ Também NÃO é `executora_endereco`, a sede da FEVRE:
+ * são três lugares diferentes no mesmo edital, e confundi-los manda o candidato ao lugar errado.
  */
 import type { CapituloDoModelo } from "@/lib/edital-modelo/tipos";
 
@@ -56,7 +59,7 @@ export const INVESTIDURA_E_POSSE: CapituloDoModelo = {
     "As 12 alíneas do item 15.8 são a lista de `documentos_investidura`, que tem dono " +
     "estruturado e trigger próprio — transcrevê-las criaria a segunda fonte que produziu o " +
     "COREN exigido de Agente Comunitário de Saúde no Edital 004.",
-  camposUsados: ["site_oficial", "natureza_juridica", "orgao_demandante"],
+  camposUsados: ["site_oficial", "natureza_juridica", "orgao_demandante", "local_atendimento_candidato"],
   ancorasPublicadas: ["convocacao_pelo_site", "prazo_de_apresentacao"],
   ancorasConsumidas: [],
   artigos: [
@@ -99,9 +102,8 @@ export const INVESTIDURA_E_POSSE: CapituloDoModelo = {
       nivel: 0,
       ancora: "prazo_de_apresentacao",
       texto:
-        "Os convocados deverão se apresentar ao **{{campo:orgao_demandante}}**, " +
-        "{{redigir:o endereço de atendimento do órgão demandante — não é o da entidade " +
-        "executora}}, nos dias úteis e em horário de funcionamento, no prazo improrrogável de " +
+        "Os convocados deverão se apresentar ao **{{campo:local_atendimento_candidato}}**, " +
+        "nos dias úteis e em horário de funcionamento, no prazo improrrogável de " +
         "**3 (três) dias úteis** a partir da data da convocação.",
     },
     {

@@ -23,14 +23,23 @@
  * anterior"* — que aqui é âncora, não vizinhança. Um artigo inserido entre os dois quebraria a
  * frase sem quebrar teste nenhum.
  *
- * ── ⚠️ O que ficou `{{redigir:}}`, e por quê ──────────────────────────────────────────
+ * ── 🔵 Os três valores que eram `{{redigir:}}` viraram CAMPO (M5, 2026-12-16, versão 1.1) ──
  *
- * - **o e-mail da impugnação** (`gabinete.fevre@…` no 004): é o segundo e-mail do documento e
- *   **não tem coluna** — `regras_vista_prova.email_solicitacao` é o da vista, e emprestá-lo
- *   mandaria a impugnação para a caixa errada. O teste do modelo proíbe e-mail literal, então
- *   instrução é a única saída honesta. ⏳ Backlog.
- * - **o órgão oficial de publicação** (*"Jornal Volta Redonda em Destaque"*) e o endereço do
- *   órgão demandante, pelo mesmo motivo do capítulo 15.
+ * - **o e-mail da impugnação** → `{{campo:email_impugnacao}}` (`editais.email_impugnacao`). É o
+ *   segundo e-mail do documento: `regras_vista_prova.email_solicitacao` é o da vista, e
+ *   emprestá-lo mandaria a impugnação para a caixa errada. Medido: `gabinete.fevre@…` no 003 e no
+ *   004; o 002 não tem cláusula de impugnação.
+ * - **o órgão oficial de publicação** → `{{campo:orgao_oficial_publicacao}}` — *"Órgão Oficial do
+ *   Município – Jornal Volta Redonda em Destaque"* nos três.
+ * - 🔴 **o local de atendimento ao candidato** (alterar dados da ficha) →
+ *   `{{campo:local_atendimento_candidato}}`, o MESMO do capítulo 15. Até a versão 1.0 o texto
+ *   mandava *"entregar ao {{campo:orgao_demandante}}"*, com o endereço do demandante por
+ *   instrução — e os três publicados mandam ao **Departamento de Gestão de Pessoas da Secretaria
+ *   Municipal de Administração (SMA), Rua 1º de Maio, 106 – Aterrado**, enquanto o demandante é a
+ *   Educação (002) ou a Saúde (003, 004). Gerado, o 004 mandaria o candidato à secretaria errada.
+ *
+ * Nenhum dos três varia entre os três editais publicados; viraram campo por decisão do usuário
+ * (2026-12-16), não por variação medida.
  *
  * ⚠️ **Os 3 anos de estabilidade ficam literais**: são do artigo 41 da Constituição, não do
  * certame.
@@ -47,6 +56,9 @@ export const DISPOSICOES_GERAIS: CapituloDoModelo = {
     "entidade_executora",
     "orgao_demandante",
     "prazo_validade_anos",
+    "email_impugnacao",
+    "orgao_oficial_publicacao",
+    "local_atendimento_candidato",
   ],
   ancorasPublicadas: ["prazo_de_impugnacao", "validade_do_certame"],
   ancorasConsumidas: [],
@@ -65,8 +77,7 @@ export const DISPOSICOES_GERAIS: CapituloDoModelo = {
       nivel: 1,
       texto:
         "A impugnação deverá ser fundamentada e acompanhada de cópia do documento de identidade " +
-        "do impugnante, protocolada por {{redigir:o e-mail institucional para protocolo de " +
-        "impugnação — não é o e-mail da vista da folha de respostas}}.",
+        "do impugnante, protocolada pelo e-mail **{{campo:email_impugnacao}}**.",
     },
     {
       tipo: "item",
@@ -151,8 +162,7 @@ export const DISPOSICOES_GERAIS: CapituloDoModelo = {
       texto:
         "O candidato que necessitar alterar os dados constantes de sua ficha de inscrição, como " +
         "endereço e telefone, no período de validade do **{{campo:natureza_juridica}}**, deverá " +
-        "entregar ao **{{campo:orgao_demandante}}**, {{redigir:o endereço de atendimento do " +
-        "órgão demandante — não é o da entidade executora}}, nos dias úteis e em horário de " +
+        "entregar, no **{{campo:local_atendimento_candidato}}**, nos dias úteis e em horário de " +
         "funcionamento, requerimento especificando as alterações.",
     },
     {
@@ -161,7 +171,7 @@ export const DISPOSICOES_GERAIS: CapituloDoModelo = {
       texto:
         "Não será fornecido ao candidato qualquer documento comprobatório de classificação ou " +
         "aprovação neste **{{campo:natureza_juridica}}**, valendo para esse fim a homologação " +
-        "divulgada em {{redigir:o órgão oficial de publicação do município}}.",
+        "divulgada no **{{campo:orgao_oficial_publicacao}}**.",
     },
     {
       tipo: "item",

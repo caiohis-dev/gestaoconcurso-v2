@@ -36,7 +36,7 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | | estado |
 |---|---|
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. Falta a etapa 5 |
-| **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.0` |
+| **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.1` (🔵 2026-12-16, M5: 4 artigos dos capítulos 15 e 16; ver "O local de atendimento", abaixo) |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
 | **Verificado** | `npm test` 2417/127 (2026-12-16) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
 
@@ -65,6 +65,9 @@ importação da abrangência virou a RPC `importar_abrangencia_da_unidade` (seç
 abaixo); ⚠️ tem **migration nova em `dev`**, fora de `main` e de produção até a próxima release.
 E5 — a prévia mostra a faixa de falha no lugar do documento quando alguma consulta está em erro
 (seção "Consulta que FALHA", abaixo). Livre agora: **E3 + E9** (as duas juntas, numa sessão dedicada).
+
+🟢 **2026-12-16: M5 feita** (melhorias) — três campos novos e o modelo na versão 1.1, corrigindo um
+defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante", abaixo.
 
 ## Arquivos
 
@@ -1216,6 +1219,44 @@ servindo o quadro do cronograma e o marcador. No mesmo passe caiu um defeito de 
 quadro interpolava `diaDaSemana`, que devolve o **índice** — a tabela saía como
 `20/09/2026 (0)` em vez de `(domingo)`, e é essa tabela que vai impressa no edital.
 
+### 🔴 O local de atendimento NÃO é o órgão demandante (M5, 2026-12-16 — modelo 1.1)
+
+Três campos novos em `editais`, todos no Preâmbulo (`DadosDoEdital`, cartão "Quem realiza"),
+migration `20261216235212`:
+
+| campo | onde o texto usa | medido nos publicados |
+|---|---|---|
+| `local_atendimento_candidato` | cap. 15 (o convocado se apresenta) e cap. 16 (pedido de alteração de dados da ficha) | *"Departamento de Gestão de Pessoas da Secretaria Municipal de Administração (SMA), Rua 1º de Maio, 106 – Aterrado"* nos três |
+| `email_impugnacao` | cap. 16, protocolo da impugnação | `gabinete.fevre@smevr.com.br` no 003 e no 004; **o 002 não tem cláusula de impugnação** |
+| `orgao_oficial_publicacao` | cap. 16, onde a homologação é divulgada | *"Órgão Oficial do Município – Jornal Volta Redonda em Destaque"* nos três |
+
+⚠️ **Nenhum dos três varia** entre os três editais. A regra da M5 dizia que valor que não varia
+fica literal; viraram campo **por decisão do usuário** (2026-12-16), não por variação medida.
+
+🔴 **E a medição achou um DEFEITO no modelo 1.0.** Os dois artigos do local diziam *"apresentar-se
+ao **{{campo:orgao_demandante}}**"* e *"entregar ao **{{campo:orgao_demandante}}**"*, com o endereço
+do demandante por `{{redigir:}}`. O demandante é a **Educação** (002) ou a **Saúde** (003, 004); os
+três publicados mandam o candidato à **Administração**. Gerado, o 004 mandaria o convocado à
+Secretaria de Saúde. A premissa vinha da quinta pendência do edital padrão (*"o endereço do órgão
+demandante"*), que estava errada. ⚠️ Também NÃO é `executora_endereco` (a sede da FEVRE): são três
+lugares diferentes no mesmo edital.
+
+**Como o texto mudou depois de nascer:** migration NOVA (`20261216235214_modelo_edital_versao_1_1_…`)
+com `UPDATE` **guardado por conteúdo** — cada artigo só é trocado se o texto ainda for exatamente o
+da 1.0; um artigo que a FEVRE tenha editado pela tela **não é sobrescrito**, e sai um `NOTICE`
+nomeando-o. Provado em transação: artigo na 1.0 → atualizado; artigo editado → intocado, com
+aviso; reaplicar sobre a 1.1 → nada muda. O texto vem do TS (`sqlDoCapitulo` não serve para
+UPDATE; a migration foi gerada dos textos antigo e novo lidos do próprio TS), e
+`edital-modelo.test.ts` confere que todo texto do TS existe numa migration `modelo_edital_*`.
+
+⚠️ **Só o MODELO muda.** Editais que já absorveram a 1.0 são documentos próprios e seguem com o
+texto antigo (o `{{redigir:}}` e o `orgao_demandante`) — `modelo_versao` diz quais são.
+
+🔵 **Teste novo, e ele fecha uma lacuna anterior à M5** (`useCamposDoEdital.test.ts`): todo campo
+de texto do catálogo que sai de uma coluna de `editais` tem de sair de `paresDoEdital` **e** estar
+no `CAMPOS_EDITAL` do `useEdital`. Tirar um par fazia o campo imprimir `[?campo:…]` para sempre,
+com o input preenchido na tela, e nenhum teste caía — medido na M5.
+
 ### 🔴 Nenhuma tabela se digita — e isso foi medido
 
 Levantadas **todas** as tabelas dos três editais de referência em 2026-09-16:
@@ -1662,6 +1703,12 @@ editais
   -- órgão demandante): o nome é a 2ª linha do cabeçalho, a sigla o sufixo do número.
   secretaria_publicadora text
   secretaria_sigla       text
+
+  -- 🔵 M5 (migration 20261216235212), anuláveis e sem CHECK. ⚠️ O local NÃO é o órgão
+  -- demandante: nos três publicados é o Departamento de Gestão de Pessoas da SMA.
+  local_atendimento_candidato text
+  email_impugnacao            text
+  orgao_oficial_publicacao    text
 
 edital_capitulos                       -- 🔵 v3 fatia 1
   id                uuid PK
