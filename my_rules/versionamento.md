@@ -81,6 +81,25 @@ Versionamento semântico, com prefixo `v`:
   HTTP 301, logo 200, **0** de `127.0.0.1`, 8 do projeto de produção, e a frase nova presente.
   ⚠️ **Não verificado num navegador.**
 
+- **`v3.14.0` nasceu em 2026-12-17**, no commit `c4b1987`. MINOR — **banco + site, sem Edge
+  Function**. Site: **Cargos vira módulo próprio** no hub, em `/cargos` (era `/candidatos/cargos`),
+  e os cards passam à ordem Cargos · Editais · Candidatos · Alocação · Aplicação de Provas ·
+  Financeiro; Editais com os consertos E3–E6, E9–E13 e as melhorias M5 e M13 (fatia 12 fechada).
+  Banco: **6 migrations** — `importar_abrangencia_da_unidade` (RPC), 3 colunas em `editais` (M5),
+  `edital_itens.depende_do_capitulo` (E12) e o modelo do edital 1.1/1.2/1.3 (UPDATEs só no
+  modelo, guardados pelo texto antigo). ⚠️ **A tag foi refeita uma vez antes de sair**: nasceu
+  local em `035b593`, a release parou no `link` (o CLI estava logado em outra conta do Supabase)
+  e, como nunca tinha sido empurrada nem ido ao ar, foi recriada em `c4b1987` para levar o módulo
+  Cargos junto. Ritual: commit → `git fetch . dev:main` → tag → `link` (usuário, depois de
+  `logout`/`login` na conta da FEVRE) → `prod:push:dry` (as 6) → `prod:push` → dry de novo
+  (*"up to date"*) → `prod:unlink` → `deploy.sh` → push (`main` + tag). **Verificado ao vivo:**
+  bundle `index-rIfP5Qyj.js` idêntico ao buildado (sha256), **0** de `127.0.0.1`, 8 do projeto de
+  produção, HTTPS 200, HTTP 301, logo 200, `/cargos` presente e `/candidatos/cargos` ausente; no
+  banco, a RPC nova responde **42501** ao `anon` com os parâmetros certos (controle: RPC
+  inexistente → `PGRST202`) e `editais.local_atendimento_candidato` **42501** (controle: coluna
+  inexistente → `42703`). ⚠️ **Não verificado:** nada num navegador, nenhum login. **Subiu sem
+  backup novo** (o mais recente é de 16/09).
+
 - **`v3.13.0` nasceu em 2026-11-28**, no commit `eb2a89d`. MINOR — **banco + Edge Function +
   site**. Exportação DAF: botão só para superadmin (admin e coordenador o viam), data
   `DD-MM-AAAA`, arquivo `DAF_<edital>.xls` e falha que diz a etapa e o porquê. Colaboradores:

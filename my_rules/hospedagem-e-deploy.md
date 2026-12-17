@@ -6,7 +6,15 @@ Como o gestaoconcurso vai ao ar. Par de [`banco-producao.md`](./banco-producao.m
 >
 > O deploy foi executado em outra sessão; o ferramental vive fora deste repo, em `configura_server_gestaoconcurso`. 🟢 **O secret `SITE_URL` e as redirect URLs — que ficaram como ressalva aqui desde 13/08 — foram CONFIRMADOS em 2026-09-09**, por uma recuperação de senha real: o e-mail chegou com o visual da FEVRE e o link abriu `fevre.online/redefinir-senha`.
 >
-> 🟢 **Deploy mais recente: 2026-11-27, release `v3.12.1`** (commit `5791bf3`) — ícone de
+> 🟢 **Deploy mais recente: 2026-12-17, release `v3.14.0`** (commit `c4b1987`) — Cargos vira
+> módulo próprio em `/cargos` e a ordem dos cards muda; consertos e melhorias do Editais. Banco
+> antes do site (`prod:push` das 6 migrations, depois `deploy.sh`). Conferido: bundle servido
+> `index-rIfP5Qyj.js` igual ao buildado (sha256), **0** de `127.0.0.1`, **8** da URL de produção,
+> HTTPS 200, HTTP 301, logo 200. Detalhe em [`versionamento.md`](./versionamento.md).
+>
+> ⚠️ **A `v3.13.0` (2026-11-28) nunca foi registrada nesta nota** — está em `versionamento.md`.
+>
+> 🔵 *(Anterior.)* **2026-11-27, release `v3.12.1`** (commit `5791bf3`) — ícone de
 > totais em `/provas` (gráfico de colunas no lugar da lanterna). Só site. Conferido: bundle
 > servido `index-DP58mKCK.js` igual ao buildado, **0** de `127.0.0.1`, **8** da URL de produção,
 > HTTPS 200, HTTP 301, logo 200, `ChartColumn` no bundle e `Flashlight` fora.
