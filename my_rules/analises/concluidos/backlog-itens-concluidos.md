@@ -30,6 +30,73 @@ ler dado real. **Conferir a premissa no código antes de executar o item é obri
 
 ---
 
+## ✅ CONCLUÍDO 2026-12-17 — Editais v3, fatia 12: exportação (só Markdown)
+
+**Fechamento:** a etapa 5 (o controle positivo) foi a **E3** do roadmap de consertos — o Edital 002 montado inteiro no banco local e exportado pela tela, com o portão de verdade: dos 312 artigos pareados com o publicado, 311 com texto igual e **nenhum com número diferente**. Os três defeitos achados ali (E10, E11, E12) foram consertados antes de fechar, e a última exportação saiu com **uma** pendência, verdadeira. PDF e JSON ficaram fora por decisão (D-PDF, D-P2). Roadmap: [`roadmap-editais-exportacao.yaml`](./roadmap-editais-exportacao.yaml).
+
+⚠️ **O bloco abaixo veio do backlog na íntegra e descreve o mundo de 16/11 a 16/12** — "falta a 5", "para retomar, nesta ordem" e "a lista seguinte continua valendo" eram verdade então e **não são plano**. As duas regras vivas dele moram no `00-modulo.md` do Editais: o teto de 1.000 linhas na abrangência (seção da territorialidade) e o canal/e-mail duplicado (seção da inscrição).
+
+Entrada como estava no backlog:
+
+### 📄 Editais v3, fatia 12 — exportação (PDF / Markdown / JSON)
+
+**Status:** 🟡 **em andamento desde 2026-11-16** — etapas 1 a 4 de 5 concluídas (documento montado, anexos e quadros numerados, Markdown, portão com botão "Exportar"), **commitadas e empurradas para `origin/dev`** (🔵 até a noite de 16/11 esta linha dizia "não commitadas"); falta a 5 (comparar com o Edital 002). Escopo decidido: **só Markdown**, JSON adiado. O roadmap é [`analises/roadmap-editais-exportacao.yaml`](./analises/roadmap-editais-exportacao.yaml). 🔵 Até 16/11 esta linha dizia *"não iniciada… ainda em esboço"*.
+**Área:** módulo Editais — ver [`estrutura/modulos/editais/00-modulo.md`](./estrutura/modulos/editais/00-modulo.md)
+
+#### 📍 ONDE PARAMOS — 2026-11-16 (pausado para outra tarefa)
+
+**Commitado e empurrado para `origin/dev` em 2026-11-16**, em dois commits: `feat(editais)` da
+exportação (etapas 1 a 4, conferências de painel, mensagem de cotas) e `fix(editais)` dos campos.
+Verificado no fim da sessão: `npm test` 2320/121 · `tsc` limpo · `lint:baseline` 51/51 · `build`
+ok · `docs:conferir` sem divergência. 🔵 ~~Nada disto está em `main` nem em produção~~ — **está no ar desde a v3.12.0** (conferido em 2026-12-16 por `git tag --contains`), junto com a E2+M11. ⚠️ Os arquivos não rastreados em `my_rules/`
+(`Captura de tela…png`, `Supabase Snippet…csv`, `analises/checkpoint-monitoramento.md`,
+`otimizing/`, `seguranca`) **não são desta fatia** — não entram no commit dela.
+
+**Feito nesta sessão** (detalhe no roadmap e na doc do módulo):
+- etapas 1 a 4 do roadmap: documento montado (`edital-documento.ts`), anexos e quadros numerados
+  (`edital-anexos.ts`, marcadores `{{anexo:}}`/`{{quadro:}}`), Markdown (`edital-markdown.ts`) e o
+  portão com o botão **Exportar** (`edital-exportacao.ts`, `ExportarEdital.tsx`);
+- o portão vê linter + documento + as **dez conferências de painel** (`edital-conferencias.ts`) e
+  distingue consulta que falhou de vazia (`useConsultasComErro`);
+- de carona: a mensagem de cotas parou de escrever "10%/20%" fixos; **sete campos** que mandavam
+  preencher no capítulo errado ou não tinham input foram consertados (Preâmbulo; editor novo
+  `VistaDaFolha` em Recursos da prova objetiva; "Leis que fundamentam a reserva" no cartão de PCD);
+  botão **"Campos do edital"** no alto de cada capítulo.
+
+🔵 **Atualizado no fim de 16/11:** depois do push, a leitura geral do módulo gerou os roadmaps
+de **consertos** e **melhorias** (seção própria abaixo), e a ordem de retomada passou a ser a
+do quadro "📍 Onde o módulo está" no `00-modulo.md`: **E1** (navegador) → **E2 + M11** (o
+cabeçalho do preâmbulo, que não sai na exportação, e o número como `NÚMERO/ANO`; 🟢 o sufixo
+`-SMA` foi decidido em 19/11 — campo próprio, `004/2026-SMA`) → **E3** (a etapa 5 abaixo). A lista seguinte continua valendo como
+o detalhe da E1 e da E3.
+
+**Para retomar, nesta ordem:**
+0. 🟢 **E2 + M11 feitas em 2026-11-20** — cabeçalho no documento/prévia/Markdown/portão, número
+   composto `002/2026-SMA` (colunas novas `secretaria_publicadora` + `secretaria_sigla`). Falta
+   **medir em produção** se algum edital guarda a forma antiga no número. Próximo: a E3 (+E9).
+1. ~~**Conferir no NAVEGADOR**~~ 🟢 **feito em 2026-11-20 (E1)** — tudo abaixo passou; abriu a E9 (peso `2.5`). Detalhe na E1 do roadmap de consertos:
+   - prévia: "Quadro I/II…" sobre cada tabela, anexos depois do último capítulo;
+   - Exportar: uma caixa por pendência (as de painel com o título do capítulo), botão só libera
+     com todas; artigo não salvo → recusa; abrir o `.md` (alíneas como `a\)`, `7.1.` sem barra);
+   - "Campos do edital"; o cartão da vista em Recursos da prova objetiva; as leis em Vagas PCD.
+2. **Etapa 5** do roadmap: montar o Edital 002 inteiro no sistema e comparar o Markdown exportado
+   com o publicado — o controle positivo final do módulo.
+
+ As 11 primeiras montam o documento no banco; esta é a que o tira de lá. Sem ela, o edital continua sendo redigido no Word e o sistema é só um formulário — o que o `00-Plano-v3.md` chama de "gerar o edital publicável" não acontece.
+
+⚠️ **E é onde duas dívidas registradas deixam de ser hipótese:**
+
+1. **O e-mail duplicado** (`regras_vista_prova.email_solicitacao` × `edital_canais_atendimento`) passa a sair impresso **no mesmo documento**, em capítulos diferentes. Hoje a divergência é um aviso de tela; na exportação vira erro visível no PDF. Ver [`estrutura/transversais/invariantes.md`](./estrutura/transversais/invariantes.md). 🔵 **Desde 16/11 ela chega ao portão da exportação** como pendência (aviso) do capítulo da inscrição, junto com as outras nove conferências de painel. A duplicação em si continua: duas colunas guardando o mesmo endereço. 🟢 **E assim fica — decisão do usuário em 2026-11-19** (E7 do roadmap de consertos): manter, com o portão como guarda permanente.
+2. **Os dois quadros gerados não reproduzem a forma publicada** — o Quadro II de provas e os Quadros III/IV de títulos saem com uma linha por cargo, onde o Edital 002 agrupa. Foi **decisão do usuário** (não agrupar), e a exportação é onde ela aparece.
+
+⚠️ **O que já está pronto e ela consome:** a numeração calculada de capítulo e artigo, a resolução de `{{cap:}}` e `{{item:}}`, o `segmentarNegrito`, e as cinco fontes de quadro renderizando de verdade.
+
+🔵 **Corrigido em 2026-11-16, medido no código.** Esta linha terminava com *"a prévia em `EditalStudio` já monta o documento na tela — a exportação é levá-lo para fora, não remontá-lo"*. **Não é o documento inteiro:** o conteúdo programático e as áreas de abrangência não aparecem na prévia (só existem como editores), e os quadros são componentes React que buscam o próprio dado — nada disso é alcançável por um exportador. Ver `medido_no_codigo_em_2026_11_16` no roadmap.
+
+🔴 **A armadilha que o roadmap da fatia 7 deixou avisada:** o Anexo de abrangência tem **843 logradouros** num edital, 84% do teto de 1.000 do PostgREST. A leitura já passa por `buscar-em-fatias`; **a exportação não pode contorná-la** — um select solto devolveria 1.000 e o anexo sairia com uma rua faltando, sem erro nenhum.
+
+---
+
 ## ✅ CONCLUÍDO 2026-11-16 — o número do ANEXO e do QUADRO passou a ser calculado
 
 ### A mensagem de cotas mentia o percentual (achado e corrigido no mesmo dia)

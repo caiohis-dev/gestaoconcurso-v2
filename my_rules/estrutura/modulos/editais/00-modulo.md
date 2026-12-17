@@ -26,16 +26,18 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 >
 > 🔴 **O que NÃO mudou, e não pode mudar:** a relação edital → prova continua sendo **sugestão, não fonte ao vivo**. Depois de criada, a prova é dona dos seus valores e o edital não a alcança mais. Quem "melhorar" isso fazendo a prova ler o edital ao vivo vai reescrever cabeçalhos de PDF de provas passadas retroativamente — ver a fronteira no fim deste arquivo, que segue valendo inteira.
 
-## 📍 Onde o módulo está (2026-11-16)
+## 📍 Onde o módulo está (2026-12-17)
 
 > Foto datada; confira contra o git antes de agir. O que **falta** mora em dois roadmaps,
 > não aqui: [`roadmap-editais-consertos.yaml`](../../../analises/roadmap-editais-consertos.yaml)
-> (E1–E9) e [`roadmap-editais-melhorias.yaml`](../../../analises/roadmap-editais-melhorias.yaml)
-> (M1–M11).
+> (E1–E13) e [`roadmap-editais-melhorias.yaml`](../../../analises/roadmap-editais-melhorias.yaml)
+> (M1–M15). O da exportação (fatia 12) está fechado, em
+> [`concluidos/`](../../../analises/concluidos/roadmap-editais-exportacao.yaml).
+> 🔵 Até 2026-12-17 este cabeçalho era de 16/11 e citava E1–E9 e M1–M11.
 
 | | estado |
 |---|---|
-| **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. Falta a etapa 5 |
+| **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. 🟢 **Fatia 12 FECHADA em 2026-12-17**: a etapa 5 foi a E3. **A v3 está completa, 12 de 12.** ⚠️ Os consertos E4–E13 e a M5 estão em `dev`, não em produção, até a próxima release |
 | **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.2` (🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
 | **Verificado** | `npm test` 2464/130 (2026-12-17) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
@@ -75,6 +77,13 @@ de capítulo desligado com dado viraram **M12–M15**; alínea minúscula é dec
 redação que acusava "Todo"/"preencher" foi **consertado (E11)**, e os artigos territoriais vão
 **sumir sozinhos** com o capítulo desligado (**E12**, decisão do usuário: a restrição é rara). A
 fatia 12 fecha depois de E10 e E12.
+
+🟢 **2026-12-17: fatia 12 FECHADA — a v3 do módulo está completa.** A condição acima se cumpriu
+(E10, E11 e E12 feitas em 16/12), e a última exportação do 002 saiu com uma pendência só, e
+verdadeira: o 002 não compensa o tempo de amamentação. O roadmap foi para
+[`concluidos/`](../../../analises/concluidos/roadmap-editais-exportacao.yaml). A exportação é
+**só Markdown**, por decisão — PDF e JSON não são pendência. O que a E3 achou e não é defeito
+segue como melhoria: **M13** (Quadro II com total e mínimo, *necessária*), M12, M14, M15.
 
 🟢 **2026-12-16: E12 feita.** Os 4 artigos territoriais do modelo saem sozinhos do documento com
 `distribuicao_geografica` desligado, e não ocupam número. A marca é a coluna

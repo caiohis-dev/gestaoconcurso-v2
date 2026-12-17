@@ -8,12 +8,12 @@
 roadmap:
   titulo: "Editais — consertos (defeitos, dívidas e verificações pendentes)"
   criado: "2026-11-16"
-  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E9–E13 feitas; E3 MONTADA E COMPARADA (16/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E7 FECHADA por decisão (19/11); E8 só com decisão"
+  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E9–E13 feitas; E3 FEITA (16/12) e fatia 12 FECHADA (17/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E7 FECHADA por decisão (19/11); E8 só com decisão"
   # 🔵 Até 2026-12-16 esta linha dizia "⏳ NÃO INICIADO" — envelheceu a cada etapa entregue.
 
   origem: >
     Leitura geral de 2026-11-16: o 00-modulo.md inteiro (1773 linhas), o backlog, o
-    roadmap-editais-exportacao.yaml, e leitura dirigida de código para cada premissa
+    roadmap-editais-exportacao.yaml (desde 17/12 em concluidos/), e leitura dirigida de código para cada premissa
     marcada abaixo como "conferida". O módulo está com as 12 fatias da v3 entregues em
     código (a 12ª a 4/5 — falta a verificação), 19 capítulos de modelo completos,
     ~500 testes de lógica pura e 12 baterias SQL. O que sobra de errado está aqui.
@@ -111,6 +111,11 @@ roadmap:
         - "Toda divergência vira: defeito (conserta), decisão registrada (aponta onde está escrita — ex.: quadros não agrupados, D do usuário de 16/09) ou melhoria (vai para o roadmap de melhorias)."
         - "Fechar a fatia 12: mover o roadmap dela para concluidos/, atualizar backlog e 00-modulo.md."
       custo: "o maior deste roadmap em tempo de digitação — ~330 artigos + dados estruturados"
+      fechada_em_2026_12_17: >
+        🟢 FEITA, e a fatia 12 FECHADA. Os achados foram triados (abaixo) e os três defeitos
+        consertados (E10, E11, E12); a última exportação saiu com uma pendência, verdadeira.
+        O roadmap da exportação foi para concluidos/ com a etapa 5 apontando para cá; o bloco
+        da fatia saiu do backlog para concluidos/backlog-itens-concluidos.md.
       montada_em_2026_12_16: >
         🟡 MONTADA E COMPARADA no banco local (decisão do usuário: local, não produção). Falta
         a TRIAGEM dos achados abaixo (R1: nada se consertou no meio) e, depois dela, fechar a

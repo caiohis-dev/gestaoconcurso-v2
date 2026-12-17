@@ -1,18 +1,31 @@
-# Roadmap VIVO — Módulo Editais, fatia 12: exportação (PDF / Markdown / JSON)
-# Criado em 2026-09-16. Leia my_rules/analises/README.md antes de usar como guia.
+# Roadmap CONCLUÍDO — Módulo Editais, fatia 12: exportação (PDF / Markdown / JSON)
+# Criado em 2026-09-16. FECHADO e arquivado em concluidos/ em 2026-12-17.
+# 📁 HISTÓRICO — não é plano. Leia my_rules/analises/README.md antes de usar.
+#
+# ⚠️ O QUE MUDOU DEPOIS (leia antes de tomar qualquer frase abaixo como regra atual):
+#   · Entregou SÓ MARKDOWN. PDF e JSON aparecem no título e em `os_tres_formatos`, mas
+#     ficaram de fora por decisão do usuário (D-PDF e D-P2, 16/11) e seguem fora — não
+#     são pendência desta fatia. Se voltarem, é tema novo (o `origem` do
+#     roadmap-editais-melhorias.yaml lista as decisões adiadas daqui).
+#   · Os "(não commitada)" das etapas 1–4 envelheceram no mesmo dia: foram commitadas e
+#     empurradas em 16/11, e estão em produção desde a v3.12.0.
+#   · O estado do módulo vive em estrutura/modulos/editais/00-modulo.md; o que falta, nos
+#     roadmaps de consertos e melhorias.
 # Índice das 12 fatias: my_rules/modulo_editais/00-Plano-v3.md
 
 roadmap:
   titulo: "Editais fatia 12 — exportação (PDF diagramado, Markdown, JSON)"
   criado: "2026-09-16"
   status: >
-    ⏳ NÃO INICIADA — 🟡 ESBOÇO, e MOVIDA PARA O BACKLOG por decisão do usuário em
-    2026-09-17, com as fatias 1 a 11 entregues. Ver `my_rules/backlog.md`.
-    ⚠️ A dependência do esboço ("depende de conteúdo para exportar") está SATISFEITA: as
-    11 fatias anteriores povoam o documento inteiro. O que falta é só a saída.
-    🔴 É nesta fatia que duas dívidas registradas deixam de ser hipótese — o e-mail
-    duplicado e os dois quadros que não reproduzem a forma publicada. As duas estão em
-    `estrutura/transversais/invariantes.md`, e a segunda é decisão do usuário.
+    🟢 CONCLUÍDA em 2026-12-17 — as 5 etapas. 1 a 4 entregues em 16/11 (no ar desde a
+    v3.12.0); a 5, o controle positivo, é a E3 do roadmap de consertos: o Edital 002 montado
+    inteiro e exportado pela tela, 311 de 312 artigos com texto igual ao publicado e NENHUM
+    com número diferente; o portão caiu de 47 pendências para 1, e ela é verdadeira.
+    As duas dívidas que esta fatia tornaria visíveis tiveram destino: o e-mail duplicado
+    chega ao portão como pendência e fica assim por decisão (E7, 19/11); os quadros não
+    agrupados seguem a decisão de 16/09 (agrupar é a M8).
+    🔵 Até 2026-12-17 esta linha dizia "⏳ NÃO INICIADA — 🟡 ESBOÇO, movida para o backlog" —
+    envelheceu em 16/11, quando as etapas 1 a 4 foram feitas logo abaixo dela.
   depende_de: "Fatia 1 (a numeração) e todas as fatias de conteúdo que se queira ver no documento final."
 
   origem: >
@@ -109,7 +122,7 @@ roadmap:
     # 1 Markdown e JSON · 2 PDF diagramado · 3 portão do linter · 4 verificação.
     - id: 1
       nome: "O documento como DADO"
-      status: "✅ CONCLUÍDA em 2026-11-16 (não commitada)"
+      status: "✅ CONCLUÍDA em 2026-11-16 (🔵 commitada e empurrada no mesmo dia)"
       feito: >
         `src/lib/edital-documento.ts` (resolverMarcadores, 5 funções de quadro, montarEditalCompleto),
         `useDocumentoDoEdital`, `useDadosDosQuadros`. A prévia e o `QuadroDoArtigo` passaram a
@@ -124,7 +137,7 @@ roadmap:
 
     - id: 2
       nome: "Os anexos que a prévia não mostra"
-      status: "✅ CONCLUÍDA em 2026-11-16 (não commitada)"
+      status: "✅ CONCLUÍDA em 2026-11-16 (🔵 commitada e empurrada no mesmo dia)"
       feito: >
         Conteúdo programático e abrangência no documento montado e na prévia (AnexoDoEdital).
         `src/lib/edital-anexos.ts`: anexos e quadros numerados em romano, marcadores
@@ -138,7 +151,7 @@ roadmap:
 
     - id: 3
       nome: "Markdown"
-      status: "✅ CONCLUÍDA em 2026-11-16 (não commitada)"
+      status: "✅ CONCLUÍDA em 2026-11-16 (🔵 commitada e empurrada no mesmo dia)"
       feito: >
         `src/lib/edital-markdown.ts` (documentoEmMarkdown). Todo começo de linha que o CommonMark
         ou o pandoc (fancy_lists) leia como bloco é escapado, inclusive no meio do parágrafo.
@@ -152,7 +165,7 @@ roadmap:
 
     - id: 4
       nome: "O portão do linter (D-P1)"
-      status: "✅ CONCLUÍDA em 2026-11-16 (não commitada)"
+      status: "✅ CONCLUÍDA em 2026-11-16 (🔵 commitada e empurrada no mesmo dia)"
       feito: >
         `src/lib/edital-exportacao.ts` (pendenciasDaExportacao, avaliarExportacao, nomeDoArquivo),
         `useConsultasComErro` (falha ≠ vazio, pelo cache do React Query, só consultas com
@@ -196,7 +209,16 @@ roadmap:
 
     - id: 5
       nome: "Verificação e docs"
-      status: "⏳ pendente"
+      status: "✅ CONCLUÍDA em 2026-12-17"
+      feito: >
+        O controle positivo foi a E3 do roadmap de consertos (montada e comparada em 16/12,
+        no banco local, exportando pela tela com o portão de verdade): 312 artigos pareados,
+        311 com texto igual, nenhum com número diferente. Os 8 achados foram triados no mesmo
+        dia; os 3 defeitos (E10 Quadro I sem código/carga, E11 lembrete acusando "Todo",
+        E12 artigo territorial no portão) foram consertados antes de fechar, e a última
+        exportação (16/12) saiu com uma pendência só — a do 002 não compensar o tempo de
+        amamentação, que é aviso verdadeiro. O resto virou melhoria (M12–M15) e não segura a
+        fatia. Portões no fechamento: npm test 2464/130, tsc, lint 51/51, build, docs:conferir.
       entrega:
         - >
           ⭐ CONTROLE POSITIVO FINAL DO MÓDULO: montar o Edital 002/2026 inteiro no sistema e
