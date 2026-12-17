@@ -225,6 +225,7 @@ roadmap:
           linter: ele só vê o mapa de valores, e o input é onde se corrige) e como pendência
           do cabeçalho no portão.
         · ⏳ Produção NÃO foi medida (exige consulta lá). Local: nenhum edital na forma antiga.
+          🟢 Respondido pelo usuário em 2026-12-17: em produção só há editais de teste, a apagar.
       dado_existente: >
         Medir os editais de PRODUÇÃO antes (a regra da casa: meça antes de apertar). Se
         algum guardar a forma inteira em `numero_edital`, a correção é de DADO, e dado
@@ -286,9 +287,12 @@ roadmap:
         → 1. Bateria edital-modelo ganhou CASO 12/12b, falsificados voltando o texto do modelo.
         db reset limpo (sem NOTICE de artigo editado), as 14 baterias edital-* verdes, e o 002
         remontado e exportado pela tela: 27 linhas, todas "50 · 25 (50%)", como o publicado.
-        ⚠️ FICA PARA O USUÁRIO: editais criados antes da 1.3 guardam o texto antigo (são
-        documentos próprios) — o artigo deles promete "peso por questão" num quadro que não o
-        imprime mais. Em produção, quais e quantos não se sabe daqui: medir lá antes de decidir.
+        ⚠️ Editais criados antes da 1.3 guardam o texto antigo (são documentos próprios) — o
+        artigo deles promete "peso por questão" num quadro que não o imprime mais. 🟢 RESPONDIDO
+        pelo usuário em 2026-12-17: em produção só há editais de TESTE, que serão apagados —
+        nenhum edital real carrega texto das versões 1.0 a 1.2. A consulta em produção deixou de
+        ser necessária (vale também para a forma antiga do número, da M11). ⚠️ Apagá-los esbarra
+        na E14 do roadmap de consertos.
     - id: M14
       nome: "Quadro de títulos com a linha 'TOTAL DE PONTOS'"
       prioridade: "🟡 melhoria (classificação do usuário, 2026-12-16)"

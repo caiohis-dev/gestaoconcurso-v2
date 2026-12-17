@@ -438,6 +438,26 @@ roadmap:
         ⚠️ Fica como está: `gravarCapitulo` (um interruptor por linha) e o `created_by` de
         edital_capitulos, que o upsert regrava — nenhum dos dois perde o que se digitou.
 
+    - id: E14
+      nome: "Edital com o texto da v3 não pode ser excluído — e a tela culpa 'provas vinculadas'"
+      prioridade: "🔴 bloqueia a limpeza dos editais de teste de produção (decisão do usuário, 17/12)"
+      premissa_conferida: >
+        2026-12-17, no banco local, como admin e em transação com ROLLBACK: edital NOVO, sem prova
+        e sem candidato, só com o modelo aplicado (377 artigos) → o DELETE é recusado por
+        `edital_itens_edital_id_fkey`. São 20 FKs para `editais`, 18 delas RESTRICT (capítulos,
+        artigos, cargos, cronograma, regras de PCD/cotas/lactante/vista/isenção, títulos,
+        abrangência, investidura, inscrição, canais, conteúdo, desempate, provas, candidatos) e
+        nenhuma tela apaga 377 artigos. A mensagem de useEditais.deleteMutation conhece DUAS
+        tabelas ("⚠️ DUAS tabelas apontam para editais com RESTRICT" — envelheceu com a v3): não
+        sendo candidatos, diz "Há provas vinculadas a este edital. Remova ou realoque as provas" —
+        FALSO para este caso, e manda procurar no lugar errado (a armadilha do RESTRICT indireto
+        de invariantes.md). ⚠️ E edital COM prova não se exclui nunca, por desenho: prova é
+        registro permanente (trigger recusa o DELETE).
+      a_decidir:
+        - "Excluir edital SEM prova e SEM candidato levando o conteúdo da v3 junto — numa RPC (vários passos = transação, CLAUDE.md §2), com confirmação que diga o que some. Não CASCADE: as FKs são RESTRICT de propósito."
+        - "Ou só consertar a mensagem (nomear a tabela que barrou) e apagar os testes de produção por SQL, uma vez."
+      custo: "pequeno a médio — a RPC é uma ordem de DELETEs conhecida; a bateria precisa de controle positivo (edital com prova/candidato continua recusado)"
+
   # ═══════════════════════════════════════════════════════════════════════════
   nao_sao_consertos: |
     Coisas que uma auditoria reencontraria e NÃO são defeito — decisão registrada, com
