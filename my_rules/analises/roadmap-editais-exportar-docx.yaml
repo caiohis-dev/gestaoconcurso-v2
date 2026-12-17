@@ -1,0 +1,175 @@
+# Roadmap — Módulo Editais: exportar o edital em .docx
+# Criado em 2026-12-17. ⏳ NÃO INICIADO — nenhuma linha de código escrita.
+# As decisões vêm de my_rules/analises/decisoes-exportar-docx.md, preenchido pelo usuário em
+# 2026-12-17; o resumo delas está em `decisoes_do_usuario_2026_12_17`, abaixo.
+# Antecessor: concluidos/roadmap-editais-exportacao.yaml (fatia 12, só Markdown) — este roadmap
+# REVERTE a decisão D-PDF de lá no ponto do DOCX (o PDF continua fora).
+
+roadmap:
+  titulo: "Editais — exportar o edital em .docx (ao lado do .md)"
+  criado: "2026-12-17"
+  status: >
+    ⏳ NÃO INICIADO. Desenho fechado pelas decisões do usuário; as duas que estavam a confirmar
+    foram fechadas em 2026-12-17 (ver `a_confirmar`). Candidato a melhoria M16 no roadmap de
+    melhorias. 🔵 A etapa 1 chegou a instalar o pacote e foi PAUSADA no mesmo dia para a release
+    v3.14.0 — a instalação ficou num `git stash` ("docx: pacote instalado…"), fora da release.
+  depende_de: "Fatia 12 (o documento montado e o portão), concluída em 2026-12-17."
+
+  origem: >
+    Conversa de 2026-12-17: o usuário perguntou se havia .docx (não havia — D-PDF, 16/11) e o
+    que dava menos trabalho, .pdf ou .docx. Resposta: .docx — o Word quebra linha, pagina e
+    justifica sozinho; no jsPDF cada uma dessas coisas é cálculo à mão, e o modelo tem 265
+    negritos no meio de parágrafos justificados.
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  o_que_nao_muda: |
+    🔴 Regras do módulo, não decisões deste roadmap:
+
+    · O .docx é a QUARTA projeção do mesmo `DocumentoMontado` (src/lib/edital-documento.ts),
+      ao lado da prévia e do .md. Não numera, não resolve marcador, não monta quadro: desenha.
+    · 🔴 NUNCA a numeração automática do Word (`w:numPr`). O número do capítulo, do item e da
+      alínea sai como TEXTO. Lista automática se renumera quando alguém insere um parágrafo,
+      e o número publicado deixa de ser o calculado — é o mesmo risco que o .md guarda com
+      `1\.`, em outra forma. ⚠️ A REFERÊNCIA ENVIADA FAZ O CONTRÁRIO (178 `w:numPr`, os
+      títulos de capítulo saem numerados pelo Word): é justamente o defeito que este módulo
+      existe para matar. Copiar dela só o que o usuário mandou (fonte, tamanho, margens).
+    · Mesmo PORTÃO da exportação (`avaliarExportacao`): consulta em erro e rascunho não
+      salvo recusam; pendência só passa confirmada pelo nome.
+    · Mesmo nome de arquivo (`nomeDoArquivo`), com extensão .docx.
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  decisoes_do_usuario_2026_12_17: |
+    A1 ✅ ter .docx agora (reverte a D-PDF de 16/11 no ponto do DOCX).
+    A2 ✅ pacote `docx` no navegador — a resposta veio em branco; o usuário delegou ("não me
+          pergunte, faça como você entender", 17/12) e ficou a recomendação.
+    A3 ✅ PDF continua fora (quem precisar salva do Word).
+    A4 ✅ .md continua, ao lado do .docx.
+    B1 ✅ há referência: "my_rules/analises/MINUTA - EDITAL BABY.docx" (a resposta citava
+          `edital.doc`, que não existe; o usuário confirmou em 17/12: "é isso mesmo"). ⚠️ O
+          arquivo NÃO é versionado — fica só na máquina de quem o recebeu.
+    B2 ✅ fonte e tamanho: copiar da referência  → medido: Arial 10.
+    B3 ✅ papel e margens: copiar da referência → medido: ver `medido_na_referencia`.
+    B4 ✅ justificado.
+    C1 ✅ cabeçalho institucional em TODA página, vindo dos campos do edital.
+    C2 ✅ logo da FEVRE (`src/assets/fevre-logo.png`). ⚠️ A referência usa o BRASÃO do
+          município, não o logo da FEVRE — vale a resposta (o usuário delegou o resto, 17/12).
+    C3 ✅ só o número da página no rodapé (a referência faz igual: um campo PAGE).
+    D1 ✅ recuo crescente por nível. 🔴 O usuário anotou: a referência NÃO serve de modelo
+          para recuo "em nenhum aspecto".
+    D2 ✅ "7 – DAS INSCRIÇÕES" — número, travessão, título em caixa alta, sem a palavra
+          CAPÍTULO/TÍTULO. ⚠️ Difere do .md e da prévia ("7. DAS INSCRIÇÕES"): só o .docx muda.
+    D3 ✅ capítulo segue no fluxo (sem página nova).
+    D4 ✅ cada anexo em página nova.
+    D5 ✅ ruas da abrangência em tabela, cabeçalho repetido a cada página.
+    D6 ✅ quadros com a MESMA fonte do texto (Arial 10).
+    E1 ✅ pendência confirmada sai VISÍVEL e destacada (caixa ou fundo amarelo).
+    E2 ✅ (a) — nome e cargo de quem assina centralizados, linha acima. ⚠️ No arquivo, o
+          texto da opção (a) do E2 foi sobrescrito pelo do E1; li como a letra (a) do E2.
+    F1 ✅ DOIS BOTÕES separados no Studio (não um diálogo com escolha). O portão é um só.
+
+  a_confirmar: |
+    🟢 FECHADO em 2026-12-17 — o usuário mandou seguir sem perguntar. Eram: (1) A2 em branco →
+    pacote `docx`; (2) C2 logo da FEVRE × brasão da referência → FEVRE, como respondido.
+    (E2 foi lido como (a); se a intenção era outra, é só trocar na etapa 3. Trocar o logo pelo
+    brasão também: é uma imagem no cabeçalho.)
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  medido_na_referencia_2026_12_17: |
+    "MINUTA - EDITAL BABY.docx" (361 KB), lido por XML, sem abrir no Word:
+
+    · Papel A4 (11906 × 16838 twips). Margens: superior 1,5 cm · direita 1,5 cm · inferior
+      1,5 cm · ESQUERDA 2,0 cm. Cabeçalho a 0,75 cm da borda, rodapé a 0,76 cm.
+    · Corpo: Arial 10 (sz=20) em 21.134 trechos; 9 pt e 11 pt aparecem só 15 e 19 vezes.
+      O padrão do arquivo é Times 12, mas TODO trecho sobrescreve para Arial 10.
+    · Justificado (padrão do documento), espaçamento simples (line=240), sem espaço extra
+      entre parágrafos na maioria.
+    · Títulos de capítulo: Arial 10 negrito, numerados pela LISTA AUTOMÁTICA (não copiar).
+    · Cabeçalho: brasão + 4 linhas ("MUNICÍPIO DE V0LTA REDONDA / SECRETARIA MUNICIPAL DE
+      ADMINISTRAÇÃO / PROCESSO SELETIVO PÚBLICO… / Edital Nº. 000/2026-SMA").
+      🔴 "V0LTA" está com ZERO no lugar do O na referência — erro de digitação dela; o nosso
+      cabeçalho vem dos campos do edital e não herda isso.
+    · Rodapé: só o campo PAGE.
+    · 5 tabelas; ~8.600 parágrafos centralizados são as células das ruas (anexo).
+    · Tem uma planilha do Excel embutida (objeto OLE) — não se reproduz; o nosso quadro é
+      tabela nativa.
+
+  medido_no_pacote_2026_12_17: |
+    npm `docx` 9.17.0 · licença MIT · dependências fflate, nanoid e (estranho) @types/node ·
+    20,8 MB desempacotado (fontes, mapas e várias builds — NÃO é o peso no site).
+    ⏳ O peso real no bundle se mede na etapa 1, com o import dinâmico.
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  etapas:
+    - id: 0
+      nome: "Confirmar A2 e C2 com o usuário"
+      status: "✅ fechada em 2026-12-17 (o usuário delegou)"
+      entrega:
+        - "Respostas registradas em `decisoes_do_usuario_2026_12_17`."
+
+    - id: 1
+      nome: "O pacote e o peso no site"
+      status: "🟡 começada e PAUSADA em 2026-12-17 — `docx@9.17.0` instalado com versão fixa (sem dependência nativa; fflate deduplicado com o do jspdf) e guardado em `git stash` para não entrar na v3.14.0. Build ANTES, para comparar: chunk principal index-*.js 2.726,49 kB (gzip 810,45 kB)."
+      entrega:
+        - "npm install docx (versão fixada); conferir o package-lock (nenhuma dependência nativa)."
+        - "Import DINÂMICO (`await import('docx')`) só no clique do botão: medir o build antes e depois — o chunk principal não pode crescer; o docx vira chunk à parte."
+        - "Um 'olá mundo' em teste (Vitest/jsdom) gerando o Blob e relendo o XML, para provar que roda no ambiente de teste antes de escrever o exportador."
+      verificacao: "npm run build com o tamanho dos chunks antes/depois anotado aqui."
+
+    - id: 2
+      nome: "O exportador: src/lib/edital-docx.ts"
+      status: "⏳ pendente"
+      entrega:
+        - "`documentoEmDocx(documento, opcoes)` → Blob; função pura sobre o DocumentoMontado, no papel do edital-markdown.ts."
+        - "Página: A4, margens 1,5/1,5/1,5/2,0 cm (esq. 2,0), cabeçalho 0,75 cm. Corpo Arial 10, justificado, espaço simples."
+        - "Título de capítulo: '7 – DAS INSCRIÇÕES', Arial 10 negrito (D2). Capítulo no fluxo (D3)."
+        - "Artigo: número como TEXTO + recuo crescente por nível (D1). Nenhum w:numPr no arquivo."
+        - "Negrito no meio da frase via `segmentarNegrito` (o mesmo que o .md usa) — não reinterpretar `**`."
+        - "Quadros: tabela nativa, largura da página, cabeçalho repetido, Arial 10 (D6), título 'Quadro I…' acima."
+        - "Anexos: página nova cada um (D4); abrangência em tabela unidade × logradouro, cabeçalho repetido (D5)."
+        - "Pendência confirmada: parágrafo com caixa/fundo amarelo e o texto 'PENDÊNCIA: …' (E1)."
+      risco: >
+        Reimplementar algo que o DocumentoMontado já resolve (numeração, caixa alta, marcador).
+        Se o .docx precisar de um dado que o documento montado não tem, ele entra NO
+        DOCUMENTO MONTADO (e o .md e a prévia ganham junto), nunca só no exportador.
+
+    - id: 3
+      nome: "Cabeçalho, rodapé e fecho"
+      status: "⏳ pendente"
+      entrega:
+        - "Cabeçalho em toda página: logo (C2, a confirmar) + as linhas institucionais vindas de `CabecalhoMontado` (os mesmos campos do preâmbulo, E2)."
+        - "Rodapé: só o número da página (C3)."
+        - "Fecho: 'Volta Redonda, {data}.' e o bloco de assinatura centralizado com linha acima (E2)."
+
+    - id: 4
+      nome: "Testes"
+      status: "⏳ pendente"
+      entrega:
+        - "src/lib/edital-docx.test.ts: abrir o .docx (zip) e ler o word/document.xml. Afirmar: nenhum `w:numPr`; '7.2.1' e 'a)' presentes como texto; negritos nos trechos certos; tabelas com o nº de linhas do quadro; acentos íntegros; margens e fonte; cabeçalho com o número do edital."
+        - "Controles positivos: o modelo inteiro (377 artigos) e o Edital 002 montado."
+        - "Falsificar cada garantia (ligar numeração automática, tirar o negrito, cortar uma linha do quadro) e ver o teste cair — armadilha 8 de testes.md."
+
+    - id: 5
+      nome: "Os dois botões no Studio (F1)"
+      status: "⏳ pendente"
+      entrega:
+        - "ExportarEdital ganha o formato como parâmetro; o Studio mostra 'Exportar .md' e 'Exportar .docx'. O PORTÃO é o mesmo código, não uma cópia."
+        - "Teste de UI: o botão .docx recusa com rascunho sujo / consulta em erro e pede confirmação nomeada, igual ao .md."
+
+    - id: 6
+      nome: "Conferência real e docs"
+      status: "⏳ pendente"
+      entrega:
+        - "Exportar o 002 pela tela (Playwright, banco local) e converter com o LibreOffice (/snap/bin/libreoffice) para PDF; olhar páginas: cabeçalho, quadros que passam de página, anexo de ruas, assinatura."
+        - "Comparar lado a lado com a referência (margens, fonte) e com o PDF publicado do 002 (texto)."
+        - "O usuário abre no Word — é onde o arquivo vai ser usado."
+        - "00-modulo.md (seção da exportação), roadmap de melhorias (M16), backlog; este roadmap para concluidos/."
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  riscos: |
+    R1. 🔴 Número diferente do calculado — por lista automática do Word. Coberto pela regra
+        "nenhum w:numPr" e pelo teste que a afirma.
+    R2. Divergência entre .md e .docx (um formato ganhar conserto que o outro não tem). Os dois
+        projetam o mesmo DocumentoMontado; a única diferença deliberada é o título (D2).
+    R3. Peso do pacote no site — import dinâmico e medição no build (etapa 1).
+    R4. Anexo de ruas grande (843 linhas no 004): tabela de ~20 páginas; conferir que o Word
+        abre e o cabeçalho da tabela repete.
