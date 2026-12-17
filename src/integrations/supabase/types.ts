@@ -1161,6 +1161,7 @@ export type Database = {
           capitulo_chave: string
           created_at: string
           created_by: string | null
+          depende_do_capitulo: string | null
           edital_id: string
           id: string
           nivel: number
@@ -1175,6 +1176,7 @@ export type Database = {
           capitulo_chave: string
           created_at?: string
           created_by?: string | null
+          depende_do_capitulo?: string | null
           edital_id: string
           id?: string
           nivel?: number
@@ -1189,6 +1191,7 @@ export type Database = {
           capitulo_chave?: string
           created_at?: string
           created_by?: string | null
+          depende_do_capitulo?: string | null
           edital_id?: string
           id?: string
           nivel?: number

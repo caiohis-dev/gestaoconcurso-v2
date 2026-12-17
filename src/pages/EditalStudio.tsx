@@ -203,6 +203,7 @@ function PainelDoCapitulo({
   capitulo,
   editalId,
   itens,
+  capitulosIncluidos,
   rascunhos,
   setRascunhos,
   gravarCapitulo,
@@ -213,6 +214,8 @@ function PainelDoCapitulo({
   capitulo: CapituloResolvido | undefined;
   editalId: string | undefined;
   itens: readonly ItemBruto[];
+  /** Para a tela numerar como o documento: artigo de capítulo desligado não ocupa número (E12). */
+  capitulosIncluidos: ReadonlyMap<string, boolean>;
   rascunhos: Rascunhos;
   setRascunhos: (r: Rascunhos) => void;
   gravarCapitulo: (c: CapituloResolvido) => void;
@@ -287,6 +290,7 @@ function PainelDoCapitulo({
 
       <ArtigosDoCapitulo
         itens={itens}
+        capitulosIncluidos={capitulosIncluidos}
         numeroCapitulo={selecionado.numero}
         capituloChave={selecionado.chave}
         rascunhos={rascunhos}
@@ -730,6 +734,7 @@ export default function EditalStudio() {
               capitulo={selecionado}
               editalId={editalId}
               itens={artigos.porCapitulo.get(selecionado?.chave ?? "") ?? []}
+              capitulosIncluidos={new Map(documento.map((c) => [c.chave, c.incluido]))}
               rascunhos={draft.rascunhos}
               setRascunhos={draft.setRascunhos}
               gravarCapitulo={gravarCapitulo}

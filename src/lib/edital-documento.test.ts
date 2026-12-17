@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { montarDocumento } from "@/lib/edital-numeracao";
+import { CAPITULOS_DO_MODELO } from "@/lib/edital-modelo";
 import { ancorasDoDocumento, type ItemBruto } from "@/lib/edital-itens";
 import {
   matrizDaProva,
@@ -558,5 +559,68 @@ describe("🔴 o CABEÇALHO pré-textual (E2) — medido nos publicados", () => 
       quadros: undefined,
     });
     expect(doc.cabecalho.linhas.at(-1)).toBe("Edital Nº. 002/2026-SMA");
+  });
+});
+
+describe("🔴 os artigos territoriais do MODELO saem sozinhos com o capítulo desligado (E12)", () => {
+  // O modelo inteiro, como o banco o guarda depois da 1.2: a marca vem de `soComCapitulo`.
+  const itensDoModelo = (comMarca = true): ItemBruto[] =>
+    CAPITULOS_DO_MODELO.flatMap((cap) =>
+      cap.artigos.map((a, ordem) => ({
+        id: `${cap.chave}-${ordem}`,
+        capitulo_chave: cap.chave,
+        ordem,
+        nivel: a.nivel ?? 0,
+        tipo: a.tipo,
+        texto: a.texto,
+        ancora: a.ancora ?? null,
+        quadro_fonte: a.quadroFonte ?? null,
+        depende_do_capitulo: comMarca ? (a.soComCapitulo ?? null) : null,
+      })),
+    );
+  const montar = (overrides: { chave: string; incluido: boolean }[], comMarca = true) =>
+    montarEditalCompleto({
+      cabecalho: CABECALHO_002,
+      documento: montarDocumento(overrides),
+      porCapitulo: porCapitulo(itensDoModelo(comMarca)),
+      valores: new Map(),
+      quadros: undefined,
+    });
+  const capitulo = (d: ReturnType<typeof montar>, chave: string) => d.capitulos.find((c) => c.chave === chave)!;
+
+  it("desligado (o padrão): o capítulo 2 sai com o quadro e o vencimento, numerados 2.1 e 2.2", () => {
+    const cap2 = capitulo(montar([]), "quadro_de_cargos");
+    expect(cap2.artigos.map((a) => a.numero)).toEqual(["2.1", "2.2"]);
+    expect(cap2.artigos[1].texto).toMatch(/^O vencimento de cada cargo/);
+    // Nenhum texto do documento inteiro sai com o marcador de capítulo que não resolve.
+    const tudo = montar([]).capitulos.flatMap((c) => c.artigos.map((a) => a.texto)).join("\n");
+    expect(tudo).not.toContain("[?distribuicao_geografica]");
+    expect(tudo).not.toMatch(/restrição territorial/);
+  });
+
+  it("⭐ CONTROLE POSITIVO: ligado, os quatro voltam — o capítulo 2 numera 2.1 a 2.4, como o 004", () => {
+    const d = montar([{ chave: "distribuicao_geografica", incluido: true }]);
+    expect(capitulo(d, "quadro_de_cargos").artigos.map((a) => a.numero)).toEqual(["2.1", "2.2", "2.3", "2.4"]);
+    const textos = d.capitulos.flatMap((c) => c.artigos.map((a) => a.texto));
+    const marcados = CAPITULOS_DO_MODELO.flatMap((c) => c.artigos.filter((a) => a.soComCapitulo));
+    expect(marcados).toHaveLength(4);
+    // Cada um sai uma vez, com o capítulo resolvido em número (e não no marcador quebrado).
+    for (const a of marcados) {
+      const inicio = a.texto.slice(0, 40);
+      expect(textos.filter((t) => t.startsWith(inicio)), inicio).toHaveLength(1);
+    }
+    expect(textos.join("\n")).not.toContain("[?distribuicao_geografica]");
+  });
+
+  it("o requisito de residência sai e os de baixo SOBEM: a idade vira 4.1.3", () => {
+    const req = (d: ReturnType<typeof montar>) =>
+      capitulo(d, "requisitos_investidura").artigos.find((a) => a.texto.startsWith("Ter 18"))!.numero;
+    expect(req(montar([]))).toMatch(/^\d+\.1\.3$/);
+    expect(req(montar([{ chave: "distribuicao_geografica", incluido: true }]))).toMatch(/^\d+\.1\.4$/);
+  });
+
+  it("CONTROLE NEGATIVO: sem a marca, o modelo publicaria a referência quebrada — é o que a E12 consertou", () => {
+    const tudo = montar([], false).capitulos.flatMap((c) => c.artigos.map((a) => a.texto)).join("\n");
+    expect(tudo).toContain("[?distribuicao_geografica]");
   });
 });

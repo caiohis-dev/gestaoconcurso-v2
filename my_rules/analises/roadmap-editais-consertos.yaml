@@ -8,7 +8,7 @@
 roadmap:
   titulo: "Editais — consertos (defeitos, dívidas e verificações pendentes)"
   criado: "2026-11-16"
-  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E9, E10, E11 feitas; E3 MONTADA E COMPARADA (16/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E12 e E13 abertas; E7 FECHADA por decisão (19/11); E8 só com decisão"
+  status: "🟡 EM EXECUÇÃO — E1, E2, E4, E5, E6, E9, E10, E11, E12 feitas; E3 MONTADA E COMPARADA (16/12), 8 achados triados (E10–E12, M12–M15, 1 decisão); E13 aberta; E7 FECHADA por decisão (19/11); E8 só com decisão"
   # 🔵 Até 2026-12-16 esta linha dizia "⏳ NÃO INICIADO" — envelheceu a cada etapa entregue.
 
   origem: >
@@ -351,7 +351,7 @@ roadmap:
 
     - id: E12
       nome: "Artigos que só valem com restrição territorial devem sumir sozinhos"
-      prioridade: "🟡 conserto de desenho — caminho escolhido pelo usuário em 2026-12-16; não executado"
+      prioridade: "🟡 conserto de desenho — caminho escolhido pelo usuário em 2026-12-16; FEITA no mesmo dia"
       premissa_conferida: >
         Achado 7 da E3. Os artigos 2.2, 2.3, 4.1.3 e um parágrafo dos pós-textuais citam
         {{cap:distribuicao_geografica}}; com o capítulo desligado (o padrão) o portão os acusa
@@ -371,6 +371,24 @@ roadmap:
         - "⚠️ Perda silenciosa: artigo escondido não pode sumir da TELA de edição — lá ele aparece marcado, para quem liga o capítulo saber o que volta."
         - "Controle positivo: o 002 (desligado) sai sem os 4 e sem pendência; um edital com o capítulo ligado sai com os 4 numerados como no 004."
       custo: "médio — migration + RPC + montagem + linter + tela + testes + bateria"
+      feita_em_2026_12_16: >
+        🟢 FEITA. Coluna edital_itens.depende_do_capitulo (CHECK de formato e <> capitulo_chave),
+        copiada pela aplicar_edital_modelo (20261217005203). Modelo 1.2 marcando os 4, guardado
+        por conteúdo (20261217005207, gerada por sqlDaMarca). A regra é UMA: foraDoDocumento em
+        edital-itens.ts, consultada pela montagem, pelo linter e pela tela, e aplicada antes de
+        numerar. O filho de um artigo marcado sai junto. Chave desconhecida NÃO tira o artigo (o
+        linter acusa depende-de-capitulo-desconhecido). Capítulo esvaziado acusa capitulo-vazio.
+        A tela mantém o artigo, sem número e com o motivo.
+        Testes: regra (7), montagem com o modelo inteiro ligado e desligado, linter (5), tela (2),
+        sincronia TS↔migration, e "todo artigo que cita capítulo condicional é marcado". Cada peça
+        falsificada (marca do TS, UPDATE da migration, filho, chave desconhecida, montagem,
+        linter, numeração da tela): todas derrubam teste. Bateria edital-modelo com 2b/2f/11–11c,
+        e falsificada rodando-a com a RPC antiga: 2b e 2f caem. db reset + 14 baterias verdes.
+        Controle no caso real, pela tela: edital novo da 1.2 → 171 pendências; o mesmo sem as
+        marcas → 175 (as 4 territoriais), e o vencimento passa de 2.4 a 2.2. O 002 exportado de
+        novo: idêntico byte a byte.
+        ⚠️ Não alcança editais que absorveram a 1.0/1.1 (sem marca, seguem como antes) e a tela
+        não tem controle para pôr/tirar a marca — se virar necessidade, é melhoria nova.
 
     # ── 🔵 Nascida da E10 (2026-12-16) ──
     - id: E13

@@ -15,12 +15,14 @@
  */
 import { useState } from "react";
 import {
+  foraDoDocumento,
   numerarItens,
   QUADRO_FONTES,
   type ItemBruto,
   type QuadroFonte,
 } from "@/lib/edital-itens";
 import { segmentarNegrito } from "@/lib/edital-texto";
+import { CAPITULO_POR_CHAVE } from "@/lib/edital-capitulos";
 import type { ArtigoEditado } from "@/hooks/useEditalItens";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,11 +83,14 @@ function CorpoDoArtigo({
   item,
   texto,
   numero,
+  fora = false,
   onMudar,
 }: {
   item: ItemBruto;
   texto: string;
   numero: string;
+  /** Fora do documento (E12): não tem número, e não é parágrafo — o rótulo diz isso. */
+  fora?: boolean;
   onMudar: (campo: "texto" | "ancora", valor: string) => void;
 }) {
   if (item.tipo === "quadro") {
@@ -113,7 +118,7 @@ function CorpoDoArtigo({
       rows={2}
       className="min-h-[2.5rem] resize-y"
       placeholder={item.tipo === "prosa" ? "Parágrafo sem número" : "Texto do artigo"}
-      aria-label={numero ? `Texto do item ${numero}` : "Texto do parágrafo"}
+      aria-label={numero ? `Texto do item ${numero}` : fora ? "Texto do artigo fora do documento" : "Texto do parágrafo"}
     />
   );
 }
@@ -162,9 +167,26 @@ function BotoesDoArtigo({
   );
 }
 
+/**
+ * 🔵 E12. A marca "só com o capítulo X", à vista. ⚠️ O artigo fora do documento NÃO some da
+ * tela: some só do documento. Escondê-lo aqui também seria perda silenciosa, porque quem liga
+ * o capítulo não saberia o que volta, e quem o desliga não saberia o que sai.
+ */
+function MarcaDeDependencia({ dependeDe, fora }: { dependeDe: string; fora: boolean }) {
+  const titulo = CAPITULO_POR_CHAVE.get(dependeDe)?.titulo ?? dependeDe;
+  return (
+    <p className={fora ? "text-xs font-medium text-amber-700" : "text-xs text-muted-foreground"}>
+      {fora
+        ? `Fora do documento: só sai com "${titulo}" incluído, e esse capítulo está desligado.`
+        : `Só sai com "${titulo}" incluído.`}
+    </p>
+  );
+}
+
 function LinhaDeArtigo({
   item,
   numero,
+  fora,
   primeiro,
   ultimo,
   rascunho,
@@ -176,6 +198,8 @@ function LinhaDeArtigo({
 }: {
   item: ItemBruto;
   numero: string;
+  /** Chave do capítulo desligado que tira este artigo do documento, ou `null`. */
+  fora: string | null;
   primeiro: boolean;
   ultimo: boolean;
   rascunho: { texto: string; ancora: string } | undefined;
@@ -189,7 +213,10 @@ function LinhaDeArtigo({
 
   return (
     <li
-      className="flex items-start gap-2 rounded-md border border-transparent px-1 py-1 hover:border-border"
+      className={
+        "flex items-start gap-2 rounded-md border border-transparent px-1 py-1 hover:border-border" +
+        (fora ? " opacity-60" : "")
+      }
       style={{ marginLeft: `${item.nivel * 1.5}rem` }}
     >
       <Marcador numero={numero} nivel={item.nivel} />
@@ -198,9 +225,14 @@ function LinhaDeArtigo({
         <CorpoDoArtigo
           item={item}
           numero={numero}
+          fora={fora !== null}
           texto={rascunho?.texto ?? item.texto ?? ""}
           onMudar={onMudar}
         />
+
+        {(fora ?? item.depende_do_capitulo) && (
+          <MarcaDeDependencia dependeDe={(fora ?? item.depende_do_capitulo)!} fora={fora !== null} />
+        )}
 
         <div className="flex items-center gap-2">
           <Input
@@ -314,6 +346,11 @@ function BotaoDeQuadro({ onAdicionar }: { onAdicionar: (f: QuadroFonte) => void 
 
 export interface ArtigosDoCapituloProps {
   itens: readonly ItemBruto[];
+  /**
+   * Chave → incluído, de TODOS os capítulos. Com ele a tela numera como o documento (E12).
+   * Ausente = nenhum artigo sai, e a tela numera tudo, como antes da E12.
+   */
+  capitulosIncluidos?: ReadonlyMap<string, boolean>;
   numeroCapitulo: number | null;
   capituloChave: string;
   rascunhos: Rascunhos;
@@ -328,6 +365,7 @@ export interface ArtigosDoCapituloProps {
 
 export function ArtigosDoCapitulo({
   itens,
+  capitulosIncluidos,
   numeroCapitulo,
   rascunhos,
   setRascunhos,
@@ -338,7 +376,13 @@ export function ArtigosDoCapitulo({
   onImportar,
   travado,
 }: ArtigosDoCapituloProps) {
-  const numerados = numerarItens(itens, numeroCapitulo);
+  // 🔴 A tela numera como o documento: o artigo que sai não ocupa número aqui também, senão o
+  // painel mostraria "2.4" onde o arquivo imprime "2.2". A regra é a mesma da montagem.
+  const fora = foraDoDocumento(itens, capitulosIncluidos ?? new Map());
+  const numeroDe = new Map(
+    numerarItens(itens.filter((_, i) => fora[i] === null), numeroCapitulo).map((n) => [n.id, n.numero]),
+  );
+  const numerados = itens.map((item) => ({ ...item, numero: numeroDe.get(item.id) ?? "" }));
 
   const mudar = (item: ItemBruto, campo: "texto" | "ancora", valor: string) => {
     const atual = rascunhos[item.id] ?? { texto: item.texto ?? "", ancora: item.ancora ?? "" };
@@ -358,6 +402,7 @@ export function ArtigosDoCapitulo({
               key={item.id}
               item={item}
               numero={item.numero}
+              fora={fora[i]}
               primeiro={i === 0}
               ultimo={i === numerados.length - 1}
               rascunho={rascunhos[item.id]}

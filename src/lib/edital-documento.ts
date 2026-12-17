@@ -17,6 +17,7 @@ import { resolverReferencias, type CapituloResolvido } from "@/lib/edital-numera
 import {
   ancorasDoDocumento,
   mapaDeAncoras,
+  itensQueSaem,
   numerarItens,
   ordenarItens,
   resolverReferenciasDeItem,
@@ -555,7 +556,10 @@ export function montarEditalCompleto(entrada: {
   cabecalho: DadosDoCabecalho;
 }): DocumentoMontado {
   const { documento, porCapitulo, valores, quadros } = entrada;
-  const itensDe = (chave: string) => ordenarItens([...(porCapitulo.get(chave) ?? [])]);
+  // 🔴 E12: o artigo que depende de capítulo desligado sai AQUI, antes de qualquer número,
+  // âncora ou quadro ser calculado — senão ele ocuparia número sem sair impresso.
+  const incluidos = new Map(documento.map((c) => [c.chave, c.incluido]));
+  const itensDe = (chave: string) => itensQueSaem(ordenarItens([...(porCapitulo.get(chave) ?? [])]), incluidos);
   const comItens = documento.map((c) => ({ chave: c.chave, numero: c.numero, incluido: c.incluido, itens: itensDe(c.chave) }));
 
   const ancoras = mapaDeAncoras(ancorasDoDocumento(comItens));

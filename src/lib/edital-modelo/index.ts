@@ -39,7 +39,7 @@ export type { ArtigoDoModelo, CapituloDoModelo };
  * migration de cada rodada — e é de lá que a clonagem a lê, nunca daqui. Este valor existe
  * para a migration ser gerada a partir de um lugar só; o teste confere que os dois batem.
  */
-export const VERSAO = "1.1";
+export const VERSAO = "1.2";
 
 export const CAPITULOS_DO_MODELO: readonly CapituloDoModelo[] = [
   PREAMBULO,
@@ -123,6 +123,7 @@ export function sqlDoCapitulo(chave: string): string {
       literal(a.texto),
       literal(a.ancora ?? null),
       literal(a.quadroFonte ?? null),
+      literal(a.soComCapitulo ?? null),
     ].join(", ") +
     ")",
   );
@@ -141,9 +142,42 @@ export function sqlDoCapitulo(chave: string): string {
     "  END IF;",
     "",
     "  INSERT INTO public.edital_itens",
-    "    (edital_id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte)",
+    "    (edital_id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte, depende_do_capitulo)",
     "  VALUES",
     linhas.join(",\n") + ";",
     "END $$;",
   ].join("\n");
+}
+
+/**
+ * 🔵 E12 (2026-12-16). O `UPDATE` que marca UM artigo do modelo com `depende_do_capitulo`,
+ * para um modelo que já nasceu sem a coluna.
+ *
+ * 🔴 Guardado por CONTEÚDO, como a versão 1.1: marca só se o texto ainda for exatamente o do
+ * TS. O banco é dono do modelo desde o nascimento. Um artigo editado pela tela não é marcado,
+ * e o NOTICE o nomeia. Reaplicar é no-op.
+ *
+ * O teste confere que cada artigo com `soComCapitulo` tem o seu `UPDATE` em alguma migration
+ * `modelo_edital_*`: marcar no TS sem levar ao banco faria o modelo nascer sem a marca.
+ */
+export function sqlDaMarca(chave: string, ordem: number): string {
+  const artigo = CAPITULO_DO_MODELO_POR_CHAVE.get(chave)?.artigos[ordem];
+  if (!artigo?.soComCapitulo) throw new Error(`O artigo ${ordem} de "${chave}" não tem soComCapitulo.`);
+  const onde = `edital_id = v_modelo AND capitulo_chave = ${literal(chave)}\n     AND texto = ${literal(artigo.texto)}`;
+  return [
+    `  -- ${chave}, artigo de ordem ${ordem}`,
+    `  UPDATE public.edital_itens SET depende_do_capitulo = ${literal(artigo.soComCapitulo)}`,
+    `   WHERE ${onde};`,
+    "  GET DIAGNOSTICS v_n = ROW_COUNT;",
+    "  IF v_n = 0 THEN",
+    `    RAISE NOTICE 'Modelo ${VERSAO}: o artigo de % (ordem %) foi editado pela tela e NAO foi marcado — marque-o a mao se ainda depender de %.', ${literal(chave)}, ${ordem}, ${literal(artigo.soComCapitulo)};`,
+    "  END IF;",
+  ].join("\n");
+}
+
+/** Todos os artigos marcados do modelo, como `(chave, ordem)`. */
+export function artigosMarcados(): { chave: string; ordem: number; soComCapitulo: string }[] {
+  return CAPITULOS_DO_MODELO.flatMap((cap) =>
+    cap.artigos.flatMap((a, ordem) => (a.soComCapitulo ? [{ chave: cap.chave, ordem, soComCapitulo: a.soComCapitulo }] : [])),
+  );
 }

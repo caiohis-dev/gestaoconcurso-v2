@@ -18,6 +18,8 @@ import {
   VERSAO,
   artigosDoModelo,
   sqlDoCapitulo,
+  sqlDaMarca,
+  artigosMarcados,
 } from "@/lib/edital-modelo";
 import { CAMPO_POR_CHAVE, camposDoTexto, trechosARedigir } from "@/lib/edital-campos";
 import { CAPITULO_POR_CHAVE, CAPITULOS_CATALOGO } from "@/lib/edital-capitulos";
@@ -1118,5 +1120,46 @@ describe("capítulo `anexos` — o fecho, e a quinta fonte de quadro", () => {
     const tudo = cap.artigos.map((a) => a.texto).join(" ");
     expect(tudo).toContain("Volta Redonda");
     expect(tudo).not.toMatch(/V0LTA/i);
+  });
+});
+
+describe("🔴 a marca `soComCapitulo` (E12)", () => {
+  it("todo artigo marcado tem o seu UPDATE numa migration `modelo_edital_*`", () => {
+    // Marcar no TS sem levar ao banco faria o modelo nascer sem a marca, e os artigos
+    // territoriais voltariam a ser acusados no portão de todo edital.
+    const sql = sqlDasMigrations();
+    expect(artigosMarcados()).toHaveLength(4);
+    for (const m of artigosMarcados()) {
+      expect(sql, `a marca de ${m.chave}#${m.ordem} não está em nenhuma migration`).toContain(sqlDaMarca(m.chave, m.ordem));
+    }
+  });
+
+  it("a marca aponta para capítulo do CATÁLOGO, CONDICIONAL e diferente do próprio", () => {
+    // Desconhecida, ela não tiraria o artigo nunca (foraDoDocumento). De capítulo padrão, a marca
+    // não tem uso. Do próprio capítulo, a CHECK do banco recusa.
+    for (const m of artigosMarcados()) {
+      const alvo = CAPITULO_POR_CHAVE.get(m.soComCapitulo);
+      expect(alvo, `${m.chave}#${m.ordem}`).toBeDefined();
+      expect(alvo!.padrao, `${m.chave}#${m.ordem} depende de capítulo padrão`).toBe(false);
+      expect(m.soComCapitulo).not.toBe(m.chave);
+    }
+  });
+
+  it("🔴 todo artigo que CITA um capítulo condicional, de fora dele, é marcado por ele", () => {
+    // É a regra que impede o próximo artigo territorial de nascer sem marca e voltar a ser
+    // acusado no portão. Cobre `{{cap:}}` e `{{item:}}` cuja âncora mora no capítulo condicional.
+    const condicionais = new Set(CAPITULOS_CATALOGO.filter((c) => !c.padrao).map((c) => c.chave));
+    const capituloDaAncora = new Map(
+      CAPITULOS_DO_MODELO.flatMap((c) => c.artigos.filter((a) => a.ancora).map((a) => [a.ancora!, c.chave] as const)),
+    );
+    for (const cap of CAPITULOS_DO_MODELO) {
+      cap.artigos.forEach((a, ordem) => {
+        const citados = [
+          ...[...a.texto.matchAll(/\{\{cap:([a-z0-9_]+)\}\}/g)].map((m) => m[1]),
+          ...[...a.texto.matchAll(RE_REFERENCIA_ITEM)].map((m) => capituloDaAncora.get(m[1]) ?? ""),
+        ].filter((c) => condicionais.has(c) && c !== cap.chave);
+        for (const c of citados) expect(a.soComCapitulo, `${cap.chave}#${ordem} cita "${c}"`).toBe(c);
+      });
+    }
   });
 });

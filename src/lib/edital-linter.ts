@@ -43,6 +43,7 @@ import { montarDocumento, referenciasDoTexto, type CapituloResolvido } from "@/l
 import {
   agruparPorCapitulo,
   ancorasDoDocumento,
+  itensQueSaem,
   mapaDeAncoras,
   numerarItens,
   RE_REFERENCIA_ITEM,
@@ -341,8 +342,31 @@ function analisarCapitulo(cap: CapituloResolvido, temArtigo: boolean): Achado[] 
 
 export function analisarEdital(entrada: EntradaLinter): Achado[] {
   const documento = entrada.documento ?? montarDocumento(entrada.overrides ?? []);
-  const porCapitulo = agruparPorCapitulo(entrada.itens ?? []);
+  const brutos = agruparPorCapitulo(entrada.itens ?? []);
   const achados: Achado[] = [];
+
+  // 🔴 E12: o linter analisa o que SAI no documento, pela mesma regra da montagem
+  // (`foraDoDocumento`). Antes, os artigos territoriais do modelo eram acusados como erro em
+  // todo edital sem restrição territorial, e o operador os apagava à mão.
+  const incluidos = new Map(documento.map((c) => [c.chave, c.incluido]));
+  const porCapitulo = new Map([...brutos].map(([chave, itens]) => [chave, itensQueSaem(itens, incluidos)]));
+
+  // A outra face da mesma regra: dependência de capítulo que NÃO EXISTE não tira o artigo
+  // (sairia para sempre, sem aviso). Ele fica, e isto acusa.
+  for (const cap of documento) {
+    if (!cap.incluido) continue;
+    for (const item of brutos.get(cap.chave) ?? []) {
+      const dep = item.depende_do_capitulo;
+      if (dep && !incluidos.has(dep)) {
+        achados.push({
+          severidade: "erro",
+          capitulo: cap.chave,
+          regra: "depende-de-capitulo-desconhecido",
+          mensagem: `Em "${cap.titulo}", um artigo só deveria sair com o capítulo "${dep}" incluído, e não existe capítulo com essa chave. Ele está saindo no documento; corrija a dependência ou remova-a.`,
+        });
+      }
+    }
+  }
 
   // 🔴 As referências dos editais reais apontam para ITEM, não para capítulo: 95 delas
   // nos três de referência, e nenhuma para capítulo.

@@ -455,3 +455,46 @@ describe("o que falta REDIGIR", () => {
     expect(achados.map((a) => a.regra)).not.toContain("placeholder-nao-preenchido");
   });
 });
+
+describe("🔴 artigo que depende de capítulo desligado não é acusado — ele não sai (E12)", () => {
+  const TERR = "Residir na área, conforme o capítulo {{cap:distribuicao_geografica}};";
+
+  it("marcado e com o capítulo desligado: o portão fica limpo", () => {
+    expect(regras(comArtigos("requisitos_investidura", "Ter 18 anos;", { texto: TERR, depende_do_capitulo: "distribuicao_geografica" })))
+      .toEqual([]);
+  });
+
+  it("⭐ CONTROLE: o MESMO artigo sem a marca é acusado — o comportamento de antes da E12", () => {
+    expect(regras(comArtigos("requisitos_investidura", "Ter 18 anos;", TERR))).toContain("referencia-a-capitulo-excluido");
+  });
+
+  it("🔴 capítulo que só tinha artigos marcados sai VAZIO, e isso é acusado", () => {
+    expect(regras(comArtigos("requisitos_investidura", { texto: TERR, depende_do_capitulo: "distribuicao_geografica" })))
+      .toContain("capitulo-vazio");
+  });
+
+  it("🔴 dependência de capítulo que NÃO EXISTE é erro, e o artigo segue no documento", () => {
+    const achados = analisarEdital({
+      itens: comArtigos("requisitos_investidura", { texto: "Ter 18 anos;", depende_do_capitulo: "distribuicao_geografika" }),
+    });
+    expect(achados.map((a) => [a.severidade, a.regra])).toEqual([["erro", "depende-de-capitulo-desconhecido"]]);
+    expect(achados[0].mensagem).toContain('"distribuicao_geografika"');
+  });
+
+  it("⭐ o MODELO INTEIRO não acusa referência a capítulo desligado (os 4 territoriais saem)", () => {
+    const doModelo = (comMarca: boolean) =>
+      CAPITULOS_DO_MODELO.flatMap((cap) =>
+        cap.artigos.map((a, ordem) =>
+          artigo(cap.chave, a.texto, {
+            ordem, nivel: a.nivel ?? 0, tipo: a.tipo, ancora: a.ancora ?? null, quadro_fonte: a.quadroFonte ?? null,
+            depende_do_capitulo: comMarca ? (a.soComCapitulo ?? null) : null,
+          }),
+        ),
+      );
+    const excluidas = (comMarca: boolean) =>
+      analisarEdital({ itens: doModelo(comMarca) }).filter((a) => a.regra === "referencia-a-capitulo-excluido");
+    expect(excluidas(true)).toEqual([]);
+    // Controle: sem a marca, são os quatro que o operador apagava à mão.
+    expect(excluidas(false)).toHaveLength(4);
+  });
+});

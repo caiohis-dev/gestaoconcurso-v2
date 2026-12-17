@@ -41,12 +41,17 @@
  * mudam por lei, aparecem uma vez cada, e transformar o capítulo num formulário de cinco campos
  * para reproduzir uma frase é o contrário do que a regra do catálogo pede.
  *
- * ── A territorialidade se AUTODENUNCIA quando o capítulo está desligado ──────────────
+ * ── A territorialidade SAI SOZINHA quando o capítulo está desligado (E12) ─────────────
  *
- * Os artigos 2.2 e 2.3 só fazem sentido num edital com restrição territorial. O modelo não tem
- * "artigo condicional" — mas não precisa: eles referenciam `{{cap:distribuicao_geografica}}`, e
- * com aquele capítulo desligado o linter acusa `referencia-a-capitulo-excluido` como **erro**.
- * O artigo diz sozinho que está fora de lugar, em vez de sair publicado em silêncio.
+ * Os artigos 2.2 e 2.3 só fazem sentido num edital com restrição territorial. Desde a versão
+ * 1.2 do modelo eles levam `soComCapitulo: "distribuicao_geografica"`. Com aquele capítulo
+ * desligado, que é o padrão, eles saem do documento e não ocupam número.
+ *
+ * ⚠️ Até 2026-12-16 o desenho era o oposto: "o artigo se autodenuncia". Sem marca, a referência
+ * `{{cap:distribuicao_geografica}}` fazia o linter acusar `referencia-a-capitulo-excluido` como
+ * erro, e o operador apagava os artigos à mão. O custo caía no caso COMUM, porque a restrição é
+ * rara (dos três publicados, só o 004 a tem). A referência continua no texto: é ela que numera
+ * o capítulo quando ele está ligado.
  *
  * ⚠️ E o texto foi generalizado: o 004 diz "Para o cargo de Agente Comunitário de Saúde (ACS)",
  * que é o cargo dele. A regra vale para qualquer cargo com restrição territorial.
@@ -79,6 +84,7 @@ export const QUADRO_DE_CARGOS: CapituloDoModelo = {
       texto:
         "O número de vagas oferecidas por unidade está descrito no capítulo " +
         "{{cap:distribuicao_geografica}}.",
+      soComCapitulo: "distribuicao_geografica",
     },
     {
       tipo: "item",
@@ -88,6 +94,7 @@ export const QUADRO_DE_CARGOS: CapituloDoModelo = {
         "**à vaga da unidade correspondente à sua área de residência**, devendo comprovar o " +
         "domicílio fixo na localidade **desde a data de publicação deste Edital**, conforme as " +
         "delimitações territoriais indicadas no capítulo {{cap:distribuicao_geografica}}.",
+      soComCapitulo: "distribuicao_geografica",
     },
     {
       tipo: "item",

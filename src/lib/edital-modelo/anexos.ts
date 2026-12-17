@@ -61,6 +61,7 @@ export const ANEXOS: CapituloDoModelo = {
       texto:
         "As áreas de abrangência das unidades, quando houver restrição territorial, seguem como " +
         "anexo deste Edital, nos termos do capítulo {{cap:distribuicao_geografica}}.",
+      soComCapitulo: "distribuicao_geografica",
     },
     {
       tipo: "prosa",

@@ -205,3 +205,27 @@ describe("acrescentar artigo", () => {
     expect(screen.getByText(/ainda não tem nenhum artigo/)).toBeInTheDocument();
   });
 });
+
+describe("🔴 artigo que depende de capítulo desligado (E12)", () => {
+  const COM_TERRITORIAL = [
+    item("quadro", { ordem: 0 }),
+    item("terr", { ordem: 1, texto: "Para os cargos com restrição territorial…", depende_do_capitulo: "distribuicao_geografica" }),
+    item("venc", { ordem: 2 }),
+  ];
+
+  it("fica NA TELA, sem número e com o motivo — e o de baixo numera como o documento", () => {
+    montar({ itens: COM_TERRITORIAL, numeroCapitulo: 2, capitulosIncluidos: new Map([["distribuicao_geografica", false]]) });
+    expect(screen.getByLabelText("Texto do artigo fora do documento")).toHaveValue("Para os cargos com restrição territorial…");
+    expect(screen.getByText(/Fora do documento: só sai com ".*" incluído, e esse capítulo está desligado/)).toBeInTheDocument();
+    // O vencimento é o 2.2 no documento, e a tela tem de dizer o mesmo.
+    expect(screen.getByLabelText("Texto do item 2.2")).toHaveValue("Texto de venc");
+    expect(screen.queryByText("2.3.")).not.toBeInTheDocument();
+  });
+
+  it("⭐ CONTROLE: com o capítulo ligado ele numera, e a marca segue à vista", () => {
+    montar({ itens: COM_TERRITORIAL, numeroCapitulo: 2, capitulosIncluidos: new Map([["distribuicao_geografica", true]]) });
+    expect(screen.getByLabelText("Texto do item 2.2")).toHaveValue("Para os cargos com restrição territorial…");
+    expect(screen.getByLabelText("Texto do item 2.3")).toHaveValue("Texto de venc");
+    expect(screen.getByText(/^Só sai com ".*" incluído\.$/)).toBeInTheDocument();
+  });
+});

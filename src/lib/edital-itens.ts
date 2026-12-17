@@ -70,6 +70,11 @@ export interface ItemBruto {
   texto: string | null;
   ancora: string | null;
   quadro_fonte: string | null;
+  /**
+   * 🔵 E12 (2026-12-16). Chave de um capítulo: o artigo só sai no documento com ele incluído.
+   * NULL = sai sempre. Ver `foraDoDocumento`.
+   */
+  depende_do_capitulo?: string | null;
   created_at?: string | null;
 }
 
@@ -141,6 +146,52 @@ export function numerarItens<T extends ItemNumeravel>(
 
     return { ...item, numero };
   });
+}
+
+/**
+ * 🔴 Quais artigos ficam FORA do documento, porque dependem de um capítulo desligado (E12).
+ *
+ * Devolve, alinhado à lista (já ordenada), a chave do capítulo que tira cada artigo, ou
+ * `null` para o que sai. É a ÚNICA regra disto: a montagem, o linter e a tela de edição
+ * a consultam — se cada um decidisse por conta própria, o painel numeraria um artigo que o
+ * arquivo não imprime.
+ *
+ * O caso que a criou: os artigos territoriais do modelo (2.2, 2.3, 4.1.3 e um parágrafo dos
+ * anexos) citam o capítulo de distribuição geográfica, que nasce desligado. Até 2026-12-16
+ * eles ficavam e o portão os acusava como erro, e o operador os apagava à mão em quase todo
+ * edital. A restrição territorial é rara (decisão do usuário).
+ *
+ * Três regras, cada uma contra uma perda calada:
+ * - **O filho vai junto.** Num artigo numerado de nível n, os seguintes de nível > n saem com
+ *   ele. Se ficassem, seriam renumerados como filhos do artigo de cima, que não é o pai deles.
+ *   `prosa` não tem número nem filhos: sai só ela.
+ * - **Capítulo DESCONHECIDO não tira artigo nenhum.** Uma chave com erro de digitação deixaria o
+ *   artigo fora para sempre, sem erro. O artigo fica, e o linter acusa
+ *   `depende-de-capitulo-desconhecido`.
+ * - **A numeração é calculada DEPOIS disto.** O artigo que sai não ocupa número.
+ */
+export function foraDoDocumento<T extends { tipo: string; nivel: number; depende_do_capitulo?: string | null }>(
+  itens: readonly T[],
+  capitulosIncluidos: ReadonlyMap<string, boolean>,
+): (string | null)[] {
+  let paiFora: { nivel: number; capitulo: string } | null = null;
+  return itens.map((item) => {
+    if (paiFora && ehNumerado(item.tipo) && item.nivel > paiFora.nivel) return paiFora.capitulo;
+    paiFora = null;
+    const dep = item.depende_do_capitulo;
+    if (!dep || capitulosIncluidos.get(dep) !== false) return null;
+    if (ehNumerado(item.tipo)) paiFora = { nivel: item.nivel, capitulo: dep };
+    return dep;
+  });
+}
+
+/** Só os artigos que SAEM no documento (ver `foraDoDocumento`). */
+export function itensQueSaem<T extends { tipo: string; nivel: number; depende_do_capitulo?: string | null }>(
+  itens: readonly T[],
+  capitulosIncluidos: ReadonlyMap<string, boolean>,
+): T[] {
+  const fora = foraDoDocumento(itens, capitulosIncluidos);
+  return itens.filter((_, i) => fora[i] === null);
 }
 
 /** Agrupa os artigos de um edital por capítulo, cada grupo já ordenado. */

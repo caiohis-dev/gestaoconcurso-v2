@@ -13,13 +13,15 @@
  * `{{redigir:}}`. É a mesma pergunta que o catálogo de campos faz sobre dado ("varia entre
  * editais?"), aplicada a prosa.
  *
- * ── A territorialidade se AUTODENUNCIA, como no capítulo 2 ───────────────────────────
+ * ── A territorialidade SAI SOZINHA, como no capítulo 2 (E12) ─────────────────────────
  *
  * O artigo 4.1.3 do 004 exige "residir dentro da área geográfica oferecida dentro do Quadro II".
- * Aqui ele referencia `{{cap:distribuicao_geografica}}`: num edital sem restrição territorial o
- * capítulo está desligado, o linter acusa `referencia-a-capitulo-excluido` como **erro**, e o
- * requisito diz sozinho que não se aplica. Sem isso, o modelo exigiria residência numa área que
- * o edital não define.
+ * Aqui ele referencia `{{cap:distribuicao_geografica}}` e leva `soComCapitulo` com essa chave:
+ * num edital sem restrição territorial o requisito sai do documento, e os seguintes sobem um
+ * número. Sem isso, o modelo exigiria residência numa área que o edital não define.
+ *
+ * ⚠️ Até 2026-12-16 o requisito "se autodenunciava": o linter o acusava como erro e o operador
+ * o apagava à mão. Ver o cabeçalho de quadro-de-cargos.ts.
  *
  * ── Correções silenciosas, registradas para não parecerem descuido ───────────────────
  *
@@ -71,6 +73,7 @@ export const REQUISITOS_INVESTIDURA: CapituloDoModelo = {
       texto:
         "Residir dentro da área geográfica oferecida, quando o cargo tiver restrição " +
         "territorial, conforme o capítulo {{cap:distribuicao_geografica}};",
+      soComCapitulo: "distribuicao_geografica",
     },
     { tipo: "item", nivel: 1, texto: "Ter 18 (dezoito) anos completos na data da posse;" },
     {

@@ -20,6 +20,8 @@ import {
   ancorasDoDocumento,
   mapaDeAncoras,
   resolverReferenciasDeItem,
+  foraDoDocumento,
+  itensQueSaem,
   type ItemBruto,
 } from "@/lib/edital-itens";
 
@@ -337,5 +339,54 @@ describe("⭐ CONTROLE POSITIVO: capítulo 6 do Edital 002/2026 (Da Isenção da
       ancorasDoDocumento([{ chave: "isencao_taxa", numero: 6, incluido: true, itens }]),
     );
     expect(mapa.get("entrega_envelope")).toBe("6.7");
+  });
+});
+
+describe("🔴 artigo que depende de capítulo desligado (E12)", () => {
+  const it_ = (id: string, nivel: number, extra: Partial<ItemBruto> = {}): ItemBruto => ({
+    id, capitulo_chave: "quadro_de_cargos", ordem: 0, nivel, tipo: "item", texto: id,
+    ancora: null, quadro_fonte: null, ...extra,
+  });
+  const TERR = { depende_do_capitulo: "distribuicao_geografica" };
+  const desligado = new Map([["distribuicao_geografica", false]]);
+  const ligado = new Map([["distribuicao_geografica", true]]);
+
+  it("com o capítulo desligado o artigo SAI, e os de baixo sobem um número", () => {
+    const itens = [it_("quadro", 0), it_("vagas", 0, TERR), it_("residencia", 0, TERR), it_("vencimento", 0)];
+    expect(foraDoDocumento(itens, desligado)).toEqual([null, "distribuicao_geografica", "distribuicao_geografica", null]);
+    expect(numerarItens(itensQueSaem(itens, desligado), 2).map((i) => `${i.numero} ${i.id}`))
+      .toEqual(["2.1 quadro", "2.2 vencimento"]);
+  });
+
+  it("⭐ CONTROLE POSITIVO: com o capítulo ligado, tudo sai e numera como o 004", () => {
+    const itens = [it_("quadro", 0), it_("vagas", 0, TERR), it_("residencia", 0, TERR), it_("vencimento", 0)];
+    expect(numerarItens(itensQueSaem(itens, ligado), 2).map((i) => i.numero)).toEqual(["2.1", "2.2", "2.3", "2.4"]);
+  });
+
+  it("🔴 o FILHO vai junto — senão viraria filho do artigo de cima", () => {
+    const itens = [it_("a", 0), it_("terr", 0, TERR), it_("terr.1", 1), it_("terr.1.a", 2), it_("b", 0), it_("b.1", 1)];
+    expect(numerarItens(itensQueSaem(itens, desligado), 4).map((i) => `${i.numero} ${i.id}`))
+      .toEqual(["4.1 a", "4.2 b", "4.2.1 b.1"]);
+  });
+
+  it("subitem marcado sai sozinho; o irmão de mesmo nível fica", () => {
+    const itens = [it_("4.1", 0), it_("hab", 1), it_("resid", 1, TERR), it_("idade", 1)];
+    expect(numerarItens(itensQueSaem(itens, desligado), 4).map((i) => `${i.numero} ${i.id}`))
+      .toEqual(["4.1 4.1", "4.1.1 hab", "4.1.2 idade"]);
+  });
+
+  it("prosa marcada sai só ela: prosa não tem filhos", () => {
+    const itens = [it_("p", 0, { ...TERR, tipo: "prosa" }), it_("x", 1)];
+    expect(itensQueSaem(itens, desligado).map((i) => i.id)).toEqual(["x"]);
+  });
+
+  it("🔴 capítulo DESCONHECIDO não tira o artigo — sairia para sempre, sem aviso", () => {
+    const itens = [it_("x", 0, { depende_do_capitulo: "distribuicao_geografika" })];
+    expect(foraDoDocumento(itens, desligado)).toEqual([null]);
+  });
+
+  it("sem marca, nada muda — o caso de todo artigo até a E12", () => {
+    const itens = [it_("a", 0), it_("b", 1)];
+    expect(itensQueSaem(itens, desligado)).toEqual(itens);
   });
 });

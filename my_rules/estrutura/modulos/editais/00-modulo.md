@@ -36,9 +36,9 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | | estado |
 |---|---|
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. Falta a etapa 5 |
-| **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.1` (🔵 2026-12-16, M5: 4 artigos dos capítulos 15 e 16; ver "O local de atendimento", abaixo) |
+| **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.2` (🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
-| **Verificado** | `npm test` 2417/127 (2026-12-16) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
+| **Verificado** | `npm test` 2454/129 (2026-12-16) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations |
 
 **O próximo passo, nesta ordem** (consertos E1 → E2+M11 → E3):
 1. ~~**E1:** conferir a fatia 12 no navegador.~~ 🟢 **Feita em 2026-11-20** (Playwright
@@ -75,6 +75,13 @@ de capítulo desligado com dado viraram **M12–M15**; alínea minúscula é dec
 redação que acusava "Todo"/"preencher" foi **consertado (E11)**, e os artigos territoriais vão
 **sumir sozinhos** com o capítulo desligado (**E12**, decisão do usuário: a restrição é rara). A
 fatia 12 fecha depois de E10 e E12.
+
+🟢 **2026-12-16: E12 feita.** Os 4 artigos territoriais do modelo saem sozinhos do documento com
+`distribuicao_geografica` desligado, e não ocupam número. A marca é a coluna
+`edital_itens.depende_do_capitulo`; o modelo foi para a **versão 1.2**. Ver "🔵 Artigo que só sai
+com outro capítulo" abaixo. Controle no caso real: um edital novo absorvido da 1.2 e exportado
+pela tela sai com **4 pendências a menos**, as quatro territoriais. O vencimento vira 2.2. O 002
+exportado de novo sai idêntico byte a byte.
 
 🟢 **2026-12-16: E10 e E9 feitas.** O Quadro I imprime **código e carga horária** (seção do Quadro I,
 abaixo) e o peso por questão sai em pt-BR ("2,5"). No mesmo passe apareceram duas coisas que a E3
@@ -214,7 +221,7 @@ projeção** dela, e o Markdown (`edital-markdown.ts`, etapa 3) é outra:
 |---|---|
 | `resolverMarcadores` | a cadeia dos 4 marcadores, na ordem capítulo → item → campo → redigir. Saiu do `EditalStudio` sem mudar de comportamento |
 | `quadroDeCargos` · `matrizDaProva` · `quadroDeTitulos` · `vagasPorArea` · `quadroDoCronograma` | uma função por fonte: dado cru → `{ colunas, linhas }`, ou `pendencia` nomeada quando não há linha |
-| `montarEditalCompleto` | capítulos **incluídos**, artigos numerados por `numerarItens`, texto resolvido, quadros montados |
+| `montarEditalCompleto` | capítulos **incluídos**, artigos que saem (`itensQueSaem`, E12) numerados por `numerarItens`, texto resolvido, quadros montados |
 | `useDocumentoDoEdital` | o hook: `undefined` até capítulos, artigos, valores dos campos e quadros chegarem |
 
 🔴 **Não reimplemente nada disso num formato de saída.** Uma célula de quadro é texto com
@@ -816,8 +823,9 @@ número — o painel diria 3 e o documento, 5.
 
 **Rodada 7 — `distribuicao_geografica`** (condicional, 9 artigos contra 11 na fonte). É o
 capítulo para onde apontam as referências que as rodadas 4 e 6 deixaram: com ele desligado,
-aquelas referências acusam `referencia-a-capitulo-excluido` e os artigos territoriais se
-autodenunciam. Molde por cargo, como o capítulo 3.
+aquelas referências acusavam `referencia-a-capitulo-excluido` e os artigos territoriais se
+autodenunciavam. 🔵 Desde a E12 (2026-12-16) eles **saem sozinhos**: ver "Artigo que só sai com
+outro capítulo". Molde por cargo, como o capítulo 3.
 
 🔴 **O SEXTO defeito medido, e é o mais eloquente de todos.** O item 5.1.1 do Edital 004 diz:
 
@@ -905,8 +913,10 @@ incompatível com o exercício do cargo"*, o que convive mal com o capítulo de 
 para PCD, que prevê perícia de compatibilidade. É decisão de mérito jurídico, não de
 transcrição.
 
-🔴 **Nos dois capítulos a territorialidade se autodenuncia** pela referência a
-`{{cap:distribuicao_geografica}}` — e nenhum cita "Quadro II", como o publicado faz.
+🔴 **Nos dois capítulos a territorialidade referencia o capítulo** `{{cap:distribuicao_geografica}}`,
+e nenhum cita "Quadro II", como o publicado faz. 🔵 Até a E12 (2026-12-16) essa referência era o
+que fazia o artigo "se autodenunciar". Hoje o artigo leva a marca `soComCapitulo` e sai sozinho com
+o capítulo desligado (rodada 4).
 
 ### 🔵 Rodada 4 — `quadro_de_cargos`, e o QUARTO defeito da mesma família
 
@@ -943,6 +953,12 @@ frase é o contrário do que a regra do catálogo pede.
 artigos 2.2 e 2.3 só fazem sentido com restrição territorial; eles referenciam
 `{{cap:distribuicao_geografica}}`, e com aquele capítulo desligado o linter acusa
 `referencia-a-capitulo-excluido` como **erro**. O artigo diz sozinho que está fora de lugar.
+
+⚠️ **MUDOU em 2026-12-16 (E12) — o parágrafo acima descreve o desenho ANTERIOR.** A autodenúncia
+fazia o caso COMUM pagar: restrição territorial é rara, e em quase todo edital o operador apagava à
+mão os 4 artigos (2.2, 2.3, 4.1.3 e um parágrafo dos pós-textuais) que o portão acusava. Agora eles
+levam `depende_do_capitulo = 'distribuicao_geografica'` e saem sozinhos com o capítulo desligado.
+Ver "🔵 Artigo que só sai com outro capítulo".
 
 ⚠️ O texto foi **generalizado**: o 004 diz "Para o cargo de Agente Comunitário de Saúde (ACS)".
 A regra vale para qualquer cargo com restrição territorial, e transcrever literal levaria o
@@ -1268,6 +1284,37 @@ UPDATE; a migration foi gerada dos textos antigo e novo lidos do próprio TS), e
 
 ⚠️ **Só o MODELO muda.** Editais que já absorveram a 1.0 são documentos próprios e seguem com o
 texto antigo (o `{{redigir:}}` e o `orgao_demandante`) — `modelo_versao` diz quais são.
+
+### 🔵 Artigo que só sai com outro capítulo (E12, 2026-12-16 — modelo 1.2)
+
+A marca é `edital_itens.depende_do_capitulo`, uma chave de capítulo. Com esse capítulo desligado,
+o artigo **sai do documento e não ocupa número**. No modelo, a marca vem de `soComCapitulo` no TS.
+São os 4 artigos territoriais: `quadro_de_cargos` 1 e 2, `requisitos_investidura` 3 e `anexos` 3.
+
+| peça | o que faz |
+|---|---|
+| `foraDoDocumento` / `itensQueSaem` (`edital-itens.ts`) | a **única** regra. A montagem, o linter e a tela a consultam |
+| `montarEditalCompleto` · `analisarEdital` | filtram ANTES de numerar, de resolver âncora e de contar quadro |
+| `ArtigosDoCapitulo` | o artigo fora **continua na tela**, sem número, apagado e com o motivo. A tela numera como o documento |
+| `aplicar_edital_modelo` | copia a coluna (migration `20261217005203`) |
+| migration `20261217005207` | marca os 4 no modelo, **guardada por conteúdo** como a 1.1 (artigo editado pela tela não é marcado, e o NOTICE o nomeia) |
+
+Três regras, cada uma contra uma perda calada:
+- **O filho vai junto.** Os artigos numerados abaixo de um artigo marcado, com nível maior, saem
+  com ele. Se ficassem, seriam renumerados como filhos do artigo de cima. `prosa` sai sozinha.
+- **Chave DESCONHECIDA não tira artigo nenhum.** O artigo fica e o linter acusa
+  `depende-de-capitulo-desconhecido` como erro. Senão, um erro de digitação o tiraria para sempre,
+  sem aviso. A CHECK do banco confere só o formato, porque o catálogo mora no TS.
+- **Capítulo que só tinha artigos marcados sai VAZIO**, e `capitulo-vazio` acusa.
+
+🔴 **Teste que impede o próximo artigo de nascer sem marca:** em `edital-modelo.test.ts`, todo
+artigo que cita um capítulo condicional de fora dele, por `{{cap:}}` ou por `{{item:}}` com âncora
+lá dentro, tem de levar `soComCapitulo` desse capítulo. Outro teste confere que cada marca do TS
+tem o seu `UPDATE` (`sqlDaMarca`) numa migration `modelo_edital_*`.
+
+⚠️ **Editais que absorveram a 1.0 ou a 1.1 NÃO recebem a marca.** Neles, os 4 seguem como antes:
+o portão acusa, e o operador apaga o artigo ou liga o capítulo. `modelo_versao` diz quais são. A
+tela não tem controle para pôr ou tirar a marca: hoje ela vem só do modelo.
 
 🔵 **Teste novo, e ele fecha uma lacuna anterior à M5** (`useCamposDoEdital.test.ts`): todo campo
 de texto do catálogo que sai de uma coluna de `editais` tem de sair de `paresDoEdital` **e** estar
@@ -1754,6 +1801,7 @@ edital_itens                           -- 🔵 um registro por ARTIGO (202609162
   texto             text       -- ⚠️ pode ser VAZIO: artigo vazio é achado do LINTER
   ancora            text       -- CHECK ^[a-z0-9_]+$
   quadro_fonte      text       -- CHECK: cargos|disciplinas|titulos|vagas_por_area|cronograma
+  depende_do_capitulo text     -- 🔵 E12. CHECK ^[a-z0-9_]+$ e <> capitulo_chave; NULL = sai sempre
   CHECK ((tipo = 'quadro') = (quadro_fonte IS NOT NULL))
   UNIQUE (edital_id, ancora) WHERE ancora IS NOT NULL   -- índice PARCIAL
   -- 🔴 NÃO há coluna `numero`, nem aqui nem no capítulo.

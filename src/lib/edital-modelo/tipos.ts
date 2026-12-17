@@ -42,6 +42,12 @@ export interface ArtigoDoModelo {
   ancora?: string;
   /** Obrigatório e exclusivo de `tipo: "quadro"` — a CHECK do banco é bicondicional. */
   quadroFonte?: "cargos" | "disciplinas" | "titulos" | "vagas_por_area" | "cronograma";
+  /**
+   * 🔵 E12 (2026-12-16). Chave do capítulo sem o qual o artigo NÃO sai no documento. Vai para
+   * `edital_itens.depende_do_capitulo`. O caso é a territorialidade: artigo que só faz sentido
+   * com `distribuicao_geografica` incluído sai sozinho quando ele está desligado.
+   */
+  soComCapitulo?: string;
 }
 
 export interface CapituloDoModelo {

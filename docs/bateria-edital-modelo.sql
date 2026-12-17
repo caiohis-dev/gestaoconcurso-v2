@@ -2,6 +2,7 @@
 -- Bateria — Editais: o EDITAL MODELO e a clonagem
 -- migrations 20260918103305_editais_campos_escalares_do_documento
 --            20260918183433_editais_modelo_padrao_e_clonagem
+--            20261217005203_editais_itens_depende_do_capitulo   (CASOS 2b, 2f e 11, E12)
 -- ─────────────────────────────────────────────────────────────────────────────────────
 --
 -- 🔴 O QUE ESTA BATERIA COBRE E A SUÍTE NÃO ALCANÇA: o índice único parcial que limita o
@@ -87,6 +88,7 @@ DECLARE
   v_con       TEXT;
   v_aplicado  TIMESTAMPTZ;
   v_versao    TEXT;
+  v_aplicado_n INTEGER;
   -- 🔴 CONTADO, nunca cravado. O modelo cresce uma rodada de capítulo por vez (19 delas):
   -- um número fixo aqui faria esta bateria quebrar em toda rodada, e o conserto fácil seria
   -- atualizar o número — perdendo o que o caso afirma. Medir o modelo é o que a torna
@@ -146,6 +148,7 @@ BEGIN
      AND m.texto IS NOT DISTINCT FROM d.texto
      AND m.ancora IS NOT DISTINCT FROM d.ancora
      AND m.quadro_fonte IS NOT DISTINCT FROM d.quadro_fonte
+     AND m.depende_do_capitulo IS NOT DISTINCT FROM d.depende_do_capitulo
    WHERE d.edital_id = v_destino;
   RAISE NOTICE 'CASO 2b (cópia fiel) % de % batem em TODAS as colunas  %', v_n, v_no_modelo,
     CASE WHEN v_n = v_no_modelo THEN 'OK' ELSE '🔴 FALHOU — a cópia perdeu campo' END;
@@ -180,6 +183,19 @@ BEGIN
     FROM public.edital_itens WHERE edital_id = v_destino AND capitulo_chave = 'prova_de_titulos';
   RAISE NOTICE 'CASO 2e (capítulo desligado tem texto) % de %  %', v_n, v_no_modelo,
     CASE WHEN v_n = v_no_modelo AND v_n > 0 THEN 'OK — dormente, não ausente' ELSE '🔴 FALHOU' END;
+
+  -- CASO 2f — 🔴 a MARCA territorial chegou ao edital (E12, 2026-12-16).
+  -- O 2b já compara a coluna, mas passaria com 0 marcas no modelo e 0 no destino. Este caso
+  -- afirma que HÁ marca a copiar (os 4 artigos da 1.2) e que todas chegaram. Sem a coluna no
+  -- INSERT … SELECT da RPC, o edital nasceria sem marca e os 4 voltariam ao portão.
+  SELECT count(*) FILTER (WHERE edital_id = v_modelo), count(*) FILTER (WHERE edital_id = v_destino)
+    INTO v_n, v_aplicado_n
+    FROM public.edital_itens
+   WHERE edital_id IN (v_modelo, v_destino) AND depende_do_capitulo IS NOT NULL;
+  RAISE NOTICE 'CASO 2f (marca copiada) modelo % · destino %  %', v_n, v_aplicado_n,
+    CASE WHEN v_n >= 4 AND v_aplicado_n = v_n THEN 'OK — toda marca do modelo chegou ao edital'
+         WHEN v_n < 4 THEN '🔴 FALHOU — o modelo está sem as marcas da 1.2'
+         ELSE '🔴 FALHOU — a cópia perdeu a marca' END;
 
   -- CASO 3 — EM002: segunda aplicação TOTAL é recusada.
   BEGIN
@@ -393,6 +409,40 @@ BEGIN
     RAISE NOTICE 'CASO 10b (reexecução do capítulo) antes % depois %  %', v_antes, v_depois,
       CASE WHEN v_antes = v_depois THEN 'OK — no-op, a guarda por capítulo funciona'
            ELSE '🔴 FALHOU — o texto duplicaria a cada db reset' END;
+  END;
+
+  -- ══ A MARCA `depende_do_capitulo` (E12) ═══════════════════════════════════════════
+  -- CASO 11 — depender do PRÓPRIO capítulo é recusado, e por ESTA CHECK (o nome é afirmado:
+  -- recusa por outra regra deixaria esta sem cobertura, e o caso verde).
+  BEGIN
+    INSERT INTO public.edital_itens (edital_id, capitulo_chave, ordem, texto, depende_do_capitulo)
+    VALUES (v_destino, 'distribuicao_geografica', 90, 'x', 'distribuicao_geografica');
+    RAISE NOTICE 'CASO 11 (depende de si mesmo) 🔴 FALHOU — foi aceito';
+  EXCEPTION WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 11 (depende de si mesmo) recusado por %  %', v_con,
+      CASE WHEN v_con = 'chk_edital_item_depende_do_capitulo' THEN 'OK' ELSE '🔴 FALHOU — outra regra barrou' END;
+  END;
+
+  -- CASO 11b — chave fora do formato de catálogo é recusada.
+  BEGIN
+    INSERT INTO public.edital_itens (edital_id, capitulo_chave, ordem, texto, depende_do_capitulo)
+    VALUES (v_destino, 'quadro_de_cargos', 91, 'x', 'Distribuição Geográfica');
+    RAISE NOTICE 'CASO 11b (chave fora do formato) 🔴 FALHOU — foi aceita';
+  EXCEPTION WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 11b (chave fora do formato) recusada por %  %', v_con,
+      CASE WHEN v_con = 'chk_edital_item_depende_do_capitulo' THEN 'OK' ELSE '🔴 FALHOU — outra regra barrou' END;
+  END;
+
+  -- CASO 11c — ⭐ CONTROLE POSITIVO: a marca legítima entra, e NULL também.
+  BEGIN
+    INSERT INTO public.edital_itens (edital_id, capitulo_chave, ordem, texto, depende_do_capitulo)
+    VALUES (v_destino, 'quadro_de_cargos', 92, 'x', 'distribuicao_geografica'),
+           (v_destino, 'quadro_de_cargos', 93, 'y', NULL);
+    RAISE NOTICE 'CASO 11c (marca legítima e NULL) ACEITAS OK';
+  EXCEPTION WHEN others THEN
+    RAISE NOTICE 'CASO 11c (marca legítima e NULL) 🔴 FALHOU — recusou o caso legítimo: % %', SQLSTATE, left(SQLERRM, 80);
   END;
 END $$;
 
