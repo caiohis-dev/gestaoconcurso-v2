@@ -37,6 +37,7 @@
  * `territorialidade_abrangencia` e nunca chega a `edital_itens.texto`; se um dia chegar, o
  * grito do linter estará certo.
  */
+import { expandirArtigosGerados, pendenciasDasAtribuicoes, type DadosDasAtribuicoes } from "@/lib/edital-atribuicoes";
 import { camposDoTexto, trechosARedigir, CAMPO_POR_CHAVE } from "@/lib/edital-campos";
 import { CAPITULO_POR_CHAVE } from "@/lib/edital-capitulos";
 import { montarDocumento, referenciasDoTexto, type CapituloResolvido } from "@/lib/edital-numeracao";
@@ -109,6 +110,13 @@ export interface EntradaLinter {
    * catálogo. A assimetria é intencional, e é a diferença entre os dois erros (ver abaixo).
    */
   valoresDeCampo?: ReadonlyMap<string, string>;
+  /**
+   * 🔵 Modelo 1.5 (2026-12-18). A cópia da descrição e das atribuições de cada cargo, que o
+   * artigo gerado vira. Mesma doutrina: **ausente = ainda não carregado**, e as regras
+   * `cargo-sem-descricao`, `cargo-sem-atribuicao` e `atribuicoes-sem-cargo` não rodam — o
+   * artigo gerado passa sem ser expandido.
+   */
+  atribuicoes?: DadosDasAtribuicoes;
 }
 
 /** Como o artigo é nomeado na mensagem: pelo número, ou pela posição quando não tem. */
@@ -251,6 +259,10 @@ function analisarArtigo(
   const erro = (regra: string, mensagem: string) =>
     achados.push({ severidade: "erro" as const, capitulo: cap.chave, regra, mensagem });
 
+  // 🔵 Modelo 1.5: o artigo gerado só chega aqui quando o dado das atribuições não foi passado
+  // (com ele, a lista já vem expandida). A legenda não sai no documento: nada a analisar.
+  if (item.tipo === "gerado") return achados;
+
   if (item.tipo === "quadro") {
     const fonte = item.quadro_fonte as QuadroFonte | null;
     if (fonte && ctx.linhasPorFonte?.[fonte] === 0) {
@@ -391,6 +403,28 @@ function analisarRegras(
   return achados;
 }
 
+/**
+ * 🔵 Modelo 1.5. O que falta para o capítulo gerado sair completo — Quadro I vazio, cargo sem
+ * descrição, cargo sem atribuição —, só nos capítulos incluídos que têm o artigo gerado.
+ */
+function analisarArtigosGerados(
+  documento: readonly CapituloResolvido[],
+  saem: ReadonlyMap<string, readonly ItemBruto[]>,
+  atribuicoes: DadosDasAtribuicoes | undefined,
+): Achado[] {
+  if (!atribuicoes) return [];
+  return documento
+    .filter((cap) => cap.incluido && (saem.get(cap.chave) ?? []).some((i) => i.tipo === "gerado"))
+    .flatMap((cap) =>
+      pendenciasDasAtribuicoes(cap.titulo, atribuicoes).map((p) => ({
+        severidade: "erro" as const,
+        capitulo: cap.chave,
+        regra: p.regra,
+        mensagem: p.mensagem,
+      })),
+    );
+}
+
 export function analisarEdital(entrada: EntradaLinter): Achado[] {
   const documento = entrada.documento ?? montarDocumento(entrada.overrides ?? []);
   const brutos = agruparPorCapitulo(entrada.itens ?? []);
@@ -401,9 +435,15 @@ export function analisarEdital(entrada: EntradaLinter): Achado[] {
   // todo edital sem restrição territorial, e o operador os apagava à mão.
   const incluidos = new Map(documento.map((c) => [c.chave, c.incluido]));
   // 🔵 Modelo 1.4: as respostas Sim/Não (`regra:<nome>` no mapa de campos) também tiram artigo.
-  const porCapitulo = new Map(
+  const saem = new Map(
     [...brutos].map(([chave, itens]) => [chave, itensQueSaem(itens, incluidos, entrada.valoresDeCampo)]),
   );
+  // 🔵 Modelo 1.5: o artigo gerado vira os blocos dele, como na montagem — assim número, âncora
+  // e as regras de texto (o "XX" digitado numa atribuição, por exemplo) valem para eles também.
+  const porCapitulo = new Map(
+    [...saem].map(([chave, itens]) => [chave, entrada.atribuicoes ? expandirArtigosGerados(itens, entrada.atribuicoes) : itens]),
+  );
+  achados.push(...analisarArtigosGerados(documento, saem, entrada.atribuicoes));
 
   // A outra face da mesma regra: dependência de capítulo que NÃO EXISTE não tira o artigo
   // (sairia para sempre, sem aviso). Ele fica, e isto acusa.
@@ -440,7 +480,9 @@ export function analisarEdital(entrada: EntradaLinter): Achado[] {
 
   for (const cap of documento) {
     const itens = porCapitulo.get(cap.chave) ?? [];
-    achados.push(...analisarCapitulo(cap, itens.length > 0));
+    // `saem`, e não `itens`: com o Quadro I vazio o artigo gerado não vira nada, e o capítulo
+    // seria acusado de vazio além do `atribuicoes-sem-cargo`, que já diz o porquê.
+    achados.push(...analisarCapitulo(cap, (saem.get(cap.chave) ?? []).length > 0));
     if (!cap.incluido || itens.length === 0) continue;
 
     const ctx = {

@@ -38,7 +38,7 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | | estado |
 |---|---|
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. 🟢 **Fatia 12 FECHADA em 2026-12-17**: a etapa 5 foi a E3. **A v3 está completa, 12 de 12.** ⚠️ Os consertos E4–E13 e a M5 estão em `dev`, não em produção, até a próxima release |
-| **Edital modelo** | completo: 19 capítulos, 390 artigos, versão `1.4` (🔵 2026-12-18: a 1.4 marca 40 artigos com regra Sim/Não e acrescenta 13 variantes, ver "Artigo que só sai com uma resposta Sim/Não"; 🔵 2026-12-17: a 1.3 é a M13, 3 artigos da prova objetiva, ver "O Quadro II"; 🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
+| **Edital modelo** | completo: 19 capítulos, 387 artigos, versão `1.5` (🔵 2026-12-18: a 1.5 troca o molde de 4 artigos de `atribuicoes_dos_cargos` por UM artigo gerado, ver "As atribuições do cargo entram no edital"; a 1.4 marca 40 artigos com regra Sim/Não e acrescenta 13 variantes, ver "Artigo que só sai com uma resposta Sim/Não"; 🔵 2026-12-17: a 1.3 é a M13, 3 artigos da prova objetiva, ver "O Quadro II"; 🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
 | **Verificado** | `npm test` 2468/130 (2026-12-17) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations; 🟢 as **14** de novo em **2026-12-17** (M13), nenhum `FALHOU` nem `ERROR`, com as 189 |
 
@@ -171,10 +171,16 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `src/lib/edital-cronograma-formulario.ts` | 🔵 2026-12-17 — o formulário de datas: as 22 etapas em linhas, e o rascunho que só grava o que cabe na CHECK |
 | `src/lib/gravacao-parcial.ts` · `src/components/editores-do-edital.gravacao.ui.test.tsx` | 🔴 **E13** — `Edicao<T>`/`ehEdicao`: a edição grava só a coluna que mudou; o teste prova tela a tela |
 | `supabase/migrations/20260916191028_editais_cronograma_etapas.sql` | 🔵 **v3 fatia 3** — `cronograma_etapas` |
-| `src/hooks/useEditalCargos.tsx` | 🔵 **v3 fatia 2** — o Quadro I; escreve em `edital_cargos`. 🔴 Desde 2026-12-18 lê a **cópia** do cargo (`cargo_nome`, `cargo_escolaridade_minima`, `cargo_conselho_classe_obrigatorio`), nunca a manda no upsert, e tem `puxarDoCadastro` |
-| `src/components/QuadroDeCargos.tsx` | 🔵 **v3 fatia 2** — o primeiro capítulo com parâmetro estruturado. 🔴 Desde 2026-12-18 é o **único** arquivo do edital que lê o catálogo: para o seletor de acrescentar e para comparar com a cópia (aviso + "Puxar do cadastro") |
+| `src/hooks/useEditalCargos.tsx` | 🔵 **v3 fatia 2** — o Quadro I; escreve em `edital_cargos`. 🔴 Desde 2026-12-18 lê a **cópia** do cargo (`cargo_nome`, `cargo_escolaridade_minima`, `cargo_conselho_classe_obrigatorio`, `descricao_sumaria`), nunca a manda no upsert, e tem `puxarDoCadastro`. 🔵 Devolve o Quadro I em **ordem alfabética** pelo nome (`cargosEmOrdem`) |
+| `src/hooks/useAtribuicoesDoEdital.tsx` + teste | 🔵 **2026-12-18** — `useAtribuicoesDoEdital` (a cópia das atribuições de todos os cargos do edital, numa consulta), `useDadosDasAtribuicoes` (cargos na ordem do Quadro I + atribuições; `undefined` enquanto carrega) e, desde a etapa 5, `useEdicaoDasAtribuicoesDoEdital` (as escritas na cópia) |
+| `src/components/AtribuicoesDosCargos.tsx` + teste | 🔵 **2026-12-18 (etapa 5)** — o painel do capítulo `atribuicoes_dos_cargos`: um cartão por cargo, editor compartilhado com o cadastro (`EditorDeAtribuicoes.tsx`). Ver "Etapa 5 — a tela" |
+| `src/lib/edital-atribuicoes.ts` + teste | 🔵 **2026-12-18 (modelo 1.5)** — `expandirArtigosGerados` (o artigo gerado vira um bloco por cargo, antes da numeração), `cargosEmOrdem` e `pendenciasDasAtribuicoes` (as 3 regras do portão) |
+| `src/components/QuadroDeCargos.tsx` | 🔵 **v3 fatia 2** — o primeiro capítulo com parâmetro estruturado. 🔴 Desde 2026-12-18 é o **único** arquivo do edital que lê o catálogo: para o seletor de acrescentar e para comparar com a cópia (aviso + "Puxar do cadastro"). 🔵 Remover pede **confirmação** dizendo quantas atribuições vão junto (etapa 5) |
 | `src/lib/cargo-no-edital.ts` | 🔴 2026-12-18 — `divergenciaDoCadastro` (o que mudou no cadastro desde a inclusão) e os rótulos de escolaridade/conselho |
 | `supabase/migrations/20261218101146_edital_cargos_copia_do_cargo.sql` | 🔴 **2026-12-18** — a cópia do cargo no edital: as três colunas, o trigger que copia na inclusão, a recusa de editá-la (`EC001`/`EC002`) e a RPC `puxar_cargo_do_cadastro`. Bateria: `docs/bateria-edital-cargos-copia.sql` (14 casos) |
+| `supabase/migrations/20261218155620_edital_cargo_descricao_e_atribuicoes.sql` | **2026-12-18** — a cópia EDITÁVEL da descrição (`edital_cargos.descricao_sumaria`) e das atribuições (`edital_cargo_atribuicoes`), importadas na inclusão. Bateria: `docs/bateria-edital-cargo-atribuicoes.sql` (26 casos). Ver "As atribuições do cargo entram no edital" |
+| `supabase/migrations/20261218160843_edital_itens_artigo_gerado.sql` | **2026-12-18** — `tipo = 'gerado'` + `edital_itens.gerado_de` (CHECKs `chk_edital_item_gerado`, bicondicional, e `chk_edital_item_gerado_de`, domínio fechado), e `aplicar_edital_modelo` copiando a coluna. Bateria: `bateria-edital-modelo.sql` CASOS 2h, 13–13e |
+| `supabase/migrations/20261218160953_modelo_edital_versao_1_5_atribuicoes_geradas.sql` | **2026-12-18** — modelo 1.5: troca o capítulo `atribuicoes_dos_cargos` (guardada pelo md5 da 1.4, `56206915…`) |
 | `src/hooks/edital-nao-le-catalogo-de-cargos.test.ts` | 🔴 2026-12-18 — teste de estrutura: quem usa `useEditalCargos` não chama `useCargos` (exceção: `QuadroDeCargos`) |
 | `supabase/migrations/20260916184254_editais_cargos_vagas_e_cg001_por_nome.sql` | 🔵 **v3 fatia 2** — `edital_cargos`, as colunas de `cargos`, e a CG001 estreitada |
 | `src/lib/edital-linter.ts` | 🔵 **v3** — função pura: as regras determinísticas, sem LLM |
@@ -1919,9 +1925,99 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 
 **Na tela:** o Quadro I mostra a cópia (nome + escolaridade · conselho). Quando o cadastro diverge, a linha diz o que mudou e oferece **"Puxar do cadastro"**. Remover e incluir de novo — a outra saída cogitada — apagaria vagas, taxa e vencimento daquele cargo no edital.
 
-⚠️ **O que ficou de fora, por decisão:** atribuições (o edital ainda não as lê; quando ler, copia no mesmo desenho) e a lista de candidatos (lê `cargos.nome` ao vivo, mas a CG001 já impede renomear cargo com inscritos).
+⚠️ **O que ficou de fora, por decisão:** atribuições (o edital ainda não as lê; 🔵 o contrato de quando ler está na seção seguinte, e ele NÃO segue este desenho à risca: a cópia das atribuições é editável e não tem "Puxar do cadastro") e a lista de candidatos (lê `cargos.nome` ao vivo, mas a CG001 já impede renomear cargo com inscritos).
 
 ⚠️ **Tabelas que citam cargo só pelo id** (`conteudo_programatico`, `criterios_desempate`, `documentos_investidura`) tiram o nome da cópia em `edital_cargos` **do mesmo edital**; um cargo citado ali e ausente do Quadro I aparece como *"(cargo fora do edital)"* (`CARGO_FORA_DO_EDITAL`). Até 2026-12-18 o marcador era *"(cargo removido)"* / *"(cargo fora do catálogo)"*.
+
+### ⏳ As atribuições do cargo entram no edital (contrato, 2026-12-18 — etapas 1 a 5 de 6 feitas; falta a release)
+
+**Pedido do usuário:** *"Precisamos fazer com que, ao inserir os cargos, o sistema importe as atribuições no formato que o edital padrão prevê."*
+
+**Decisões do usuário (18/12), em resposta às perguntas A, B e C:**
+
+| | Pergunta | Decisão |
+|---|---|---|
+| A | A descrição sumária vira campo do cargo, ou continua `{{redigir:}}` no edital? | *"No edital os valores são importados"*: **vem do cadastro**, então o cargo ganha o campo |
+| B | A cópia no edital fica travada ou é editável? | Importados *"e perdem a ligação com a tabela de cargos no momento da importação"*. Perguntado em seguida: **editáveis no edital** (ajustar texto, acrescentar, apagar, reordenar), sem tocar o cadastro |
+| C | Editais que já existem? | *"Não vamos tratar de editais que já existem"* |
+
+**O formato é o do modelo**, definido em `edital-modelo/atribuicoes-dos-cargos.ts` (o molde de 4 artigos). Um bloco por cargo:
+
+```
+3.1. **NOME DO CARGO**                       item, nível 0 — o nome da cópia (cargo_nome)
+     Descrição sumária, em um parágrafo.     prosa, sem número
+     3.1.1. Atribuições:                     item, nível 1, texto fixo
+            a) primeira atribuição           alínea, nível 2 — letra CALCULADA, uma por atribuição
+            b) segunda atribuição
+3.2. **NOME DO OUTRO CARGO**
+     …
+```
+
+**O que as decisões obrigam:**
+
+- 🔴 **A cópia é FOTO, não vínculo.** No INSERT em `edital_cargos`, a descrição e as atribuições do cadastro são copiadas para o edital, na mesma transação. Dali em diante, mudar o cargo na tela de Cargos não alcança o edital, e mudar a cópia no edital não alcança o cadastro.
+- **Não há "Puxar do cadastro" nem aviso de divergência para atribuições.** É a diferença em relação ao nome, à escolaridade e ao conselho, que são travados e têm "Puxar do cadastro".
+- 🔴 **"Puxar do cadastro" NÃO toca as atribuições.** Se tocasse, apagaria calado o que o autor editou no edital: é a perda silenciosa que este repo mais teme. A bateria da etapa 3 tem de afirmar isso.
+- 🔴 **A cópia editável não pode morar sob a `EC001`.** O trigger `edital_cargo_recusa_mexer_na_copia` recusa qualquer mudança em `cargo_nome`, `cargo_escolaridade_minima` e `cargo_conselho_classe_obrigatorio`. 🔵 Resolvido na etapa 3: a descrição é a coluna `edital_cargos.descricao_sumaria`, **sem** o prefixo `cargo_`, e a EC001 não a olha (ver "Etapa 3 — a cópia no banco").
+- **Só o INSERT copia; o upsert do Quadro I não recopia.** No `ON CONFLICT DO UPDATE`, um trigger AFTER INSERT não dispara, porque a linha não foi inserida. Salvar a vaga de um cargo já incluído, portanto, não reimporta as atribuições por cima das editadas. É o controle positivo que a bateria precisa ter.
+- **Cargo sem atribuição no cadastro entra com a lista vazia.** O autor acrescenta no edital, e o portão acusa a falta (etapa 4). A inclusão não é recusada.
+- **Remover o cargo do edital leva a cópia junto** (decisão F do usuário, 18/12: *"remover com confirmação"*). CASCADE deliberado, porque a cópia é da linha. O diálogo de remoção diz quantas atribuições vão junto. 🔵 Até a etapa 5 (2026-12-18) "Remover do quadro" apagava no primeiro clique, sem confirmação.
+- **Decisão C na prática:** editais criados nos modelos 1.0 a 1.4 seguem com o molde de 4 artigos. O trigger fica no banco e copia em qualquer edital (inofensivo), mas só o modelo 1.5 renderiza os blocos a partir da cópia.
+
+**As 6 etapas (um plano por etapa, a pedido do usuário):**
+
+1. ✅ Contrato: esta seção, mais `cargos/00-modulo.md` e o backlog.
+2. ✅ Cadastro: a descrição sumária no cargo (coluna `cargos.descricao_sumaria`, no diálogo de atribuições, com "· sem descrição" na listagem). Ver `cargos/00-modulo.md`, "A descrição sumária".
+3. ✅ Banco do edital: ver "Etapa 3 — a cópia no banco" logo abaixo.
+4. ✅ Documento: ver "Etapa 4 — o documento gerado" logo abaixo.
+5. ✅ Telas do edital: ver "Etapa 5 — a tela" logo abaixo.
+6. Release.
+
+#### Etapa 3 — a cópia no banco (2026-12-18, migration `20261218155620`)
+
+| Peça | O quê |
+|---|---|
+| `edital_cargos.descricao_sumaria` | A descrição copiada. **Editável** (sem o prefixo `cargo_`, fora da EC001). CHECK `chk_edital_cargo_descricao_sumaria`: nula ou com texto |
+| `edital_cargo_atribuicoes` | As atribuições copiadas: `edital_cargo_id` → `edital_cargos` **ON DELETE CASCADE** (decisão F), `texto`, `ordem`. CHECKs `chk_edital_cargo_atribuicao_texto`/`_ordem`, UNIQUE `edital_cargo_atribuicoes_linha_ordem_key`, trigger `edital_cargo_atribuicao_ordem_no_fim` (acrescentar vai para o fim, sob trava da linha). RLS: autenticado lê, admin escreve; anon sem GRANT |
+| RPCs `acrescentar_atribuicao_do_edital` · `reordenar_atribuicoes_do_edital` | O molde das do cadastro, com os **mesmos códigos** (`CA001` intruso/repetido, `CA002` incompleta, `42501` não-admin), para a etapa 5 reaproveitar `mensagemErroAtribuicao` |
+| Trigger BEFORE INSERT `edital_cargo_copia_do_cargo` | Passou a copiar também a descrição, sobrescrevendo o que o cliente mandar |
+| Trigger AFTER INSERT `edital_cargo_copia_as_atribuicoes` | Copia as atribuições do cargo, renumeradas 0, 1, 2… (o cadastro pode ter buracos). SECURITY DEFINER, como a cópia do nome |
+
+- 🔴 **Salvar a vaga não recopia:** no upsert com conflito o AFTER INSERT não dispara (bateria, CASO 7).
+- 🔴 **O upsert não pode mandar a descrição**, e aqui o banco NÃO recusa (ela é editável; ele não distingue o upsert da edição): o EXCLUDED vem do cadastro e apagaria a editada. A bateria **confirma o perigo** (CASO 7b), e `useEditalCargos.salvar` tira a coluna do payload, com teste próprio. `useEditalCargos` já LÊ a coluna, para a etapa 4.
+- **"Puxar do cadastro" não mudou**: troca o nome e não toca descrição nem atribuições (CASO 8).
+- **Remover e incluir de novo** importa o cadastro ATUAL (CASO 15).
+- **Decisão C:** sem preenchimento retroativo — as linhas que já estão em editais ficam com descrição NULL e lista vazia.
+- Bateria: [`docs/bateria-edital-cargo-atribuicoes.sql`](../../../../docs/bateria-edital-cargo-atribuicoes.sql), 26 casos; falsificada (sem o trigger AFTER INSERT, os casos 1 e 1b acusam).
+
+#### Etapa 4 — o documento gerado (2026-12-18, modelo 1.5)
+
+- **O artigo gerado** (migration `20261218160843`): `edital_itens.tipo = 'gerado'` com `gerado_de` (hoje só `atribuicoes_dos_cargos`). O `texto` é só a **legenda** da tela, nunca sai no documento. `aplicar_edital_modelo` copia a coluna.
+- **A expansão** (`edital-atribuicoes.ts`): em `montarEditalCompleto`, depois de `itensQueSaem` e **antes** de `numerarItens`, o artigo gerado vira, por cargo do Quadro I: `**NOME**` (item 0), a descrição (prosa), "Atribuições:" (item 1) e uma alínea por atribuição (item 2). Número, letra, âncora, quadro e exportação não sabem que foi gerado. Sem o dado (carregando), ele não vira nada — a legenda não vaza.
+- **Cargo sem descrição** perde o parágrafo; **sem atribuição**, perde "Atribuições:".
+- **O portão:** `cargo-sem-descricao`, `cargo-sem-atribuicao` e `atribuicoes-sem-cargo` (Quadro I vazio), os três **erro**, pelo nome do cargo. O linter recebe `atribuicoes` (ausente = não carregado, as regras não rodam) e **também expande**, para as regras de texto valerem nas atribuições (o "XX" digitado é pego). `pendenciasDaExportacao` exige `atribuicoes`.
+- **A ordem** (decisão do usuário): **alfabética pelo nome** do edital, em pt-BR, desempate pelo id — `cargosEmOrdem`, aplicada **só** em `useEditalCargos`, para Quadro I e blocos nunca divergirem.
+- **Modelo 1.5:** o capítulo virou 1 artigo gerado; a âncora `atribuicoes_por_cargo` (ninguém consumia) saiu. 387 artigos. A troca é guardada pelo md5 da 1.4 (medido no TS e no banco, iguais); reaplicar é no-op com NOTICE.
+- **Tela (o mínimo):** no Studio o artigo gerado é um cartão somente leitura, sem campo de texto nem âncora. Editar descrição e atribuições é a etapa 5.
+- ⚠️ Editais da 1.0–1.4 seguem com o molde: neles a cópia existe (o trigger copia em qualquer edital), mas nada a renderiza.
+
+#### Etapa 5 — a tela (2026-12-18, sem migration)
+
+**Decisões do usuário:** **H** — a edição fica no **capítulo "Das Atribuições dos Cargos"**, não no Quadro I. **I** — *"todos os editais antigos serão apagados"*: o painel aparece em todo edital, sem tratamento para os modelos 1.0–1.4 (quem apaga é o usuário; nada foi apagado aqui).
+
+- **O painel** (`AtribuicoesDosCargos.tsx`, uma linha nova em `EditorDoCapitulo`): um cartão por cargo, na ordem do Quadro I, em acordeão de **um aberto por vez** (os campos de cargos diferentes têm os mesmos rótulos). O cartão fechado mostra "N atribuições" e, em âmbar, "sem descrição" / "sem atribuição" — calculados por `pendenciasDasAtribuicoes`, a MESMA função do portão. Carregando e falha (do Quadro I ou das atribuições) nunca aparecem como vazio.
+- **Um editor só:** `EditorDeAtribuicoes.tsx` (`CampoDaDescricao` + `ListaDeAtribuicoes`) foi extraído do `AtribuicoesDialog` do cadastro, e os dois lados o usam. As regras de gravar ao sair, esvaziar e confirmar na linha moram lá.
+- **As escritas** (`useEdicaoDasAtribuicoesDoEdital`): acrescentar e reordenar pelas RPCs do edital; editar e excluir com `.select("id")` (0 linha = erro de permissão, não sucesso). 🔴 **A descrição grava por `UPDATE` só dela** na linha de `edital_cargos` — nunca pelo `salvar` do Quadro I, que a tira do payload de propósito. `mensagemErroAtribuicao` passou a traduzir também as constraints do edital.
+- 🔴 **Achado (defeito da etapa 4), corrigido:** `useEditalCargos.salvar`/`remover` só reliam o Quadro I. O banco copia as atribuições na inclusão e as apaga na remoção, então o cargo recém-incluído aparecia na prévia **sem atribuições** e o portão acusava "cargo sem atribuição" até a janela perder e ganhar foco. Hoje os dois invalidam também `["edital_cargo_atribuicoes", editalId]`. Conferido no navegador: incluir e ir ao capítulo, sem recarregar, já mostra a contagem certa.
+- **Remover do Quadro I** abre um AlertDialog: *"Vão junto as vagas, a descrição e as N atribuições deste cargo neste edital…"*. Sem a contagem (carregando/falha), diz "todas as atribuições", nunca "0". O `delete` passou a usar `.select("id")`: antes, linha escondida pela RLS "removia" sem remover.
+- **Verificado no navegador local** (edital novo do modelo 1.5, 3 cargos): blocos na prévia em 3.1/3.1.1/a), descrição e acréscimo gravados, reordenação, confirmação de remoção com a contagem, e o cadastro intacto depois de tudo.
+- ⚠️ **Não tratado:** o cartão do artigo gerado (na lista de artigos abaixo do painel) ainda mostra os botões de aninhar e de excluir. Aninhar não muda nada no documento (a expansão fixa os níveis); excluir tira o capítulo inteiro, e o portão passa a acusá-lo vazio.
+
+🔵 **Achado resolvido na etapa 4 (texto original abaixo).** ~~O Quadro I não tem ordem definida.~~
+
+⚠️ **Achado no caminho (para o plano da etapa 4): o Quadro I não tem ordem definida.** `useEditalCargos` lê `edital_cargos` sem `.order()`, e `quadroDeCargos` usa a ordem recebida. Sem `ORDER BY`, o Postgres não garante ordem nenhuma, e um UPDATE grava uma versão nova da linha que pode mudar de posição. Salvar a vaga de um cargo pode, então, reordenar o Quadro I do documento. Os blocos de atribuições têm de seguir a mesma ordem do Quadro I, e as duas precisam de um critério explícito (ordem de inclusão ou alfabética), a decidir no plano da etapa 4. Não deu para medir no banco local, porque nenhum edital tem mais de um cargo.
+
+⚠️ **Referências:** o modelo publicava a âncora `atribuicoes_por_cargo`, que nenhum artigo consumia — 🔵 saiu na 1.5. A única citação de fora é `{{cap:atribuicoes_dos_cargos}}`, em `vagas-pcd.ts`, e ela continua válida.
 
 ### 🔴 A CG001 foi estreitada pela SEGUNDA vez
 

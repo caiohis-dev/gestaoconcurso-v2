@@ -165,6 +165,15 @@ describe("coerência do modelo — vale para todo capítulo", () => {
     }
   });
 
+  it("`gerado` e `geradoDe` andam juntos — a CHECK do banco é bicondicional (modelo 1.5)", () => {
+    for (const { capituloChave, artigo } of artigosDoModelo()) {
+      expect(
+        (artigo.tipo === "gerado") === (artigo.geradoDe !== undefined),
+        `artigo de "${capituloChave}" viola a bicondicional do gerado`,
+      ).toBe(true);
+    }
+  });
+
   it("🔴 todo texto do modelo EXISTE em alguma migration", () => {
     // Sem isto, editar o TS sem levar a mudança ao banco faz o modelo nascer diferente do que
     // todos os testes acima afirmam — e nada avisaria.
@@ -341,42 +350,37 @@ describe("capítulo `quadro_de_cargos`", () => {
   });
 });
 
-describe("capítulo `atribuicoes_dos_cargos` — o primeiro MOLDE", () => {
+describe("capítulo `atribuicoes_dos_cargos` — GERADO desde o modelo 1.5", () => {
   const cap = CAPITULOS_DO_MODELO.find((c) => c.chave === "atribuicoes_dos_cargos")!;
 
   it("🔴 diverge da fonte, e declara o par que explica a divergência", () => {
-    expect(cap.artigos).toHaveLength(4);
+    expect(cap.artigos).toHaveLength(1);
     expect(cap.artigosNaFonte).toBe(28);
     expect(cap.porQueDiverge).toMatch(/Agente Comunitário/);
+    expect(cap.porQueDiverge).toMatch(/gerado/);
+  });
+
+  it("🔵 é UM artigo gerado das atribuições — o molde de 4 artigos da 1.0–1.4 saiu", () => {
+    // Pedido do usuário (18/12): o sistema importa as atribuições no formato do modelo. Quem
+    // escreve os blocos é `expandirArtigosGerados`; aqui só fica o artigo que os pede.
+    expect(cap.artigos[0]).toMatchObject({ tipo: "gerado", geradoDe: "atribuicoes_dos_cargos" });
   });
 
   it("⭐ CONTROLE: NENHUMA atribuição de ACS sobrou no modelo", () => {
-    // O defeito que este capítulo evita: transcrever os 24 incisos faria todo edital novo
-    // nascer com as atribuições de Agente Comunitário de Saúde.
     const tudo = cap.artigos.map((a) => a.texto).join(" ");
     for (const trecho of ["adscrição", "visitas domiciliares", "endemias", "Estratégia Saúde"]) {
       expect(tudo, `"${trecho}" vazou do Edital 004`).not.toContain(trecho);
     }
   });
 
-  it("🔴 a lista de atribuições é ALÍNEA (nível 2), não romano digitado", () => {
-    // Alínea em letra é CALCULADA por `numerarItens`; romano teria de ser digitado, e é o que o
-    // módulo existe para matar. A divergência de estilo com o publicado é deliberada.
-    const lista = cap.artigos[3];
-    expect(lista.nivel).toBe(2);
-    expect(lista.texto).not.toMatch(/\b(I|II|III|IV|V)\.\s/);
-  });
-
-  it("o nome do cargo é `{{redigir:}}`, NÃO o campo com todos os cargos", () => {
-    // `{{campo:cargos_do_edital}}` rende TODOS os cargos numa frase; aqui o bloco é de UM.
-    expect(trechosARedigir(cap.artigos[0].texto)).toHaveLength(1);
+  it("a legenda não pede redação nem usa campo — ela não sai no documento", () => {
+    expect(trechosARedigir(cap.artigos[0].texto)).toEqual([]);
     expect(camposDoTexto(cap.artigos[0].texto)).toEqual([]);
   });
 
-  it("todo artigo do molde pede redação — é um molde, não texto pronto", () => {
-    // O artigo "Atribuições:" é o único rótulo fixo; os outros três são instrução.
-    const comInstrucao = cap.artigos.filter((a) => trechosARedigir(a.texto).length > 0);
-    expect(comInstrucao).toHaveLength(3);
+  it("a âncora `atribuicoes_por_cargo`, que ninguém consumia, saiu junto com o molde", () => {
+    expect(cap.ancorasPublicadas).toEqual([]);
+    expect(artigosDoModelo().some(({ artigo }) => artigo.ancora === "atribuicoes_por_cargo")).toBe(false);
   });
 });
 

@@ -13,6 +13,7 @@
  * 🔵 As consultas reaproveitam as chaves de React Query dos hooks que os editores já
  * usam, então abrir a prévia não gera tráfego novo.
  */
+import { useAtribuicoesDoEdital } from "@/hooks/useAtribuicoesDoEdital";
 import { useMemo } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
 import { useCronograma } from "@/hooks/useCronograma";
@@ -38,6 +39,8 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
   const titulosQ = useTitulos(editalId, ids);
   const territorioQ = useTerritorialidade(editalId, ids);
   const unidadesQ = useUnidadesLotacao();
+  // 🔵 Modelo 1.5: a cópia das atribuições, para o artigo gerado. `undefined` enquanto carrega.
+  const atribuicoesQ = useAtribuicoesDoEdital(editalId);
 
   const carregando =
     !editalId ||
@@ -46,7 +49,9 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
     provaQ.isLoading ||
     titulosQ.isLoading ||
     territorioQ.isLoading ||
-    unidadesQ.isLoading;
+    unidadesQ.isLoading ||
+    atribuicoesQ.isLoading ||
+    atribuicoesQ.atribuicoes === undefined;
 
   return useMemo(() => {
     if (carregando) return undefined;
@@ -61,10 +66,14 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
       distribuicao: territorioQ.distribuicao,
       nomesDasUnidades: new Map(unidadesQ.unidades.map((u) => [u.id, u.nome])),
       etapas: cronogramaQ.etapas,
+      atribuicoes: {
+        cargos: cargosDoEdital.map((c) => ({ id: c.id, cargo_nome: c.cargo_nome, descricao_sumaria: c.descricao_sumaria })),
+        atribuicoes: atribuicoesQ.atribuicoes ?? [],
+      },
     };
   }, [
     carregando, cargosDoEdital, provaQ.disciplinas, provaQ.configs, titulosQ.itens,
-    territorioQ.distribuicao, unidadesQ.unidades, cronogramaQ.etapas,
+    territorioQ.distribuicao, unidadesQ.unidades, cronogramaQ.etapas, atribuicoesQ.atribuicoes,
   ]);
 }
 

@@ -190,6 +190,7 @@ Sete fatias em dois dias, e o padrão que elas seguem é sempre o mesmo: **o que
 | Cargo **em edital** (4 tabelas) ou **com inscrito** não se exclui, e a recusa nomeia o obstáculo | RPC `excluir_cargo`, `CA013`/`CA014`; as 5 FKs RESTRICT ficam como rede | mesma, CASOS 17–18 |
 | Atribuição: texto não vazio, uma por posição no cargo, acrescentar vai para o fim | `chk_cargo_atribuicao_texto`, `cargo_atribuicoes_cargo_ordem_key`, trigger `cargo_atribuicao_ordem_no_fim` (trava por cargo) | mesma, CASOS 1–5 |
 | Reordenar atribuições é atômico e não aceita lista parcial nem alheia | RPC `reordenar_atribuicoes`, `CA001`/`CA002`/`42501` | mesma, CASOS 6–10 |
+| Descrição sumária do cargo: nula ou com texto (nunca só espaços); cargo com inscrito pode ganhá-la | `chk_cargo_descricao_sumaria`; a CG001 só tranca o nome | mesma, CASOS 23–27 |
 
 ### 🔵 Editais: artigo que depende de resposta Sim/Não (2026-12-18, modelo 1.4)
 
@@ -210,6 +211,11 @@ integridade: é decisão de texto, e regra desconhecida não tira artigo (o port
 | A cópia **não se edita**, nem por upsert, e o cargo de uma linha não se troca | trigger BEFORE UPDATE `edital_cargo_recusa_mexer_na_copia`, `EC001`/`EC002` | mesma, CASOS 3–6, 9 |
 | Atualizar a cópia só por "Puxar do cadastro", que preserva vagas, taxa e vencimento | RPC `puxar_cargo_do_cadastro`, `42501`/`P0002` | mesma, CASOS 7–8, 10–11 |
 | Conselho citado só pela cópia do edital não se exclui do cadastro | coluna gerada `cargo_conselho_classe_sigla` + FK RESTRICT | mesma, CASO 12 |
+| 🔵 Incluir cargo no edital **copia** a descrição e as atribuições, renumeradas, e depois **não há ligação** com o cadastro nos dois sentidos | BEFORE INSERT `edital_cargo_copia_do_cargo` (descrição) + AFTER INSERT `edital_cargo_copia_as_atribuicoes` (SECURITY DEFINER) | [`bateria-edital-cargo-atribuicoes.sql`](../../../docs/bateria-edital-cargo-atribuicoes.sql) CASOS 1–3, 5b, 15 |
+| A cópia da descrição e das atribuições **se edita** no edital (fora da EC001), só por admin | `edital_cargos.descricao_sumaria` sem prefixo `cargo_`; RLS de `edital_cargo_atribuicoes`; RPCs `acrescentar_atribuicao_do_edital`/`reordenar_atribuicoes_do_edital` (`CA001`/`CA002`/`42501`) | mesma, CASOS 4–6, 9–13 |
+| Salvar a vaga (upsert com conflito) e "Puxar do cadastro" **não** reescrevem a cópia editada | AFTER INSERT não dispara no conflito; a RPC só toca as 3 colunas travadas. ⚠️ A descrição no payload do upsert a SOBRESCREVERIA — quem garante é `useEditalCargos.salvar` (teste), não o banco | mesma, CASOS 7, 7b, 8 |
+| Remover o cargo do edital leva a cópia junto | FK `edital_cargo_atribuicoes.edital_cargo_id` ON DELETE CASCADE (decisão F) | mesma, CASO 14 |
+| 🔵 Artigo `gerado` tem fonte, e só ele; a fonte é de um domínio fechado; o modelo o leva ao edital | `chk_edital_item_gerado` (bicondicional) + `chk_edital_item_gerado_de`; `aplicar_edital_modelo` copia `gerado_de` | [`bateria-edital-modelo.sql`](../../../docs/bateria-edital-modelo.sql) CASOS 2h, 13–13e |
 
 ### 🔴 E o que o banco deliberadamente NÃO garante
 

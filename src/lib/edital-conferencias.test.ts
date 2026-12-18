@@ -233,6 +233,7 @@ describe("no portão", () => {
       itens: [],
       valores: new Map(),
       documento: { cabecalho: { linhas: [], pendencias: [] }, capitulos: [], anexos: [] },
+      atribuicoes: { cargos: [], atribuicoes: [] },
       conferencias: [{ capitulo: "inscricao_e_pagamento", severidade: "erro", regra: "canal-sem-endereco", mensagem: "Sem endereço." }],
     });
     const titulo = caps.find((c) => c.chave === "inscricao_e_pagamento")!.titulo;

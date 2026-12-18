@@ -19,6 +19,7 @@
  * pendência do quadro já vem do documento, com o motivo. Rodar as duas listaria o mesmo
  * quadro duas vezes.
  */
+import type { DadosDasAtribuicoes } from "@/lib/edital-atribuicoes";
 import { analisarEdital, type Severidade } from "@/lib/edital-linter";
 import type { CapituloResolvido } from "@/lib/edital-numeracao";
 import type { ItemBruto } from "@/lib/edital-itens";
@@ -48,10 +49,20 @@ export function pendenciasDaExportacao(entrada: {
    * `[]` implícito é o portão voltando a ignorá-las sem ninguém notar.
    */
   conferencias: readonly AvisoDePainel[];
+  /**
+   * 🔵 Modelo 1.5. A cópia das atribuições, para as regras do capítulo gerado. OBRIGATÓRIO pela
+   * mesma razão das conferências: ausente, o portão liberaria cargo sem descrição calado.
+   */
+  atribuicoes: DadosDasAtribuicoes;
 }): PendenciaDeExportacao[] {
   const tituloDe = (chave: string) => entrada.capitulos.find((c) => c.chave === chave)?.titulo ?? chave;
   const brutas: Omit<PendenciaDeExportacao, "id">[] = [
-    ...analisarEdital({ documento: entrada.capitulos, itens: entrada.itens, valoresDeCampo: entrada.valores }).map(
+    ...analisarEdital({
+      documento: entrada.capitulos,
+      itens: entrada.itens,
+      valoresDeCampo: entrada.valores,
+      atribuicoes: entrada.atribuicoes,
+    }).map(
       (a) => ({ origem: "linter" as const, severidade: a.severidade, capitulo: a.capitulo, texto: a.mensagem }),
     ),
     // No painel a mensagem aparece dentro do capítulo; aqui ela chega sozinha, então leva o

@@ -71,6 +71,7 @@ const SEM_DADOS: DadosDosQuadros = {
   distribuicao: [],
   nomesDasUnidades: new Map(),
   etapas: [],
+  atribuicoes: { cargos: [], atribuicoes: [] },
 };
 
 const EC = (id: string, cargo_id: string) => ({

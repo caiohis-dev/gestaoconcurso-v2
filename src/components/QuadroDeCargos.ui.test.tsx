@@ -10,7 +10,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
-import { builderQueChamou, buildersDaTabela, resetSupabaseMock, setRpcResult, setTableResult, supabaseMock } from "@/test/supabase-mock";
+import { builderQueChamou, buildersDaTabela, erroPostgrest, resetSupabaseMock, setRpcResult, setTableResult, supabaseMock } from "@/test/supabase-mock";
 
 vi.mock("@/integrations/supabase/client", async () => {
   const { supabaseMock } = await import("@/test/supabase-mock");
@@ -167,5 +167,60 @@ describe("divergenciaDoCadastro", () => {
   it("campo ausente na leitura conta como null — não inventa divergência", () => {
     expect(divergenciaDoCadastro({ ...copia, cargo_escolaridade_minima: null, cargo_conselho_classe_obrigatorio: null },
       { nome: "Enfermeiro" } as never)).toBeNull();
+  });
+});
+
+describe("QuadroDeCargos — remover pede confirmação (decisão F, 2026-12-18)", () => {
+  const apagou = () => buildersDaTabela("edital_cargos").some((b) => b.delete.mock.calls.length > 0);
+  const clicarNoLixo = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(await screen.findByRole("button", { name: "Remover Docente I – Matemática do quadro" }));
+
+  it("🔴 o lixo ABRE a confirmação e não apaga; o diálogo diz quantas atribuições vão junto", async () => {
+    setTableResult("edital_cargo_atribuicoes", {
+      data: [
+        { id: "a1", edital_cargo_id: "ec-1", texto: "x", ordem: 0 },
+        { id: "a2", edital_cargo_id: "ec-1", texto: "y", ordem: 1 },
+        { id: "a3", edital_cargo_id: "ec-OUTRO", texto: "z", ordem: 0 },
+      ],
+      error: null,
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await waitFor(() => expect(supabaseMock.from).toHaveBeenCalledWith("edital_cargo_atribuicoes"));
+    await clicarNoLixo(user);
+    const dialogo = await screen.findByRole("alertdialog");
+    expect(dialogo).toHaveTextContent("Remover Docente I – Matemática do Quadro I?");
+    await waitFor(() => expect(dialogo).toHaveTextContent("as 2 atribuições"));
+    expect(dialogo).toHaveTextContent(/importa o que o cadastro tiver agora/);
+    expect(apagou()).toBe(false);
+  });
+
+  it("cancelar não apaga", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await clicarNoLixo(user);
+    await user.click(await screen.findByRole("button", { name: "Cancelar" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(apagou()).toBe(false);
+  });
+
+  it("confirmar apaga a linha do EDITAL pelo id", async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await clicarNoLixo(user);
+    await user.click(await screen.findByRole("button", { name: "Remover" }));
+    await waitFor(() => expect(apagou()).toBe(true));
+    expect(builderQueChamou("edital_cargos", "delete").eq).toHaveBeenCalledWith("id", "ec-1");
+  });
+
+  it("🔴 sem saber quantas (falha ao contar), o diálogo NÃO diz 0 — diz 'todas'", async () => {
+    setTableResult("edital_cargo_atribuicoes", { data: null, error: erroPostgrest("XX000", "boom") });
+    const user = userEvent.setup();
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await waitFor(() => expect(supabaseMock.from).toHaveBeenCalledWith("edital_cargo_atribuicoes"));
+    await clicarNoLixo(user);
+    const dialogo = await screen.findByRole("alertdialog");
+    expect(dialogo).toHaveTextContent("todas as atribuições");
+    expect(dialogo).not.toHaveTextContent(/as 0 atribuições/);
   });
 });

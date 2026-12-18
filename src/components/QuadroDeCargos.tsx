@@ -36,6 +36,11 @@
 import { useState } from "react";
 import { useCargos } from "@/hooks/useCargos";
 import { useEditalCargos, type EditalCargo } from "@/hooks/useEditalCargos";
+import { useAtribuicoesDoEdital } from "@/hooks/useAtribuicoesDoEdital";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useAcoesAfirmativas } from "@/hooks/useAcoesAfirmativas";
 import { sugerirCotas } from "@/lib/edital-cotas";
 import { avisosDeCotasDaLinha, percentuaisDeclarados } from "@/lib/edital-conferencias";
@@ -70,6 +75,16 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
   const { pcd: regrasPcd, cotas: regrasCotas } = useAcoesAfirmativas(editalId);
   const declarados = percentuaisDeclarados(regrasPcd, regrasCotas);
   const [novoCargoId, setNovoCargoId] = useState("");
+  /**
+   * 🔴 Remover pede confirmação desde 2026-12-18 (decisão F do usuário). A remoção leva em
+   * CASCADE a cópia da descrição e das atribuições — editada no edital ou não —, e incluir de
+   * novo importa o cadastro de AGORA, não o que havia aqui. Até então era um clique só.
+   */
+  const [removendo, setRemovendo] = useState<EditalCargo | null>(null);
+  const { atribuicoes } = useAtribuicoesDoEdital(editalId);
+  /** `null` enquanto não se sabe (carregando ou falha): aí o diálogo não diz número — nunca "0". */
+  const atribuicoesDe = (linha: EditalCargo): number | null =>
+    atribuicoes === undefined ? null : atribuicoes.filter((a) => a.edital_cargo_id === linha.id).length;
 
   // 🔴 O nome é o que o EDITAL guarda (`cargo_nome`), nunca o do catálogo.
   const nomeDoCargo = (linha: EditalCargo) => linha.cargo_nome;
@@ -258,7 +273,7 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                     </TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" aria-label={`Remover ${nomeDoCargo(linha)} do quadro`}
-                        onClick={() => remover(linha.id)}>
+                        onClick={() => setRemovendo(linha)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
                     </TableCell>
@@ -281,6 +296,40 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
           </Table>
         </div>
       )}
+
+      <AlertDialog open={removendo !== null} onOpenChange={(aberto) => { if (!aberto) setRemovendo(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover {removendo?.cargo_nome} do Quadro I?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {(() => {
+                if (!removendo) return null;
+                const n = atribuicoesDe(removendo);
+                const quais =
+                  n === null ? "todas as atribuições" : n === 1 ? "a 1 atribuição" : `as ${n} atribuições`;
+                return (
+                  <>
+                    Vão junto as vagas, a descrição e {quais} deste cargo neste edital, inclusive o que
+                    foi editado aqui. Incluir o cargo de novo importa o que o cadastro tiver agora.
+                  </>
+                );
+              })()}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (removendo) remover(removendo.id);
+                setRemovendo(null);
+              }}
+            >
+              Remover
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <p className="text-xs text-muted-foreground">
         Digite o <strong>total</strong> de vagas: o sistema propõe a reserva com os percentuais

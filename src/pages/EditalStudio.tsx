@@ -13,6 +13,7 @@
  *
  * 🔴 **A numeração exibida é sempre calculada.** Ver `src/lib/edital-numeracao.ts`.
  */
+import { useDadosDasAtribuicoes } from "@/hooks/useAtribuicoesDoEdital";
 import { useMemo, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import Layout from "@/components/Layout";
@@ -56,6 +57,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowLeft, Loader2, AlertTriangle, CircleAlert, CheckCircle2, Eye } from "lucide-react";
 import { QuadroDeCargos } from "@/components/QuadroDeCargos";
+import { AtribuicoesDosCargos } from "@/components/AtribuicoesDosCargos";
 import { CronogramaEtapas } from "@/components/CronogramaEtapas";
 import { AcoesAfirmativas } from "@/components/AcoesAfirmativas";
 import { MatrizDaProva } from "@/components/MatrizDaProva";
@@ -173,6 +175,8 @@ function EditorDoCapitulo({ chave, editalId }: { chave: string; editalId: string
   if (!editalId) return null;
   if (chave === "preambulo") return <DadosDoEdital editalId={editalId} />;
   if (chave === "quadro_de_cargos") return <QuadroDeCargos editalId={editalId} />;
+  // 🔵 2026-12-18 (etapa 5): a cópia da descrição e das atribuições de cada cargo.
+  if (chave === "atribuicoes_dos_cargos") return <AtribuicoesDosCargos editalId={editalId} />;
   if (chave === "prova_objetiva") return <MatrizDaProva editalId={editalId} />;
   if (chave === "prova_de_titulos") return <QuadroDeTitulos editalId={editalId} />;
   if (chave === "distribuicao_geografica") return <TerritorialidadeELotacao editalId={editalId} />;
@@ -639,13 +643,16 @@ export default function EditalStudio() {
   // regra `campo-sem-valor` não roda sem o mapa, então o painel não pisca dezenas de erros
   // no primeiro frame. Ver o cabeçalho de `useCamposDoEdital`.
   const { valores: valoresDeCampo } = useCamposDoEdital(editalId);
+  // 🔵 Modelo 1.5: o dado do capítulo gerado. `undefined` enquanto carrega — e aí as regras
+  // dele não rodam, como as de campo.
+  const atribuicoes = useDadosDasAtribuicoes(editalId);
 
   const [chaveSelecionada, setChaveSelecionada] = useState<string | null>(null);
 
   const achados = useMemo(
-    () => analisarEdital({ documento, itens: artigos.itens, linhasPorFonte, valoresDeCampo }),
+    () => analisarEdital({ documento, itens: artigos.itens, linhasPorFonte, valoresDeCampo, atribuicoes }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [documento, artigos.itens, JSON.stringify(linhasPorFonte), valoresDeCampo],
+    [documento, artigos.itens, JSON.stringify(linhasPorFonte), valoresDeCampo, atribuicoes],
   );
   const achadosPorCapitulo = useMemo(() => {
     const m = new Map<string, Achado[]>();

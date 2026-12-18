@@ -81,9 +81,11 @@ export function useDocumentoDoEdital(editalId: string | undefined): {
             valores,
             documento,
             conferencias: conferenciasDoEdital(capitulos, dadosDosPaineis),
+            // `quadros` está carregado sempre que `documento` existe (ver `isLoading`).
+            atribuicoes: quadros!.atribuicoes,
           })
         : undefined,
-    [documento, capitulos, itens, valores, dadosDosPaineis],
+    [documento, capitulos, itens, valores, dadosDosPaineis, quadros],
   );
 
   return { documento, pendencias, isLoading };

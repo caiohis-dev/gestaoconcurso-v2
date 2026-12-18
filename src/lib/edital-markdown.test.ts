@@ -331,6 +331,7 @@ describe("⭐ o edital modelo inteiro (controle positivo)", () => {
     distribuicao: [],
     nomesDasUnidades: new Map(),
     etapas: [],
+    atribuicoes: { cargos: [], atribuicoes: [] },
   };
   // Todos os capítulos ligados — inclusive os condicionais — para exercitar o modelo todo.
   const montado = montarEditalCompleto({ cabecalho: CABECALHO_002,

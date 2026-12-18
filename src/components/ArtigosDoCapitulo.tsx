@@ -50,6 +50,7 @@ import {
   ArrowUp,
   ClipboardPaste,
   Indent,
+  ListTree,
   Outdent,
   Plus,
   Table2,
@@ -95,6 +96,24 @@ function CorpoDoArtigo({
   fora?: boolean;
   onMudar: (campo: "texto" | "ancora", valor: string) => void;
 }) {
+  // 🔵 Modelo 1.5 (2026-12-18). O artigo gerado é SOMENTE LEITURA: o texto dele é só a legenda,
+  // e um campo editável faria alguém reescrevê-la achando que redige o capítulo. Quem escreve o
+  // conteúdo é o sistema, um bloco por cargo do Quadro I (`edital-atribuicoes.ts`).
+  if (item.tipo === "gerado") {
+    return (
+      <div className="rounded-md border border-dashed bg-muted/40 px-3 py-2 text-sm" aria-label="Artigo gerado pelo sistema">
+        <p className="flex items-center gap-1.5 font-medium">
+          <ListTree className="h-4 w-4" />
+          Gerado: um bloco por cargo do Quadro I
+        </p>
+        <p className="mt-1 text-xs text-muted-foreground">
+          O nome, a descrição sumária e as atribuições de cada cargo vêm da cópia que este edital guarda,
+          importada do cadastro quando o cargo foi incluído. Veja o resultado na prévia.
+        </p>
+      </div>
+    );
+  }
+
   if (item.tipo === "quadro") {
     const fonte = QUADRO_FONTES.find((f) => f.fonte === item.quadro_fonte);
     return (
@@ -279,6 +298,9 @@ function LinhaDeArtigo({
 
         <MarcasDoArtigo item={item} fora={fora} valores={valores} />
 
+        {/* O artigo gerado não leva âncora: ele vira vários artigos, e a âncora não saberia
+            para qual apontar. */}
+        {item.tipo !== "gerado" && (
         <div className="flex items-center gap-2">
           <Input
             value={ancora}
@@ -294,6 +316,7 @@ function LinhaDeArtigo({
           )}
           {rascunho !== undefined && <span className="text-xs text-muted-foreground">não salvo</span>}
         </div>
+        )}
       </div>
 
       <BotoesDoArtigo

@@ -38,48 +38,45 @@
  *
  * ⏳ A dívida fica registrada com gatilho: **se um segundo capítulo precisar de romano, ou se
  * alguma referência passar a apontar para dentro deste, abrir a fatia de estilo de numeração.**
+ *
+ * ── 🔵 MODELO 1.5 (2026-12-18): o molde virou UM ARTIGO GERADO ──────────────────────────
+ *
+ * Pedido do usuário: *"ao inserir os cargos, o sistema importe as atribuições no formato que o
+ * edital padrão prevê"*. O formato é o do molde acima — nome · descrição · "Atribuições:" ·
+ * alíneas —, mas quem o escreve agora é o sistema: o artigo `tipo: "gerado"` vira, na montagem
+ * (`src/lib/edital-atribuicoes.ts`), um bloco por cargo do Quadro I, lido da CÓPIA que o edital
+ * guarda (descrição e atribuições importadas do cadastro na inclusão do cargo, editáveis no
+ * edital). O autor não duplica mais nada à mão.
+ *
+ * O que caiu com o molde: os três `{{redigir:}}` (o portão agora acusa cargo sem descrição ou
+ * sem atribuição, pelo nome) e a âncora `atribuicoes_por_cargo`, que nenhum artigo consumia.
+ * O que ficou: alínea em LETRA, calculada — a expansão gera artigos de nível 2.
+ *
+ * ⚠️ Editais que absorveram a 1.0–1.4 seguem com o molde de 4 artigos (decisão do usuário: não
+ * tratar editais existentes).
  */
 import type { CapituloDoModelo } from "@/lib/edital-modelo/tipos";
 
 export const ATRIBUICOES_DOS_CARGOS: CapituloDoModelo = {
   chave: "atribuicoes_dos_cargos",
-  fonte: "Edital 004/2026, capítulo 3 — molde, não transcrição (ver o cabeçalho)",
-  artigosEsperados: 4,
+  fonte: "Edital 004/2026, capítulo 3 — gerado pelo sistema desde o modelo 1.5 (ver o cabeçalho)",
+  artigosEsperados: 1,
   artigosNaFonte: 28,
   porQueDiverge:
     "Os 28 artigos do Edital 004 são atribuições de Agente Comunitário de Saúde; transcritos, " +
-    "todo edital novo nasceria com elas. O modelo leva um molde que o autor duplica por cargo.",
+    "todo edital novo nasceria com elas. Desde o modelo 1.5 o capítulo é UM artigo gerado, que " +
+    "vira um bloco por cargo do Quadro I a partir da cópia que o edital guarda de cada cargo.",
   camposUsados: [],
-  ancorasPublicadas: ["atribuicoes_por_cargo"],
+  ancorasPublicadas: [],
   ancorasConsumidas: [],
   artigos: [
     {
-      tipo: "item",
-      nivel: 0,
-      ancora: "atribuicoes_por_cargo",
-      // ⚠️ O nome do cargo é `{{redigir:}}` e NÃO `{{campo:cargos_do_edital}}`: aquele campo
-      // rende TODOS os cargos numa frase, e aqui o bloco é de UM cargo. Um marcador que
-      // resolvesse para a lista inteira faria o capítulo dizer, em cada bloco, o nome de todos.
-      texto: "**{{redigir:o nome do cargo a que este bloco se refere}}**",
-    },
-    {
-      // `prosa`: a descrição sumária não recebe número no publicado, nos dois blocos do 004.
-      tipo: "prosa",
+      tipo: "gerado",
+      geradoDe: "atribuicoes_dos_cargos",
+      // Só a LEGENDA da tela de edição — não sai no documento.
       texto:
-        "{{redigir:a descrição sumária deste cargo — o que a pessoa faz, em um parágrafo, e sob " +
-        "quais diretrizes legais}}",
-    },
-    {
-      tipo: "item",
-      nivel: 1,
-      texto: "Atribuições:",
-    },
-    {
-      tipo: "item",
-      nivel: 2,
-      texto:
-        "{{redigir:uma atribuição do cargo — duplique esta alínea para cada atribuição, e o " +
-        "sistema reletra todas sozinho}}",
+        "Gerado pelo sistema: um bloco por cargo do Quadro I, com o nome, a descrição sumária, " +
+        "\"Atribuições:\" e uma alínea por atribuição, lidos da cópia que o edital guarda de cada cargo.",
     },
   ],
 };

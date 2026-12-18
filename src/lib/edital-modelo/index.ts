@@ -39,7 +39,7 @@ export type { ArtigoDoModelo, CapituloDoModelo };
  * migration de cada rodada — e é de lá que a clonagem a lê, nunca daqui. Este valor existe
  * para a migration ser gerada a partir de um lugar só; o teste confere que os dois batem.
  */
-export const VERSAO = "1.4";
+export const VERSAO = "1.5";
 
 export const CAPITULOS_DO_MODELO: readonly CapituloDoModelo[] = [
   PREAMBULO,
@@ -216,6 +216,8 @@ export function sqlDaTrocaDoCapitulo(chave: string, impressaoAnterior: string, v
       literal(a.texto),
       literal(a.ancora ?? null),
       literal(a.quadroFonte ?? null),
+      // 🔵 Modelo 1.5: a coluna do artigo gerado (20261218160843).
+      literal(a.geradoDe ?? null),
       literal(a.soComCapitulo ?? null),
       literal(a.soComRegra ?? null),
     ].join(", ") +
@@ -232,7 +234,7 @@ export function sqlDaTrocaDoCapitulo(chave: string, impressaoAnterior: string, v
     "  ELSE",
     `    DELETE FROM public.edital_itens WHERE edital_id = v_modelo AND capitulo_chave = ${literal(chave)};`,
     "    INSERT INTO public.edital_itens",
-    "      (edital_id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte, depende_do_capitulo, depende_da_regra)",
+    "      (edital_id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte, gerado_de, depende_do_capitulo, depende_da_regra)",
     "    VALUES",
     linhas.join(",\n") + ";",
     "  END IF;",

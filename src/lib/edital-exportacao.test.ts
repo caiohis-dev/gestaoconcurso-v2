@@ -34,6 +34,7 @@ const SEM_DADOS: DadosDosQuadros = {
   distribuicao: [],
   nomesDasUnidades: new Map(),
   etapas: [],
+  atribuicoes: { cargos: [], atribuicoes: [] },
 };
 
 let seq = 0;
@@ -65,7 +66,7 @@ function cenario(itens: ItemBruto[], cabecalho: DadosDoCabecalho = CABECALHO_002
     quadros: SEM_DADOS,
     anexos: { ementas: [], abrangencia: [] },
   });
-  return { capitulos, itens, valores, documento, conferencias: [] };
+  return { capitulos, itens, valores, documento, conferencias: [], atribuicoes: SEM_DADOS.atribuicoes };
 }
 
 describe("pendenciasDaExportacao", () => {
@@ -111,7 +112,7 @@ describe("pendenciasDaExportacao", () => {
         { chave: "abrangencia", numero: "I", titulo: "T", conteudo: null, abrangencia: [], pendencia: "vazio" },
       ],
     };
-    const p = pendenciasDaExportacao({ capitulos: [], itens: [], valores: new Map(), documento: doc, conferencias: [] });
+    const p = pendenciasDaExportacao({ capitulos: [], itens: [], valores: new Map(), documento: doc, conferencias: [], atribuicoes: SEM_DADOS.atribuicoes });
     expect(p).toHaveLength(2);
     expect(new Set(p.map((x) => x.id)).size).toBe(2);
   });

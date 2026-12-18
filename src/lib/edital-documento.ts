@@ -13,6 +13,7 @@
  * ⚠️ **Não reimplemente nada daqui num formato de saída.** Numeração é `numerarItens`, a
  * resolução é `resolverMarcadores`, e cada quadro tem UMA função que o transforma em linhas.
  */
+import { expandirArtigosGerados, type DadosDasAtribuicoes } from "@/lib/edital-atribuicoes";
 import { resolverReferencias, type CapituloResolvido } from "@/lib/edital-numeracao";
 import {
   ancorasDoDocumento,
@@ -143,6 +144,11 @@ export interface DadosDosQuadros {
   /** `unidades_lotacao.id` → nome. */
   nomesDasUnidades: ReadonlyMap<string, string>;
   etapas: readonly (Pick<EtapaCronograma, "nome_evento" | "tipo" | "datas"> & { id: string })[];
+  /**
+   * 🔵 Modelo 1.5 (2026-12-18). A cópia da descrição e das atribuições de cada cargo, que o
+   * artigo gerado do capítulo de atribuições vira na montagem. Ver `edital-atribuicoes.ts`.
+   */
+  atribuicoes: DadosDasAtribuicoes;
 }
 
 const col = (titulo: string, numerica = false): ColunaDoQuadro => ({ titulo, numerica });
@@ -597,7 +603,13 @@ export function montarEditalCompleto(entrada: {
   const incluidos = new Map(documento.map((c) => [c.chave, c.incluido]));
   // 🔵 Modelo 1.4: e o artigo cuja REGRA Sim/Não foi respondida contra ele também — `valores`
   // carrega as respostas (`regra:<nome>`).
-  const itensDe = (chave: string) => itensQueSaem(ordenarItens([...(porCapitulo.get(chave) ?? [])]), incluidos, valores);
+  // 🔵 Modelo 1.5: e o artigo GERADO vira os blocos dele aqui, antes do número — para a
+  // numeração, a âncora e a exportação ele é uma sequência de artigos comuns.
+  const itensDe = (chave: string) =>
+    expandirArtigosGerados(
+      itensQueSaem(ordenarItens([...(porCapitulo.get(chave) ?? [])]), incluidos, valores),
+      quadros?.atribuicoes,
+    );
   const comItens = documento.map((c) => ({ chave: c.chave, numero: c.numero, incluido: c.incluido, itens: itensDe(c.chave) }));
 
   const ancoras = mapaDeAncoras(ancorasDoDocumento(comItens));

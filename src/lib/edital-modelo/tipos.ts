@@ -32,8 +32,11 @@
 
 /** Um artigo do modelo. `ordem` é a posição no array; ninguém a escreve. */
 export interface ArtigoDoModelo {
-  /** `item` é numerado · `prosa` é parágrafo sem número · `quadro` é tabela gerada. */
-  tipo: "item" | "prosa" | "quadro";
+  /**
+   * `item` é numerado · `prosa` é parágrafo sem número · `quadro` é tabela gerada ·
+   * `gerado` (modelo 1.5) vira VÁRIOS artigos na montagem, e o texto é só a legenda da tela.
+   */
+  tipo: "item" | "prosa" | "quadro" | "gerado";
   /** 0 = item · 1 = subitem · 2 = alínea. Irrelevante para `prosa`. */
   nivel?: 0 | 1 | 2;
   /** Só `**negrito**` é formatação. Marcadores: `{{cap:}}`, `{{item:}}`, `{{campo:}}`. */
@@ -42,6 +45,11 @@ export interface ArtigoDoModelo {
   ancora?: string;
   /** Obrigatório e exclusivo de `tipo: "quadro"` — a CHECK do banco é bicondicional. */
   quadroFonte?: "cargos" | "disciplinas" | "titulos" | "vagas_por_area" | "cronograma";
+  /**
+   * 🔵 Modelo 1.5 (2026-12-18). Obrigatório e exclusivo de `tipo: "gerado"` — a CHECK do banco
+   * (`chk_edital_item_gerado`) é bicondicional. Vai para `edital_itens.gerado_de`.
+   */
+  geradoDe?: "atribuicoes_dos_cargos";
   /**
    * 🔵 E12 (2026-12-16). Chave do capítulo sem o qual o artigo NÃO sai no documento. Vai para
    * `edital_itens.depende_do_capitulo`. O caso é a territorialidade: artigo que só faz sentido

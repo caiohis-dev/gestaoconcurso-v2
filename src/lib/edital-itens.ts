@@ -82,6 +82,12 @@ export interface ItemBruto {
    * NULL = sai sempre. Ver `edital-regras.ts` e `foraDoDocumento`.
    */
   depende_da_regra?: string | null;
+  /**
+   * 🔵 Modelo 1.5 (2026-12-18). Só em `tipo = 'gerado'`: de onde o artigo é gerado na montagem
+   * (hoje só `atribuicoes_dos_cargos`). O texto dele é só a legenda da tela. Ver
+   * `edital-atribuicoes.ts`.
+   */
+  gerado_de?: string | null;
   created_at?: string | null;
 }
 

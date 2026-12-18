@@ -23,7 +23,7 @@ import {
   type TipoItem,
 } from "@/lib/edital-itens";
 
-const CAMPOS = "id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte, depende_do_capitulo, depende_da_regra, created_at";
+const CAMPOS = "id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte, gerado_de, depende_do_capitulo, depende_da_regra, created_at";
 
 /** O que a tela altera num artigo. O resto (ordem, nível) tem ação própria. */
 export interface ArtigoEditado {
@@ -112,6 +112,8 @@ export function useEditalItens(editalId: string | undefined) {
           nivel: base.nivel,
           tipo: base.tipo,
           quadro_fonte: base.quadro_fonte,
+          // 🔵 Modelo 1.5: o par da CHECK bicondicional do artigo gerado vai junto com o `tipo`.
+          gerado_de: base.gerado_de ?? null,
           texto: e.texto,
           // Campo vazio é âncora AUSENTE, não string vazia: o índice único é parcial
           // (`WHERE ancora IS NOT NULL`), e `''` colidiria entre todos os sem âncora.

@@ -210,6 +210,19 @@ BEGIN
          WHEN v_n < 40 THEN '🔴 FALHOU — o modelo está sem as marcas da 1.4'
          ELSE '🔴 FALHOU — a cópia perdeu a marca de regra' END;
 
+  -- CASO 2h — 🔴 o artigo GERADO chegou ao edital com a fonte (modelo 1.5, 2026-12-18).
+  -- Sem `gerado_de` no INSERT … SELECT, a `chk_edital_item_gerado` recusaria a linha e a
+  -- absorção INTEIRA do modelo falharia — o CASO 1 cairia antes. Este caso afirma o que chegou.
+  SELECT count(*) FILTER (WHERE edital_id = v_modelo), count(*) FILTER (WHERE edital_id = v_destino)
+    INTO v_n, v_aplicado_n
+    FROM public.edital_itens
+   WHERE edital_id IN (v_modelo, v_destino) AND tipo = 'gerado' AND gerado_de = 'atribuicoes_dos_cargos'
+     AND capitulo_chave = 'atribuicoes_dos_cargos';
+  RAISE NOTICE 'CASO 2h (artigo gerado copiado) modelo % · destino %  %', v_n, v_aplicado_n,
+    CASE WHEN v_n = 1 AND v_aplicado_n = 1 THEN 'OK'
+         WHEN v_n <> 1 THEN '🔴 FALHOU — o modelo não tem o artigo gerado da 1.5'
+         ELSE '🔴 FALHOU — a cópia perdeu o artigo gerado' END;
+
   -- CASO 3 — EM002: segunda aplicação TOTAL é recusada.
   BEGIN
     PERFORM public.aplicar_edital_modelo(v_destino);
@@ -479,6 +492,53 @@ BEGIN
     -- 🔵 `>= 1.3` desde 2026-12-18: a 1.4 (regras Sim/Não) não toca o capítulo da prova objetiva,
     -- e a igualdade estrita reprovava o modelo por ter avançado, não por ter perdido a 1.3.
     CASE WHEN v_n = 3 AND v_msg::numeric >= 1.3 THEN 'OK' ELSE '🔴 FALHOU — texto ou versão da 1.3 não chegou' END;
+
+  -- ══ A VERSÃO 1.5 (2026-12-18) — o capítulo de atribuições é GERADO ═══════════════════
+  -- CASO 13 — o capítulo do modelo é UM artigo gerado, e o molde de 4 artigos saiu.
+  SELECT count(*), count(*) FILTER (WHERE tipo = 'gerado' AND gerado_de = 'atribuicoes_dos_cargos')
+    INTO v_n, v_aplicado_n
+    FROM public.edital_itens WHERE edital_id = v_modelo AND capitulo_chave = 'atribuicoes_dos_cargos';
+  RAISE NOTICE 'CASO 13 (capítulo de atribuições: % artigo(s), % gerado(s), versão [%])  %', v_n, v_aplicado_n, v_msg,
+    CASE WHEN v_n = 1 AND v_aplicado_n = 1 AND v_msg::numeric >= 1.5 THEN 'OK' ELSE '🔴 FALHOU — a 1.5 não trocou o capítulo' END;
+
+  -- CASO 13b — tipo `gerado` SEM fonte: recusado pela bicondicional.
+  BEGIN
+    INSERT INTO public.edital_itens (edital_id, capitulo_chave, ordem, tipo, texto)
+      VALUES (v_destino, 'quadro_de_cargos', 94, 'gerado', 'x');
+    RAISE NOTICE 'CASO 13b 🔴 FALHOU — gerado sem fonte entrou';
+  EXCEPTION WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS v_msg = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 13b (gerado sem fonte) RECUSADO por %  %', v_msg, CASE WHEN v_msg = 'chk_edital_item_gerado' THEN 'OK' ELSE '🔴 outra regra' END;
+  END;
+
+  -- CASO 13c — fonte em artigo que NÃO é gerado: recusada pela mesma bicondicional.
+  BEGIN
+    INSERT INTO public.edital_itens (edital_id, capitulo_chave, ordem, tipo, texto, gerado_de)
+      VALUES (v_destino, 'quadro_de_cargos', 95, 'item', 'x', 'atribuicoes_dos_cargos');
+    RAISE NOTICE 'CASO 13c 🔴 FALHOU — item com fonte de gerado entrou';
+  EXCEPTION WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS v_msg = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 13c (item com fonte) RECUSADO por %  %', v_msg, CASE WHEN v_msg = 'chk_edital_item_gerado' THEN 'OK' ELSE '🔴 outra regra' END;
+  END;
+
+  -- CASO 13d — fonte fora do domínio fechado.
+  BEGIN
+    INSERT INTO public.edital_itens (edital_id, capitulo_chave, ordem, tipo, texto, gerado_de)
+      VALUES (v_destino, 'quadro_de_cargos', 96, 'gerado', 'x', 'inventada');
+    RAISE NOTICE 'CASO 13d 🔴 FALHOU — fonte inventada entrou';
+  EXCEPTION WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS v_msg = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 13d (fonte inventada) RECUSADO por %  %', v_msg, CASE WHEN v_msg = 'chk_edital_item_gerado_de' THEN 'OK' ELSE '🔴 outra regra' END;
+  END;
+
+  -- CASO 13e — ⭐ CONTROLE POSITIVO: gerado com a fonte conhecida entra.
+  BEGIN
+    INSERT INTO public.edital_itens (edital_id, capitulo_chave, ordem, tipo, texto, gerado_de)
+      VALUES (v_destino, 'quadro_de_cargos', 97, 'gerado', 'x', 'atribuicoes_dos_cargos');
+    RAISE NOTICE 'CASO 13e (gerado com fonte conhecida) ACEITO OK';
+  EXCEPTION WHEN others THEN
+    RAISE NOTICE 'CASO 13e 🔴 FALHOU — recusou o caso legítimo: % %', SQLSTATE, left(SQLERRM, 80);
+  END;
 END $$;
 
 ROLLBACK;

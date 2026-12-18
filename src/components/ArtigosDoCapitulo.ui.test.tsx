@@ -86,6 +86,30 @@ describe("a numeração na tela", () => {
   });
 });
 
+describe("🔵 o artigo GERADO (modelo 1.5)", () => {
+  const gerado = item("g", {
+    capitulo_chave: "atribuicoes_dos_cargos",
+    tipo: "gerado",
+    gerado_de: "atribuicoes_dos_cargos",
+    texto: "Gerado pelo sistema: um bloco por cargo do Quadro I.",
+  });
+
+  it("aparece como cartão SOMENTE LEITURA — sem campo de texto nem de âncora", () => {
+    montar({ itens: [gerado], capituloChave: "atribuicoes_dos_cargos", numeroCapitulo: 3 });
+    expect(screen.getByLabelText("Artigo gerado pelo sistema")).toHaveTextContent(/um bloco por cargo do Quadro I/);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByLabelText("Âncora para referência cruzada")).toBeNull();
+    // não consome número: os blocos é que serão numerados, na montagem
+    expect(screen.queryByText("3.1.")).toBeNull();
+  });
+
+  it("controle: o artigo comum ao lado continua editável e com âncora", () => {
+    montar({ itens: [gerado, item("a", { ordem: 1 })], capituloChave: "atribuicoes_dos_cargos", numeroCapitulo: 3 });
+    expect(screen.getByLabelText("Texto do item 3.1")).toHaveValue("Texto de a");
+    expect(screen.getAllByLabelText("Âncora para referência cruzada")).toHaveLength(1);
+  });
+});
+
 describe("mover e aninhar", () => {
   it("🔴 o PRIMEIRO não sobe e o ÚLTIMO não desce", () => {
     montar();
