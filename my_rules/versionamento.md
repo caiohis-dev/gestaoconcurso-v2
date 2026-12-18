@@ -98,6 +98,18 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.15.1` nasceu em 2026-12-17**, no commit `a75c08b`. PATCH — **só site**, sem migration
+  nem Edge Function (`git diff v3.15.0 -- supabase/` vazio). Editais: **formulário de datas**
+  no capítulo Anexos (as 22 etapas com seletor de data + a data de publicação; só grava o que
+  cabe na CHECK do cronograma); a tabela **"Valor do boleto, por cargo" deixou de se repetir**
+  no capítulo de isenção (um painel e uma conferência por capítulo); a lista de pendências do
+  **diálogo Exportar rola** (e o popover de achados do Studio). Junto, `ef9ab12`: teste do ciclo
+  salvar→reabrir de Cargos e o `docs/associar-cargos-conselhos.sql` (não executado em produção).
+  Ritual: commit → `git fetch . dev:main` → tag → `deploy.sh` → conferência → push (main + tag).
+  **Verificado ao vivo:** bundle servido `index-DiHVK27a.js` idêntico ao buildado (sha256),
+  HTTPS 200, HTTP 301, logo 200, **0** de `127.0.0.1`, 8 do projeto de produção, e os três
+  trechos novos presentes. ⚠️ **Não verificado num navegador.**
+
 - **`v3.14.1` nasceu em 2026-12-17**, no commit `9b2b643`. PATCH — **só site** (nenhuma
   migration desde a v3.14.0, conferido por `git diff c4b1987 -- supabase`; sem `link`, sem
   `prod:push`). Consertos do cadastro de cargos: criar dizia *"Cargo renomeado com sucesso"* e
