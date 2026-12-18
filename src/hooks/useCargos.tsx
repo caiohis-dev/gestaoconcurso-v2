@@ -36,6 +36,12 @@ export interface Cargo {
    */
   escolaridade_minima: string | null;
   conselho_classe_obrigatorio: string | null;
+  /**
+   * 🔵 2026-12-18. O parágrafo que abre o bloco do cargo no capítulo de atribuições do edital.
+   * `null` = não escrita (a CHECK `chk_cargo_descricao_sumaria` recusa o texto só de espaços,
+   * então "vazio" tem uma forma só). O edital a COPIA na inclusão do cargo — nunca a lê daqui.
+   */
+  descricao_sumaria: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -50,7 +56,7 @@ export interface Cargo {
  * As outras três leituras traziam os campos; a quarta, escrita à parte, não.
  */
 const COLUNAS_CARGO =
-  "id, nome, nome_chave, ativo, escolaridade_minima, conselho_classe_obrigatorio, created_at, updated_at";
+  "id, nome, nome_chave, ativo, escolaridade_minima, conselho_classe_obrigatorio, descricao_sumaria, created_at, updated_at";
 
 /** Um texto de planilha e o cargo que ele significa. */
 export interface CargoApelido {
@@ -138,6 +144,11 @@ export function mensagemErroCargo(mensagem: string): string {
     return "Já existe um cargo com esse nome (a comparação ignora maiúsculas e espaços nas pontas).";
   }
   if (m.includes("chk_cargo_nome_preenchido")) return "O nome do cargo não pode ficar em branco.";
+  // A tela manda `null` no lugar do vazio, então este ramo só dispara se alguém mandar
+  // espaços por outro caminho — mas, se disparar, a mensagem tem de chegar legível.
+  if (m.includes("chk_cargo_descricao_sumaria")) {
+    return "A descrição não pode ser só espaços. Para apagá-la, esvazie o campo.";
+  }
   if (m.includes("row-level security") || m.includes("permission denied")) {
     return "Sem permissão para alterar cargos. É necessário ser administrador.";
   }
@@ -404,6 +415,7 @@ export function useCargosComUso() {
         ativo: c.ativo,
         escolaridade_minima: c.escolaridade_minima,
         conselho_classe_obrigatorio: c.conselho_classe_obrigatorio,
+        descricao_sumaria: c.descricao_sumaria,
         created_at: c.created_at,
         updated_at: c.updated_at,
         candidatos: c.candidatos?.[0]?.count ?? 0,
@@ -481,6 +493,69 @@ export function useAtualizarCargo() {
   });
 
   return { atualizarCargo: mutation.mutateAsync, isAtualizando: mutation.isPending };
+}
+
+/**
+ * A descrição sumária de UM cargo: leitura e gravação (2026-12-18).
+ *
+ * Lê do banco pelo id, e não do objeto que a tela passou ao abrir o diálogo: aquele objeto é
+ * uma foto da listagem, e depois de gravar o campo voltaria a mostrar o texto antigo. A
+ * queryKey começa por `["cargos"]`, então toda invalidação de cargos a alcança.
+ *
+ * Gravar manda SÓ `descricao_sumaria` (E13), aparada; vazio vira `null` — "apagar a descrição"
+ * é esvaziar o campo, porque não há outro botão para isso. `.select("id")` distingue "gravou"
+ * de "a RLS escondeu a linha e o UPDATE não fez nada" (não-admin): sem ele, a tela diria
+ * que gravou.
+ */
+export function useDescricaoDoCargo(cargoId: string | undefined) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const query = useQuery({
+    queryKey: ["cargos", "descricao", cargoId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("cargos")
+        .select("descricao_sumaria")
+        .eq("id", cargoId!)
+        .single();
+      if (error) throw error;
+      return data.descricao_sumaria ?? null;
+    },
+    enabled: !!cargoId,
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (texto: string) => {
+      const valor = texto.trim() === "" ? null : texto.trim();
+      const { data, error } = await supabase
+        .from("cargos")
+        .update({ descricao_sumaria: valor })
+        .eq("id", cargoId!)
+        .select("id");
+      if (error) throw new Error(error.message);
+      if (!data || data.length === 0) throw new Error("permission denied");
+    },
+    onSuccess: () => {
+      // Prefixo: alcança esta leitura e a listagem com o aviso "sem descrição".
+      queryClient.invalidateQueries({ queryKey: ["cargos"] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Erro ao salvar a descrição",
+        description: mensagemErroCargo(error.message),
+        variant: "destructive",
+      });
+    },
+  });
+
+  return {
+    descricao: query.data ?? null,
+    isLoading: query.isLoading,
+    error: query.error,
+    salvar: mutation.mutateAsync,
+    isSalvando: mutation.isPending,
+  };
 }
 
 /**

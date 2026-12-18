@@ -413,6 +413,7 @@ export type Database = {
           conselho_classe_sigla: string | null
           created_at: string | null
           created_by: string | null
+          descricao_sumaria: string | null
           escolaridade_minima: string | null
           id: string
           nome: string
@@ -425,6 +426,7 @@ export type Database = {
           conselho_classe_sigla?: string | null
           created_at?: string | null
           created_by?: string | null
+          descricao_sumaria?: string | null
           escolaridade_minima?: string | null
           id?: string
           nome: string
@@ -437,6 +439,7 @@ export type Database = {
           conselho_classe_sigla?: string | null
           created_at?: string | null
           created_by?: string | null
+          descricao_sumaria?: string | null
           escolaridade_minima?: string | null
           id?: string
           nome?: string
@@ -1124,6 +1127,44 @@ export type Database = {
           },
         ]
       }
+      edital_cargo_atribuicoes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          edital_cargo_id: string
+          id: string
+          ordem: number
+          texto: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          edital_cargo_id: string
+          id?: string
+          ordem: number
+          texto: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          edital_cargo_id?: string
+          id?: string
+          ordem?: number
+          texto?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edital_cargo_atribuicoes_edital_cargo_id_fkey"
+            columns: ["edital_cargo_id"]
+            isOneToOne: false
+            referencedRelation: "edital_cargos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       edital_cargo_unidades: {
         Row: {
           codigo_inscricao: string | null
@@ -1191,6 +1232,7 @@ export type Database = {
           codigo_inscricao: string | null
           created_at: string
           created_by: string | null
+          descricao_sumaria: string | null
           edital_id: string
           habilitacao: string | null
           id: string
@@ -1215,6 +1257,7 @@ export type Database = {
           codigo_inscricao?: string | null
           created_at?: string
           created_by?: string | null
+          descricao_sumaria?: string | null
           edital_id: string
           habilitacao?: string | null
           id?: string
@@ -1239,6 +1282,7 @@ export type Database = {
           codigo_inscricao?: string | null
           created_at?: string
           created_by?: string | null
+          descricao_sumaria?: string | null
           edital_id?: string
           habilitacao?: string | null
           id?: string
@@ -1284,6 +1328,7 @@ export type Database = {
           depende_da_regra: string | null
           depende_do_capitulo: string | null
           edital_id: string
+          gerado_de: string | null
           id: string
           nivel: number
           ordem: number
@@ -1300,6 +1345,7 @@ export type Database = {
           depende_da_regra?: string | null
           depende_do_capitulo?: string | null
           edital_id: string
+          gerado_de?: string | null
           id?: string
           nivel?: number
           ordem: number
@@ -1316,6 +1362,7 @@ export type Database = {
           depende_da_regra?: string | null
           depende_do_capitulo?: string | null
           edital_id?: string
+          gerado_de?: string | null
           id?: string
           nivel?: number
           ordem?: number
@@ -2637,6 +2684,10 @@ export type Database = {
         Args: { p_cargo_id: string; p_texto: string }
         Returns: string
       }
+      acrescentar_atribuicao_do_edital: {
+        Args: { p_edital_cargo_id: string; p_texto: string }
+        Returns: string
+      }
       aplicar_edital_modelo: {
         Args: { p_capitulos_alvo?: string[]; p_destino: string }
         Returns: number
@@ -2942,6 +2993,10 @@ export type Database = {
       }
       reordenar_atribuicoes: {
         Args: { p_cargo_id: string; p_ids: string[] }
+        Returns: undefined
+      }
+      reordenar_atribuicoes_do_edital: {
+        Args: { p_edital_cargo_id: string; p_ids: string[] }
         Returns: undefined
       }
       reordenar_itens_do_capitulo: {

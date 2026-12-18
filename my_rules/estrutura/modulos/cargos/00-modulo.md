@@ -62,10 +62,11 @@ O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros
 | `src/hooks/useConselhos.tsx` + `useConselhos.test.tsx` | `useConselhos`, `useSalvarConselho`, `useExcluirConselho`, `mensagemErroConselho` |
 | `supabase/migrations/20261218000002_conselhos_classe.sql` | `conselhos_classe`, a coluna gerada de `cargos` e as duas FKs |
 | `docs/bateria-conselhos-classe.sql` | 16 casos das regras de banco do cadastro, com controle positivo |
-| `src/components/AtribuicoesDialog.tsx` + `AtribuicoesDialog.ui.test.tsx` | As atribuições de um cargo — ver "Atribuições do cargo" |
+| `src/components/AtribuicoesDialog.tsx` + `AtribuicoesDialog.ui.test.tsx` | As atribuições de um cargo — ver "Atribuições do cargo". 🔵 Desde 2026-12-18 a tela em si é `EditorDeAtribuicoes.tsx`, **compartilhada com o edital** (capítulo "Das Atribuições dos Cargos"): mudar um muda o outro |
 | `src/hooks/useCargoAtribuicoes.tsx` + `useCargoAtribuicoes.test.tsx` | `useCargoAtribuicoes`, `mensagemErroAtribuicao`, `idsComTroca` |
 | `supabase/migrations/20261218012129_cargo_atribuicoes_e_exclusao_com_senha.sql` | `cargo_atribuicoes` + 2 RPCs dela, e a exclusão de cargo pela RPC `excluir_cargo` (com senha) |
-| `docs/bateria-cargo-atribuicoes.sql` | 22 casos: atribuições (CHECK, UNIQUE, fim da lista, reordenação, RLS) e exclusão com senha |
+| `docs/bateria-cargo-atribuicoes.sql` | 28 casos: atribuições (CHECK, UNIQUE, fim da lista, reordenação, RLS), exclusão com senha e, na parte 3, a descrição sumária |
+| `supabase/migrations/20261218154653_cargo_descricao_sumaria.sql` | `cargos.descricao_sumaria` + `chk_cargo_descricao_sumaria` — ver "A descrição sumária" |
 
 ## Ordem dos cards no hub
 
@@ -87,8 +88,24 @@ cargo_atribuicoes                                    -- migration 20261218012129
 
 - **Acrescentar põe no FIM, calculado no banco:** trigger BEFORE INSERT `cargo_atribuicao_ordem_no_fim` troca `ordem` NULL por máximo + 1, sob `pg_advisory_xact_lock` do cargo (duas abas não leem o mesmo máximo). O app acrescenta pela RPC **`acrescentar_atribuicao(p_cargo_id, p_texto)`** — `SECURITY INVOKER`, um INSERT sem `ordem`. ⚠️ Ela existe porque, com `ordem` NOT NULL sem default, o tipo gerado do INSERT exige `ordem`; um `DEFAULT NULL` explícito **não resolve** (o Postgres o descarta). Não use cast para contornar.
 - **Reordenar é a RPC `reordenar_atribuicoes(p_cargo_id, p_ids)`**, no molde de `reordenar_itens_do_capitulo`: lista INTEIRA, em transação, sob a mesma trava; recusa id de outro cargo ou repetido (`CA001`), lista incompleta (`CA002`) e não-admin (`42501` — sem isso a RLS zeraria as linhas e a função terminaria "com sucesso" sem fazer nada). Grava em dois passos (faixa livre, depois final) para não esbarrar na UNIQUE no meio da troca.
-- **Tela:** botão **"Atribuições"** em toda linha da listagem — inclusive cargo com inscritos, porque a `CG001` só tranca o nome — e coluna com a contagem. O `AtribuicoesDialog` mostra a lista numerada; o texto grava ao sair do campo e só se mudou (E13: só `texto`); esvaziar **não apaga** (o texto volta, com aviso de usar Excluir); subir/descer mandam a lista à RPC e **a tela não troca as linhas antes do banco**; excluir pede confirmação **na linha**, não um AlertDialog por cima do Dialog; falha de carga não é lista vazia.
+- **Tela:** ação **"Descrição e atribuições"** (🔵 "Atribuições" até 2026-12-18) em toda linha da listagem — inclusive cargo com inscritos, porque a `CG001` só tranca o nome — e coluna com a contagem. O `AtribuicoesDialog` mostra a lista numerada; o texto grava ao sair do campo e só se mudou (E13: só `texto`); esvaziar **não apaga** (o texto volta, com aviso de usar Excluir); subir/descer mandam a lista à RPC e **a tela não troca as linhas antes do banco**; excluir pede confirmação **na linha**, não um AlertDialog por cima do Dialog; falha de carga não é lista vazia.
 - **Nasce vazia:** sem seed e sem cirurgia no dump. As atribuições que existem hoje são texto dentro de editais (capítulo `atribuicoes_dos_cargos`), e **o edital ainda não lê desta tabela** — ligar os dois é outro tema.
+- 🔵 **O edital IMPORTA daqui (2026-12-18; etapas 1 a 5 feitas, falta a release).** Ao incluir o cargo num edital, a descrição sumária e as atribuições são copiadas para o edital e **perdem a ligação** com o cadastro: mudar uma atribuição aqui não alcança edital nenhum, e o autor edita a cópia lá. Por isso o cargo vai ganhar o campo **descrição sumária** (etapa 2). O contrato inteiro, com as decisões do usuário, está em [`../editais/00-modulo.md`](../editais/00-modulo.md), seção "As atribuições do cargo entram no edital".
+
+### A descrição sumária (2026-12-18)
+
+O bloco de cada cargo no capítulo de atribuições do edital abre com um parágrafo de descrição, e o edital vai **copiá-lo** do cadastro na inclusão do cargo (decisão do usuário). Etapa 2 de 6 do tema; o contrato inteiro está em [`../editais/00-modulo.md`](../editais/00-modulo.md), "As atribuições do cargo entram no edital".
+
+```sql
+cargos.descricao_sumaria  text NULL                  -- migration 20261218154653
+  CHECK chk_cargo_descricao_sumaria (descricao_sumaria IS NULL OR btrim(descricao_sumaria) <> '')
+```
+
+- **`NULL` = não escrita**, e é a única forma do vazio: a CHECK recusa o texto só de espaços, para o portão do edital (etapa 4) perguntar "tem descrição?" sem confundir `''` com resposta.
+- **Sem policy nova e sem mexer na CG001:** a policy de UPDATE de admin cobre, e a CG001 só tranca o nome — cargo com inscritos ganha descrição (bateria, CASO 26, com o 26b provando que renomear continua recusado).
+- **Tela: no topo do diálogo de atribuições** (decisão do usuário), que passou a se chamar **"Descrição e atribuições — <cargo>"** e mostra o bloco como o edital o mostrará. Grava ao sair do campo e só se mudou (E13: só `descricao_sumaria`). **Esvaziar APAGA** (grava `null`) — o contrário da atribuição, de propósito: a descrição não tem botão de excluir. Falha ao gravar mantém o texto digitado no campo; falha de carga não é descrição vazia (não há campo para reescrever).
+- **`useDescricaoDoCargo(cargoId)`** (em `useCargos.tsx`) lê a descrição **pelo id**, e não do objeto que a tela passou ao abrir o diálogo: aquele é uma foto da listagem e, depois de gravar, mostraria o texto antigo. A gravação faz `.select("id")` para que um UPDATE barrado pela RLS (0 linhas, sem erro) vire erro, e não "gravou".
+- **Listagem:** a coluna de atribuições mostra **"· sem descrição"** no cargo sem ela (decisão do usuário) — sem a descrição, o bloco do cargo no edital sai incompleto.
 
 ## Conselhos de classe (2026-12-17) — `/cargos/conselhos`
 
@@ -137,6 +154,8 @@ cargos                                    -- o catálogo canônico
   nome        text NOT NULL               -- o nome LIMPO, digitado pelo usuário
   nome_chave  text GENERATED STORED       -- lower(btrim(nome)); UNIQUE
   ativo       boolean NOT NULL DEFAULT true
+  escolaridade_minima / conselho_classe_obrigatorio   -- ver "Conselhos de classe"
+  descricao_sumaria  text NULL            -- 2026-12-18; ver "A descrição sumária"
   created_at / updated_at / created_by
   CHECK btrim(nome) <> ''
 
@@ -229,7 +248,7 @@ O **embed** de `cargos` na listagem e o **recorte por cargo** são coisas que o 
 
 ## Os hooks — `src/hooks/useCargos.tsx`
 
-Os hooks do catálogo usados pela importação, com bateria em `useCargos.test.tsx` (**41 testes** no arquivo). Os da tela de gestão estão em "A página de gestão".
+Os hooks do catálogo usados pela importação, com bateria em `useCargos.test.tsx` (**49 testes** no arquivo). Os da tela de gestão estão em "A página de gestão".
 
 | | O que faz |
 |---|---|
@@ -237,6 +256,7 @@ Os hooks do catálogo usados pela importação, com bateria em `useCargos.test.t
 | `useCargoApelidos()` | O mapa `texto_chave → cargo_id`, pronto para o pré-preenchimento |
 | `useCriarCargo()` | Cria — ou devolve o que já existe com aquele nome. ⚠️ **Só para a importação**: a tela de gestão usa `useCadastrarCargo()`, que recusa nome repetido (ver "Nome repetido é recusado") |
 | `useSalvarApelidos()` | Grava a memória ao fim do passo, em lote |
+| `useDescricaoDoCargo(cargoId)` | Lê e grava a descrição sumária de um cargo (2026-12-18) — ver "A descrição sumária" |
 
 Mais `mensagemErroCargo()`, que traduz `candidatos_cargo_id_fkey` ("em uso por candidatos", nomeando o obstáculo como `mensagemErroExclusaoFuncao` faz) e o bloqueio de RLS.
 
@@ -268,10 +288,10 @@ Mais `mensagemErroCargo()`, que traduz `candidatos_cargo_id_fkey` ("em uso por c
 
 | Arquivo | Papel |
 |---|---|
-| `src/pages/Cargos.tsx` | A tela: tabela com **nome · inscritos · editais · textos memorizados · atribuições · ações**. 🔵 Desde 2026-12-18 as ações são **só ícones** (atribuições, editar, excluir), com o nome no `aria-label` e na dica ao passar o mouse — o padrão do módulo Aplicação de Provas, a pedido do usuário. Ação indisponível vira **cadeado com o motivo** na dica e em texto para leitor de tela (`Bloqueio`) |
+| `src/pages/Cargos.tsx` | A tela: tabela com **nome · inscritos · editais · textos memorizados · atribuições (com "· sem descrição" quando falta) · ações**. 🔵 Desde 2026-12-18 as ações são **só ícones** (descrição e atribuições, editar, excluir), com o nome no `aria-label` e na dica ao passar o mouse — o padrão do módulo Aplicação de Provas, a pedido do usuário. Ação indisponível vira **cadeado com o motivo** na dica e em texto para leitor de tela (`Bloqueio`) |
 | `src/components/CargoDialog.tsx` | Um diálogo só, para criar E editar — `isEditing = !!cargo` governa tudo. 🔵 Até 2026-12-18 o botão e o título diziam **"Renomear"**, impreciso: o diálogo grava nome, escolaridade e conselho. Ao editar, mostra o aviso de que editais existentes não mudam (`editaisDoCargo` dá a contagem) |
 | `src/components/CargoDialog.test.ts` | O contrato do schema Zod |
-| `src/pages/Cargos.ui.test.tsx` | 33 testes do CRUD |
+| `src/pages/Cargos.ui.test.tsx` | 34 testes do CRUD |
 
 **Hooks da tela em `useCargos.tsx`:** `useCargosComUso`, `useCadastrarCargo` (🔵 desde 2026-12-17), `useAtualizarCargo`, `useExcluirCargo`.
 

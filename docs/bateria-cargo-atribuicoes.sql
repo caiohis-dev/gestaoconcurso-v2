@@ -1,5 +1,5 @@
--- Bateria manual das ATRIBUIÇÕES DO CARGO e da EXCLUSÃO DE CARGO COM SENHA
--- Migration 20261218012129 (2026-12-17).
+-- Bateria manual das ATRIBUIÇÕES DO CARGO, da EXCLUSÃO DE CARGO COM SENHA e da DESCRIÇÃO SUMÁRIA
+-- Migrations 20261218012129 (2026-12-17) e 20261218154653 (descrição, 2026-12-18 — parte 3).
 -- Rodar contra o banco LOCAL (tudo em transação, termina em ROLLBACK):
 --   sg docker -c 'docker exec -i supabase_db_dqslqfzqukcahogkieet psql -U postgres -d postgres' < docs/bateria-cargo-atribuicoes.sql
 --
@@ -298,6 +298,62 @@ BEGIN
     GET STACKED DIAGNOSTICS v_estado = RETURNED_SQLSTATE; RESET ROLE;
     RAISE NOTICE 'CASO 21 (inexistente) RECUSADO por %  %', v_estado, CASE WHEN v_estado = 'P0002' THEN 'OK' ELSE '🔴' END;
   END;
+
+  -- ══ PARTE 3 — descrição sumária do cargo (migration 20261218154653, 2026-12-18) ══════
+  -- O edital vai copiar a descrição na inclusão do cargo (etapa 3). Aqui só o cadastro.
+
+  -- CASO 23 — ⭐ CONTROLE POSITIVO: admin grava a descrição.
+  PERFORM set_config('request.jwt.claims', jwt_admin_senha, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.cargos SET descricao_sumaria = 'Executa serviços de bateria.' WHERE id = v_c1;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  RESET ROLE;
+  RAISE NOTICE 'CASO 23 (admin grava a descrição) %', CASE WHEN v_n = 1 THEN 'OK' ELSE '🔴 linhas: ' || v_n END;
+
+  -- CASO 24 — descrição só de espaços: recusada pela CHECK dela (e não por outra regra).
+  BEGIN
+    UPDATE public.cargos SET descricao_sumaria = '   ' WHERE id = v_c1;
+    RAISE NOTICE 'CASO 24 🔴 FALHOU — descrição só de espaços entrou';
+  EXCEPTION WHEN check_violation THEN
+    GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 24 (só espaços) RECUSADO por %  %', v_con,
+      CASE WHEN v_con = 'chk_cargo_descricao_sumaria' THEN 'OK' ELSE '🔴 outra regra' END;
+  END;
+
+  -- CASO 25 — ⭐ CONTROLE POSITIVO: NULL é aceito ("apagar a descrição" é esvaziar o campo).
+  PERFORM set_config('request.jwt.claims', jwt_admin_senha, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.cargos SET descricao_sumaria = NULL WHERE id = v_c1;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  RESET ROLE;
+  RAISE NOTICE 'CASO 25 (NULL aceito) %', CASE WHEN v_n = 1 AND (SELECT descricao_sumaria FROM public.cargos WHERE id = v_c1) IS NULL THEN 'OK' ELSE '🔴' END;
+
+  -- CASO 26 — ⭐ cargo COM INSCRITO aceita descrição: a CG001 só tranca o nome.
+  PERFORM set_config('request.jwt.claims', jwt_admin_senha, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.cargos SET descricao_sumaria = 'Descrição de cargo com inscrito.' WHERE id = v_insc;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  RESET ROLE;
+  RAISE NOTICE 'CASO 26 (cargo com inscrito aceita descrição) %', CASE WHEN v_n = 1 THEN 'OK' ELSE '🔴 linhas: ' || v_n END;
+
+  -- CASO 26b — e o mesmo cargo continua recusando RENOMEAR (CG001): o caso 26 não afrouxou nada.
+  BEGIN
+    UPDATE public.cargos SET nome = 'BATERIA RENOMEADO' WHERE id = v_insc;
+    RAISE NOTICE 'CASO 26b 🔴 FALHOU — renomeou cargo com inscrito';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_estado = RETURNED_SQLSTATE;
+    RAISE NOTICE 'CASO 26b (renomear com inscrito) RECUSADO por %  %', v_estado, CASE WHEN v_estado = 'CG001' THEN 'OK' ELSE '🔴' END;
+  END;
+
+  -- CASO 27 — não-admin: o UPDATE não alcança a linha (RLS) e a descrição fica como estava.
+  PERFORM set_config('request.jwt.claims', jwt_comum, true);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.cargos SET descricao_sumaria = 'Intrusa.' WHERE id = v_insc;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  RESET ROLE;
+  RAISE NOTICE 'CASO 27 (não-admin não grava) %',
+    CASE WHEN v_n = 0 AND (SELECT descricao_sumaria FROM public.cargos WHERE id = v_insc) = 'Descrição de cargo com inscrito.'
+         THEN 'OK' ELSE '🔴 linhas: ' || v_n END;
 END $$;
 
 \echo '-- CASO 22 — anon: nem lê atribuições, nem executa as RPCs (esperado: 4 × permission denied)'

@@ -51,6 +51,7 @@ import {
   useAtualizarCargo,
   useExcluirCargo,
   useSalvarApelidos,
+  useDescricaoDoCargo,
   mensagemErroCargo,
   type Cargo,
 } from "@/hooks/useCargos";
@@ -67,6 +68,7 @@ const cargo = (id: string, nome: string): Cargo => ({
   // edital acusa, para que a regra do conselho não degrade em silêncio.
   escolaridade_minima: null,
   conselho_classe_obrigatorio: null,
+  descricao_sumaria: null,
   ativo: true,
   created_at: "2026-07-27T00:00:00Z",
   updated_at: "2026-07-27T00:00:00Z",
@@ -626,6 +628,87 @@ describe("useAtualizarCargo", () => {
   });
 });
 
+describe("useDescricaoDoCargo — a descrição sumária (2026-12-18)", () => {
+  it("lê a descrição do banco pelo id do cargo, não da foto da listagem", async () => {
+    setTableResult("cargos", { data: { descricao_sumaria: "Executa serviços." }, error: null });
+    const { result } = renderHookWithProviders(() => useDescricaoDoCargo("c1"));
+
+    await waitFor(() => expect(result.current.descricao).toBe("Executa serviços."));
+    const builder = builderQueChamou("cargos", "select");
+    expect(builder.select).toHaveBeenCalledWith("descricao_sumaria");
+    expect(builder.eq).toHaveBeenCalledWith("id", "c1");
+  });
+
+  it("E13: grava SÓ a descrição, aparada", async () => {
+    setTableResultSequence("cargos", [
+      { data: { descricao_sumaria: null }, error: null },
+      { data: [{ id: "c1" }], error: null },
+    ]);
+    const { result } = renderHookWithProviders(() => useDescricaoDoCargo("c1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.salvar("  Executa serviços.  ");
+    });
+
+    const builder = builderQueChamou("cargos", "update");
+    expect(builder.update).toHaveBeenCalledWith({ descricao_sumaria: "Executa serviços." });
+    expect(builder.eq).toHaveBeenCalledWith("id", "c1");
+  });
+
+  it("esvaziar grava NULL — nunca '' nem espaços, que a CHECK recusaria", async () => {
+    setTableResultSequence("cargos", [
+      { data: { descricao_sumaria: "Antiga." }, error: null },
+      { data: [{ id: "c1" }], error: null },
+    ]);
+    const { result } = renderHookWithProviders(() => useDescricaoDoCargo("c1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.salvar("   ");
+    });
+
+    expect(builderQueChamou("cargos", "update").update).toHaveBeenCalledWith({ descricao_sumaria: null });
+  });
+
+  it("🔴 UPDATE que não alcança linha nenhuma (RLS de não-admin) é ERRO, não sucesso", async () => {
+    setTableResultSequence("cargos", [
+      { data: { descricao_sumaria: null }, error: null },
+      { data: [], error: null },
+    ]);
+    const { result } = renderHookWithProviders(() => useDescricaoDoCargo("c1"));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    let falhou = false;
+    await act(async () => {
+      await result.current.salvar("Texto.").catch(() => { falhou = true; });
+    });
+
+    expect(falhou).toBe(true);
+    expect(toastMock).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringMatching(/sem permissão/i) }),
+    );
+  });
+
+  it("controle: gravação aceita NÃO chama o toast de erro, e invalida `cargos` por prefixo", async () => {
+    setTableResultSequence("cargos", [
+      { data: { descricao_sumaria: null }, error: null },
+      { data: [{ id: "c1" }], error: null },
+    ]);
+    const queryClient = createTestQueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const { result } = renderHookWithProviders(() => useDescricaoDoCargo("c1"), { queryClient });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.salvar("Texto.");
+    });
+
+    expect(toastMock).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cargos"] });
+  });
+});
+
 describe("useExcluirCargo", () => {
   // 🔵 Desde 2026-12-17 exclui pela RPC `excluir_cargo` (senha conferida no banco pelo `amr`);
   // o DELETE direto foi revogado. Até então era `.from("cargos").delete()`.
@@ -687,6 +770,12 @@ describe("useExcluirCargo", () => {
 
 
 describe("mensagemErroCargo", () => {
+  it("traduz a CHECK da descrição sumária", () => {
+    expect(
+      mensagemErroCargo('new row for relation "cargos" violates check constraint "chk_cargo_descricao_sumaria"'),
+    ).toMatch(/não pode ser só espaços/);
+  });
+
   it("nomeia o obstáculo quando o cargo está em uso", () => {
     // Como `mensagemErroExclusaoFuncao`: dizer QUAL uso bloqueia, porque cada um pede uma
     // providência diferente.

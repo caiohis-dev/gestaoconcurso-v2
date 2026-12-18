@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
-import { supabaseMock, setTableResult, resetSupabaseMock, builderQueChamou, buildersDaTabela } from "@/test/supabase-mock";
+import { supabaseMock, setTableResult, setTableResultSequence, resetSupabaseMock, builderQueChamou, buildersDaTabela } from "@/test/supabase-mock";
 
 vi.mock("@/integrations/supabase/client", async () => {
   const { supabaseMock } = await import("@/test/supabase-mock");
@@ -28,6 +28,77 @@ const rpcs = (nome: string) => supabaseMock.rpc.mock.calls.filter((c) => c[0] ==
 beforeEach(() => {
   resetSupabaseMock();
   setTableResult("cargo_atribuicoes", { data: LISTA, error: null });
+  setTableResult("cargos", { data: { descricao_sumaria: "Projeta e fiscaliza obras." }, error: null });
+});
+
+const updatesDeCargos = () =>
+  buildersDaTabela("cargos").flatMap((b) => b.update.mock.calls.map((c) => c[0]));
+
+describe("AtribuicoesDialog — a descrição sumária (2026-12-18)", () => {
+  it("mostra a descrição gravada acima da lista, e o título nomeia as duas coisas", async () => {
+    abrir();
+    expect(await screen.findByLabelText("Descrição sumária")).toHaveValue("Projeta e fiscaliza obras.");
+    expect(screen.getByText("Descrição e atribuições — ENGENHEIRO")).toBeInTheDocument();
+    expect(builderQueChamou("cargos", "select").eq).toHaveBeenCalledWith("id", "c1");
+  });
+
+  it("grava ao sair, só se mudou — e manda SÓ a descrição (E13)", async () => {
+    setTableResultSequence("cargos", [
+      { data: { descricao_sumaria: "Antiga." }, error: null },
+      { data: [{ id: "c1" }], error: null },
+      { data: { descricao_sumaria: "Nova." }, error: null },
+    ]);
+    const user = abrir();
+    const campo = await screen.findByLabelText("Descrição sumária");
+    await waitFor(() => expect(campo).toHaveValue("Antiga."));
+    await user.click(campo);
+    await user.tab(); // saiu sem mudar
+    expect(updatesDeCargos()).toEqual([]);
+
+    await user.clear(campo);
+    await user.type(campo, "  Nova.  ");
+    await user.tab();
+    await waitFor(() => expect(updatesDeCargos()).toEqual([{ descricao_sumaria: "Nova." }]));
+    // depois de gravar, o campo mostra o que o banco guardou
+    await waitFor(() => expect(screen.getByLabelText("Descrição sumária")).toHaveValue("Nova."));
+  });
+
+  it("🔵 esvaziar APAGA (grava null) — o contrário da atribuição, de propósito", async () => {
+    setTableResultSequence("cargos", [
+      { data: { descricao_sumaria: "Antiga." }, error: null },
+      { data: [{ id: "c1" }], error: null },
+      { data: { descricao_sumaria: null }, error: null },
+    ]);
+    const user = abrir();
+    const campo = await screen.findByLabelText("Descrição sumária");
+    await waitFor(() => expect(campo).toHaveValue("Antiga."));
+    await user.clear(campo);
+    await user.tab();
+    await waitFor(() => expect(updatesDeCargos()).toEqual([{ descricao_sumaria: null }]));
+  });
+
+  it("🔴 falha ao gravar NÃO apaga o que a pessoa digitou", async () => {
+    setTableResultSequence("cargos", [
+      { data: { descricao_sumaria: null }, error: null },
+      { data: null, error: { message: "permission denied", code: "42501" } as never },
+    ]);
+    const user = abrir();
+    const campo = await screen.findByLabelText("Descrição sumária");
+    await user.type(campo, "Texto que não gravou.");
+    await user.tab();
+    await waitFor(() => expect(updatesDeCargos()).toHaveLength(1));
+    await waitFor(() => expect(screen.getByLabelText("Descrição sumária")).not.toBeDisabled());
+    expect(screen.getByLabelText("Descrição sumária")).toHaveValue("Texto que não gravou.");
+  });
+
+  it("🔴 falha de carga da descrição NÃO é descrição vazia — não há campo para reescrever", async () => {
+    setTableResult("cargos", { data: null, error: { message: "boom", code: "500" } as never });
+    abrir();
+    expect(await screen.findByText(/Não foi possível carregar a descrição/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Descrição sumária")).toBeNull();
+    // a lista de atribuições segue de pé: as duas leituras são independentes
+    expect(await screen.findByLabelText("Atribuição 1")).toHaveValue("Projetar");
+  });
 });
 
 describe("AtribuicoesDialog", () => {

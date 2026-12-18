@@ -93,7 +93,7 @@ function linha(
   apelidos: number,
   id = nome.toLowerCase(),
   declaracao: { escolaridade?: string | null; conselho?: string | null } = {},
-  uso: { editais?: string[]; atribuicoes?: number } = {},
+  uso: { editais?: string[]; atribuicoes?: number; descricao?: string | null } = {},
 ) {
   return {
     id,
@@ -102,6 +102,7 @@ function linha(
     ativo: true,
     escolaridade_minima: declaracao.escolaridade ?? null,
     conselho_classe_obrigatorio: declaracao.conselho ?? null,
+    descricao_sumaria: uso.descricao ?? null,
     created_at: null,
     updated_at: null,
     candidatos: [{ count: candidatos }],
@@ -611,7 +612,7 @@ describe("Cargos (interação)", () => {
     it("as ações da linha são só ícones — o nome está no rótulo acessível, não à vista", async () => {
       abrir();
       const l = (await screen.findByText("ARTE")).closest("tr") as HTMLElement;
-      for (const nome of ["Atribuições de ARTE", "Editar ARTE", "Excluir ARTE"]) {
+      for (const nome of ["Descrição e atribuições de ARTE", "Editar ARTE", "Excluir ARTE"]) {
         expect(within(l).getByRole("button", { name: nome })).toHaveTextContent(/^$/);
       }
       // "Renomear" era impreciso: o diálogo grava nome, escolaridade e conselho.
@@ -645,11 +646,24 @@ describe("Cargos (interação)", () => {
   });
 
   describe("atribuições", () => {
+    it("🔵 avisa o cargo SEM descrição sumária, e só ele (o edital a copia na inclusão)", async () => {
+      const comDescricao = linha("ARQUITETO", 0, 0, "cargo-arq", {}, { atribuicoes: 4, descricao: "Projeta edificações." });
+      const semDescricao = linha("ENGENHEIRO", 0, 0, "cargo-eng", {}, { atribuicoes: 3 });
+      setTableResult("cargos", { data: [comDescricao, semDescricao], error: null });
+      abrir();
+
+      const linhaSem = (await screen.findByText("ENGENHEIRO")).closest("tr") as HTMLElement;
+      const linhaCom = screen.getByText("ARQUITETO").closest("tr") as HTMLElement;
+      expect(within(linhaSem).getByText(/sem descrição/)).toBeInTheDocument();
+      expect(within(linhaCom).queryByText(/sem descrição/)).toBeNull();
+      expect(within(linhaCom).getByText("4")).toBeInTheDocument();
+    });
+
     it("o botão existe para todo cargo — inclusive com inscritos (a CG001 só tranca o nome)", async () => {
       abrir();
       await screen.findByText("DOCENTE II");
-      expect(screen.getByRole("button", { name: "Atribuições de DOCENTE II" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Atribuições de ARTE" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Descrição e atribuições de DOCENTE II" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Descrição e atribuições de ARTE" })).toBeInTheDocument();
     });
 
     it("abre o diálogo do cargo, com as atribuições dele em ordem", async () => {
@@ -663,10 +677,10 @@ describe("Cargos (interação)", () => {
       });
       const user = abrir();
       await screen.findByText("ENGENHEIRO");
-      await user.click(screen.getByRole("button", { name: "Atribuições de ENGENHEIRO" }));
+      await user.click(screen.getByRole("button", { name: "Descrição e atribuições de ENGENHEIRO" }));
 
       const dialogo = await screen.findByRole("dialog");
-      expect(within(dialogo).getByText("Atribuições — ENGENHEIRO")).toBeInTheDocument();
+      expect(within(dialogo).getByText("Descrição e atribuições — ENGENHEIRO")).toBeInTheDocument();
       expect(await within(dialogo).findByLabelText("Atribuição 1")).toHaveValue("Projetar obras");
       expect(within(dialogo).getByLabelText("Atribuição 2")).toHaveValue("Fiscalizar obras");
       expect(builderQueChamou("cargo_atribuicoes", "select").eq).toHaveBeenCalledWith("cargo_id", "cargo-engenheiro");

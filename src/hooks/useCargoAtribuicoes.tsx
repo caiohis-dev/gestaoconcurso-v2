@@ -22,11 +22,18 @@ export interface Atribuicao {
   ordem: number;
 }
 
-/** Traduz a recusa do banco para o que a pessoa pode fazer. */
+/**
+ * Traduz a recusa do banco para o que a pessoa pode fazer.
+ *
+ * 🔵 Serve ao cadastro (`cargo_atribuicoes`) e, desde 2026-12-18, à cópia do edital
+ * (`edital_cargo_atribuicoes`): as RPCs do edital usam os mesmos códigos, e as constraints têm
+ * nome próprio, reconhecido aqui também — antes chegariam cruas.
+ */
 export function mensagemErroAtribuicao(mensagem: string): string {
   const m = mensagem.toLowerCase();
-  if (m.includes("chk_cargo_atribuicao_texto")) return "A atribuição não pode ficar em branco.";
-  if (m.includes("cargo_atribuicoes_cargo_ordem_key")) {
+  if (/chk_(edital_)?cargo_atribuicao_texto/.test(m)) return "A atribuição não pode ficar em branco.";
+  if (/chk_(edital_)?cargo_descricao_sumaria/.test(m)) return "A descrição não pode ser só espaços. Para apagá-la, esvazie o campo.";
+  if (m.includes("cargo_atribuicoes_cargo_ordem_key") || m.includes("edital_cargo_atribuicoes_linha_ordem_key")) {
     return "Outra pessoa mexeu nas atribuições deste cargo ao mesmo tempo. Recarregue a página e tente de novo.";
   }
   // CA001 / CA002 já chegam em português, dizendo o que fazer — passam inteiras.
@@ -118,7 +125,7 @@ export function useCargoAtribuicoes(cargoId: string | undefined) {
 }
 
 /** A lista de ids com a atribuição `id` trocada de lugar com a vizinha. `null` se não há vizinha. */
-export function idsComTroca(atribuicoes: readonly Atribuicao[], id: string, direcao: -1 | 1): string[] | null {
+export function idsComTroca(atribuicoes: readonly { id: string }[], id: string, direcao: -1 | 1): string[] | null {
   const i = atribuicoes.findIndex((a) => a.id === id);
   const j = i + direcao;
   if (i < 0 || j < 0 || j >= atribuicoes.length) return null;
