@@ -32,12 +32,31 @@ import { conferirAcoesAfirmativas } from "@/lib/edital-acoes-afirmativas";
 
 type Entrada<F extends (arg: never) => unknown> = Parameters<F>[0];
 
-/** O nome que os painéis mostram para um cargo que sumiu do catálogo. */
-export const CARGO_REMOVIDO = "(cargo removido)";
+/**
+ * O nome para um cargo que uma tabela do edital cita mas que não está no Quadro I dele
+ * (conteúdo programático, desempate e investidura apontam para `cargos` só pelo id, sem
+ * FK para `edital_cargos`).
+ *
+ * 🔵 Até 2026-12-18 era `CARGO_REMOVIDO = "(cargo removido)"`, o nome para um cargo que
+ * sumira do CATÁLOGO. Desde então o nome vem da cópia guardada no edital, e o catálogo não
+ * é mais lido aqui.
+ */
+export const CARGO_FORA_DO_EDITAL = "(cargo fora do edital)";
 
+/**
+ * Um cargo do edital, com a CÓPIA de nome, escolaridade e conselho feita na inclusão.
+ *
+ * 🔴 **O edital NÃO lê o catálogo de cargos** (decisão do usuário, 2026-12-18): mudar um
+ * cargo na tela de Cargos não pode mudar um edital. O banco copia os três campos quando o
+ * cargo entra no Quadro I (migration `20261218101146`), e só "Puxar do cadastro", dentro
+ * do edital, os atualiza. Ler `cargos` aqui reabriria o defeito.
+ */
 interface CargoNoEdital {
   id: string;
   cargo_id: string;
+  cargo_nome: string;
+  cargo_escolaridade_minima: string | null;
+  cargo_conselho_classe_obrigatorio: string | null;
   taxa_inscricao: number | null;
   vagas_total: number | null;
   vagas_ampla_concorrencia: number | null;
@@ -45,15 +64,12 @@ interface CargoNoEdital {
   vagas_negros: number | null;
 }
 
-interface CargoDoCatalogo {
-  id: string;
-  nome: string;
-  escolaridade_minima: string | null;
-  conselho_classe_obrigatorio: string | null;
-}
-
-export function nomeDoCargo(cargos: readonly Pick<CargoDoCatalogo, "id" | "nome">[], cargoId: string): string {
-  return cargos.find((c) => c.id === cargoId)?.nome ?? CARGO_REMOVIDO;
+/** O nome que o EDITAL guarda para o cargo — nunca o do catálogo. */
+export function nomeDoCargo(
+  cargosDoEdital: readonly Pick<CargoNoEdital, "cargo_id" | "cargo_nome">[],
+  cargoId: string,
+): string {
+  return cargosDoEdital.find((ec) => ec.cargo_id === cargoId)?.cargo_nome ?? CARGO_FORA_DO_EDITAL;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -85,42 +101,33 @@ export function avisosDeCotasDaLinha(
   );
 }
 
-/** Inscrição: a taxa é por cargo, a escolaridade vem do catálogo. */
+/** Inscrição: a taxa é por cargo, a escolaridade é a que o EDITAL copiou. */
 export function cargosComTaxa(
-  cargosDoEdital: readonly Pick<CargoNoEdital, "id" | "cargo_id" | "taxa_inscricao">[],
-  cargos: readonly CargoDoCatalogo[],
+  cargosDoEdital: readonly Pick<CargoNoEdital, "id" | "cargo_nome" | "cargo_escolaridade_minima" | "taxa_inscricao">[],
 ): CargoComTaxa[] {
-  return cargosDoEdital.map((ec) => {
-    const c = cargos.find((x) => x.id === ec.cargo_id);
-    return {
-      edital_cargo_id: ec.id,
-      nome: c?.nome ?? CARGO_REMOVIDO,
-      escolaridade_minima: c?.escolaridade_minima ?? null,
-      taxa_inscricao: ec.taxa_inscricao ?? null,
-    };
-  });
+  return cargosDoEdital.map((ec) => ({
+    edital_cargo_id: ec.id,
+    nome: ec.cargo_nome,
+    escolaridade_minima: ec.cargo_escolaridade_minima ?? null,
+    taxa_inscricao: ec.taxa_inscricao ?? null,
+  }));
 }
 
-/** Investidura: o conselho vem do catálogo, e `null` (não declarado) NÃO vira "nenhum". */
+/** Investidura: o conselho é o que o EDITAL copiou, e `null` (não declarado) NÃO vira "nenhum". */
 export function cargosParaInvestidura(
-  cargosDoEdital: readonly Pick<CargoNoEdital, "cargo_id">[],
-  cargos: readonly CargoDoCatalogo[],
+  cargosDoEdital: readonly Pick<CargoNoEdital, "cargo_id" | "cargo_nome" | "cargo_conselho_classe_obrigatorio">[],
 ): CargoDoEdital[] {
-  return cargosDoEdital.map((ec) => {
-    const c = cargos.find((x) => x.id === ec.cargo_id);
-    return {
-      cargo_id: ec.cargo_id,
-      nome: c?.nome ?? CARGO_REMOVIDO,
-      conselho_classe_obrigatorio: c?.conselho_classe_obrigatorio ?? null,
-    };
-  });
+  return cargosDoEdital.map((ec) => ({
+    cargo_id: ec.cargo_id,
+    nome: ec.cargo_nome,
+    conselho_classe_obrigatorio: ec.cargo_conselho_classe_obrigatorio ?? null,
+  }));
 }
 
 /** Conteúdo programático: as disciplinas da matriz, com o cargo — as de cargo fora do edital saem. */
 export function disciplinasParaConteudo(
   disciplinas: readonly { edital_cargo_id: string; nome_disciplina: string }[],
-  cargosDoEdital: readonly Pick<CargoNoEdital, "id" | "cargo_id">[],
-  cargos: readonly Pick<CargoDoCatalogo, "id" | "nome">[],
+  cargosDoEdital: readonly Pick<CargoNoEdital, "id" | "cargo_id" | "cargo_nome">[],
 ): DisciplinaDaProva[] {
   return disciplinas.flatMap((d) => {
     const ec = cargosDoEdital.find((x) => x.id === d.edital_cargo_id);
@@ -129,7 +136,7 @@ export function disciplinasParaConteudo(
       {
         edital_cargo_id: d.edital_cargo_id,
         cargo_id: ec.cargo_id,
-        nomeDoCargo: nomeDoCargo(cargos, ec.cargo_id),
+        nomeDoCargo: ec.cargo_nome,
         nome_disciplina: d.nome_disciplina,
       },
     ];
@@ -188,8 +195,8 @@ export function entradaDoDesempate(entrada: {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface DadosDasConferencias {
+  /** 🔴 Com a cópia do cargo. Não há campo `cargos` (catálogo) desde 2026-12-18, de propósito. */
   cargosDoEdital: readonly CargoNoEdital[];
-  cargos: readonly CargoDoCatalogo[];
   etapas: readonly EtapaCronograma[];
   prova: {
     configs: readonly (NonNullable<Entrada<typeof conferirProva>["config"]> & { edital_cargo_id: string })[];
@@ -243,7 +250,7 @@ type Acusar = (capitulo: string, avisos: readonly { severidade: Severidade; regr
 
 /** As quatro que rodam UMA VEZ POR CARGO — cada painel desenha um cartão por cargo. */
 function conferirPorCargo(incluido: (chave: string) => boolean, d: DadosDasConferencias, acusar: Acusar) {
-  const nome = (ec: Pick<CargoNoEdital, "cargo_id">) => nomeDoCargo(d.cargos, ec.cargo_id);
+  const nome = (ec: Pick<CargoNoEdital, "cargo_nome">) => ec.cargo_nome;
   const declarados = percentuaisDeclarados(d.acoes.pcd, d.acoes.cotas);
 
   for (const ec of d.cargosDoEdital) {
@@ -294,7 +301,7 @@ function conferirDoEdital(incluido: (chave: string) => boolean, d: DadosDasConfe
       "investidura_e_posse",
       conferirInvestidura({
         documentos: d.documentosDeInvestidura,
-        cargos: cargosParaInvestidura(d.cargosDoEdital, d.cargos),
+        cargos: cargosParaInvestidura(d.cargosDoEdital),
         conselhos: d.conselhos,
       }),
     );
@@ -316,7 +323,7 @@ function conferirDoEdital(incluido: (chave: string) => boolean, d: DadosDasConfe
     acusar(
       "inscricao_e_pagamento",
       conferirInscricaoEPagamento({
-        cargos: cargosComTaxa(d.cargosDoEdital, d.cargos),
+        cargos: cargosComTaxa(d.cargosDoEdital),
         canais: d.inscricao.canais,
         emailDaVistaDeProva: d.inscricao.emailDaVistaDeProva,
       }),
@@ -330,7 +337,7 @@ function conferirDoEdital(incluido: (chave: string) => boolean, d: DadosDasConfe
     acusar("anexos", conferirCronograma(d.etapas));
     acusar(
       "anexos",
-      conferirConteudo({ ementas: d.ementas, disciplinas: disciplinasParaConteudo(d.prova.disciplinas, d.cargosDoEdital, d.cargos) }),
+      conferirConteudo({ ementas: d.ementas, disciplinas: disciplinasParaConteudo(d.prova.disciplinas, d.cargosDoEdital) }),
     );
   }
 

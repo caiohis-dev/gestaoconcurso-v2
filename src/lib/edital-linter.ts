@@ -50,6 +50,7 @@ import {
   type ItemBruto,
   type QuadroFonte,
 } from "@/lib/edital-itens";
+import { avaliarRegra, REGRA_POR_CHAVE } from "@/lib/edital-regras";
 import {
   ANEXOS_CATALOGO,
   anexosDoDocumento,
@@ -340,6 +341,56 @@ function analisarCapitulo(cap: CapituloResolvido, temArtigo: boolean): Achado[] 
       ];
 }
 
+/**
+ * 🔴 Modelo 1.4 (2026-12-18): o artigo que depende de uma regra Sim/Não SEM RESPOSTA fica no
+ * documento — decisão do usuário: fica e aparece como pendência. É ERRO, e não aviso, porque
+ * nos pares alternativos (o do "Sim" e o do "Não") os dois estão saindo: publicar seria um
+ * edital que diz as duas coisas. Uma mensagem por regra e capítulo, nomeando onde se responde.
+ * ⚠️ Só se analisa o que SAI (`porCapitulo`), e só com os valores carregados: antes disso
+ * tudo estaria "sem resposta", e o portão acusaria o que ainda está chegando.
+ */
+function analisarRegras(
+  documento: readonly CapituloResolvido[],
+  porCapitulo: ReadonlyMap<string, readonly ItemBruto[]>,
+  valores: ReadonlyMap<string, string> | undefined,
+): Achado[] {
+  const achados: Achado[] = [];
+  for (const cap of documento) {
+    if (!cap.incluido) continue;
+    const jaDito = new Set<string>();
+    for (const item of porCapitulo.get(cap.chave) ?? []) {
+      const expr = item.depende_da_regra;
+      if (!expr) continue;
+      const av = avaliarRegra(expr, valores);
+      if (av.estado === "desconhecida") {
+        for (const t of av.termos) {
+          if (jaDito.has(`?${t.regra}`)) continue;
+          jaDito.add(`?${t.regra}`);
+          achados.push({
+            severidade: "erro",
+            capitulo: cap.chave,
+            regra: "depende-de-regra-desconhecida",
+            mensagem: `Em "${cap.titulo}", um artigo depende da regra "${t.regra}", que não existe. Ele está saindo no documento; corrija a dependência ou remova-a.`,
+          });
+        }
+      } else if (av.estado === "nao_declarada" && valores) {
+        for (const t of av.termos) {
+          if (jaDito.has(t.regra)) continue;
+          jaDito.add(t.regra);
+          const r = REGRA_POR_CHAVE.get(t.regra)!;
+          achados.push({
+            severidade: "erro",
+            capitulo: cap.chave,
+            regra: "regra-nao-declarada",
+            mensagem: `Em "${cap.titulo}", responda Sim ou Não a "${r.rotulo}" (em ${r.ondeSeResponde}). Sem a resposta, os artigos que dependem dela estão todos saindo.`,
+          });
+        }
+      }
+    }
+  }
+  return achados;
+}
+
 export function analisarEdital(entrada: EntradaLinter): Achado[] {
   const documento = entrada.documento ?? montarDocumento(entrada.overrides ?? []);
   const brutos = agruparPorCapitulo(entrada.itens ?? []);
@@ -349,7 +400,10 @@ export function analisarEdital(entrada: EntradaLinter): Achado[] {
   // (`foraDoDocumento`). Antes, os artigos territoriais do modelo eram acusados como erro em
   // todo edital sem restrição territorial, e o operador os apagava à mão.
   const incluidos = new Map(documento.map((c) => [c.chave, c.incluido]));
-  const porCapitulo = new Map([...brutos].map(([chave, itens]) => [chave, itensQueSaem(itens, incluidos)]));
+  // 🔵 Modelo 1.4: as respostas Sim/Não (`regra:<nome>` no mapa de campos) também tiram artigo.
+  const porCapitulo = new Map(
+    [...brutos].map(([chave, itens]) => [chave, itensQueSaem(itens, incluidos, entrada.valoresDeCampo)]),
+  );
 
   // A outra face da mesma regra: dependência de capítulo que NÃO EXISTE não tira o artigo
   // (sairia para sempre, sem aviso). Ele fica, e isto acusa.
@@ -367,6 +421,8 @@ export function analisarEdital(entrada: EntradaLinter): Achado[] {
       }
     }
   }
+
+  achados.push(...analisarRegras(documento, porCapitulo, entrada.valoresDeCampo));
 
   // 🔴 As referências dos editais reais apontam para ITEM, não para capítulo: 95 delas
   // nos três de referência, e nenhuma para capítulo.

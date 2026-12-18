@@ -182,6 +182,35 @@ Sete fatias em dois dias, e o padrão que elas seguem é sempre o mesmo: **o que
 | Unicidade funcional (caixa e espaço normalizados) | `unidades_lotacao_nome_key`, `provas_disciplinas_cargo_nome_key`, `conteudo_programatico_*_key`. ⚠️ **NÃO normalizam acento** — mesmo limite de `cargos_nome_chave_key`, e aqui é identidade, não busca | territorialidade CASO 4a |
 | Todas as FKs do módulo são **RESTRICT** | `editais` passou de 3 para **10** dependentes RESTRICT. ⚠️ Cada caso de FK da bateria usa um edital **criado na hora**: num edital existente quem barra é `provas_edital_id_fkey`, e o caso passaria verde sem exercitar nada | todas |
 
+### 🔵 Cargos: atribuições e exclusão com senha (2026-12-17)
+
+| Garantia | Onde | Bateria |
+|---|---|---|
+| Excluir cargo exige **senha recente** e é **o único caminho** | RPC `excluir_cargo` (`amr` do JWT ≤ 300 s, `CA012`) + policy de DELETE removida + `REVOKE DELETE` de `authenticated` | [`bateria-cargo-atribuicoes.sql`](../../../docs/bateria-cargo-atribuicoes.sql) CASOS 12–16 |
+| Cargo **em edital** (4 tabelas) ou **com inscrito** não se exclui, e a recusa nomeia o obstáculo | RPC `excluir_cargo`, `CA013`/`CA014`; as 5 FKs RESTRICT ficam como rede | mesma, CASOS 17–18 |
+| Atribuição: texto não vazio, uma por posição no cargo, acrescentar vai para o fim | `chk_cargo_atribuicao_texto`, `cargo_atribuicoes_cargo_ordem_key`, trigger `cargo_atribuicao_ordem_no_fim` (trava por cargo) | mesma, CASOS 1–5 |
+| Reordenar atribuições é atômico e não aceita lista parcial nem alheia | RPC `reordenar_atribuicoes`, `CA001`/`CA002`/`42501` | mesma, CASOS 6–10 |
+
+### 🔵 Editais: artigo que depende de resposta Sim/Não (2026-12-18, modelo 1.4)
+
+`edital_itens.depende_da_regra` tem **só** a CHECK de formato `chk_edital_item_depende_da_regra`
+(`^!?[a-z0-9_]+(,!?[a-z0-9_]+)*$`), como a `depende_do_capitulo` da E12. O catálogo de regras mora
+no TS (`edital-regras.ts`), e quem aplica a regra é a **montagem do documento**. Não é barreira de
+integridade: é decisão de texto, e regra desconhecida não tira artigo (o portão acusa). Bateria:
+`docs/bateria-edital-regras.sql` (9 casos) + `bateria-edital-modelo.sql` CASO 2g (a cópia da marca).
+
+### 🔴 Editais: o edital guarda a própria cópia do cargo (2026-12-18)
+
+**Mudar um cargo fora do edital não muda o edital** (decisão do usuário). Até então o edital lia nome e escolaridade ao vivo do catálogo, e renomear um cargo alterava editais já publicados.
+
+| Garantia | Onde | Bateria |
+|---|---|---|
+| Incluir cargo no edital **copia** nome, escolaridade e conselho do catálogo, ignorando o que o cliente mandar | trigger BEFORE INSERT `edital_cargo_copia_do_cargo` (SECURITY DEFINER) | [`bateria-edital-cargos-copia.sql`](../../../docs/bateria-edital-cargos-copia.sql) CASO 1 |
+| Mudar o cargo no catálogo **não** muda o edital | as colunas de cópia em `edital_cargos`; ninguém do edital lê `cargos` (teste de estrutura `edital-nao-le-catalogo-de-cargos.test.ts`) | mesma, CASO 2 |
+| A cópia **não se edita**, nem por upsert, e o cargo de uma linha não se troca | trigger BEFORE UPDATE `edital_cargo_recusa_mexer_na_copia`, `EC001`/`EC002` | mesma, CASOS 3–6, 9 |
+| Atualizar a cópia só por "Puxar do cadastro", que preserva vagas, taxa e vencimento | RPC `puxar_cargo_do_cadastro`, `42501`/`P0002` | mesma, CASOS 7–8, 10–11 |
+| Conselho citado só pela cópia do edital não se exclui do cadastro | coluna gerada `cargo_conselho_classe_sigla` + FK RESTRICT | mesma, CASO 12 |
+
 ### 🔴 E o que o banco deliberadamente NÃO garante
 
 Isto é tão importante quanto a lista acima, e cada linha tem um caso de bateria que **prova a ausência** — para que ninguém acrescente a barreira sem saber o que quebra.

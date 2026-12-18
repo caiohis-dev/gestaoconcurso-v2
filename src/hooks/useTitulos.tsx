@@ -117,6 +117,8 @@ export function useTitulos(editalId: string | undefined, editalCargoIds: readonl
     itens: itens.data ?? [],
     isLoading: config.isLoading || itens.isLoading,
     salvarConfig: salvarConfig.mutate,
+    /** Para as chaves otimistas — ver `ChavesDoEdital`. */
+    salvarConfigAsync: salvarConfig.mutateAsync,
     salvarTitulo: salvarTitulo.mutate,
     removerTitulo: removerTitulo.mutate,
   };

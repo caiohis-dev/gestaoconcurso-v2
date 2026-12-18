@@ -57,7 +57,13 @@ import type { CapituloDoModelo } from "@/lib/edital-modelo/tipos";
 export const CONDICOES_ESPECIAIS_PROVA: CapituloDoModelo = {
   chave: "condicoes_especiais_prova",
   fonte: "Edital 004/2026, capítulo 11, transcrito em 2026-09-19",
-  artigosEsperados: 27,
+  // 🔵 Modelo 1.4 (2026-12-18): artigos ALTERNATIVOS por regra Sim/Não — acompanhante e compensação da lactante.
+  // A fonte tinha 27; os artigos a mais são as variantes do "Não", e só uma de cada par sai.
+  artigosNaFonte: 27,
+  porQueDiverge:
+    "Modelo 1.4: as respostas Sim/Não das telas passaram a decidir o texto. Onde a frase muda com " +
+    "a resposta, há dois artigos alternativos (soComRegra x / !x) e só um sai no documento.",
+  artigosEsperados: 29,
   camposUsados: [
     "entidade_executora",
     "executora_endereco",
@@ -225,6 +231,7 @@ export const CONDICOES_ESPECIAIS_PROVA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "lactante_acompanhante",
       texto:
         "O acompanhante e o lactente deverão ingressar no local de prova no mesmo horário " +
         "estabelecido para os candidatos.",
@@ -232,6 +239,16 @@ export const CONDICOES_ESPECIAIS_PROVA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "!lactante_acompanhante",
+      texto:
+        "No dia da prova, a candidata lactante deverá levar a fotocópia da certidão de nascimento " +
+        "do lactente, cujo nascimento deverá ter ocorrido a partir de " +
+        "**{{campo:data_corte_lactante}}**.",
+    },
+    {
+      tipo: "item",
+      nivel: 0,
+      soComRegra: "lactante_acompanhante",
       texto:
         "No dia da prova, a candidata lactante deverá levar a fotocópia da certidão de nascimento " +
         "do lactente, cujo nascimento deverá ter ocorrido a partir de " +
@@ -243,6 +260,16 @@ export const CONDICOES_ESPECIAIS_PROVA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "!lactante_compensacao",
+      texto:
+        "Para garantir a isonomia e a organização do certame, haverá **um único período " +
+        "programado** durante a prova para a amamentação, a ser definido pela coordenação do " +
+        "local. O tempo de amamentação não será compensado no horário de término da prova.",
+    },
+    {
+      tipo: "item",
+      nivel: 0,
+      soComRegra: "lactante_compensacao",
       texto:
         "Para garantir a isonomia e a organização do certame, haverá **um único período " +
         "programado** de até **{{campo:tempo_compensacao_lactante}}** minutos durante a prova " +
@@ -261,6 +288,7 @@ export const CONDICOES_ESPECIAIS_PROVA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "lactante_acompanhante",
       texto: "A candidata lactante que não levar acompanhante para a guarda da criança não fará a prova.",
     },
     {

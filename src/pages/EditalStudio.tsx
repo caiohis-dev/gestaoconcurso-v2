@@ -51,7 +51,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Switch } from "@/components/ui/switch";
+import { ChaveOtimista } from "@/components/ChavesDoEdital";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ArrowLeft, Loader2, AlertTriangle, CircleAlert, CheckCircle2, Eye } from "lucide-react";
@@ -206,9 +206,10 @@ function PainelDoCapitulo({
   editalId,
   itens,
   capitulosIncluidos,
+  valoresDeCampo,
   rascunhos,
   setRascunhos,
-  gravarCapitulo,
+  alternarInclusao,
   artigos,
   quantidadeSuja,
   onSalvar,
@@ -218,9 +219,12 @@ function PainelDoCapitulo({
   itens: readonly ItemBruto[];
   /** Para a tela numerar como o documento: artigo de capítulo desligado não ocupa número (E12). */
   capitulosIncluidos: ReadonlyMap<string, boolean>;
+  /** As respostas Sim/Não (`regra:<nome>`): artigo respondido contra também não ocupa número (1.4). */
+  valoresDeCampo: ReadonlyMap<string, string> | undefined;
   rascunhos: Rascunhos;
   setRascunhos: (r: Rascunhos) => void;
-  gravarCapitulo: (c: CapituloResolvido) => void;
+  /** Liga/desliga SEM regravar a posição — ver `useEdital.alternarInclusao`. */
+  alternarInclusao: ReturnType<typeof useEdital>["alternarInclusao"];
   artigos: ReturnType<typeof useEditalItens>;
   quantidadeSuja: number;
   /**
@@ -264,10 +268,14 @@ function PainelDoCapitulo({
             {artigos.isGravando ? "Salvando…" : "Salvar capítulo"}
           </Button>
           <label className="flex items-center gap-2 text-sm">
-            <Switch
-              checked={selecionado.incluido}
-              onCheckedChange={(incluido) => gravarCapitulo({ ...selecionado, incluido })}
-              aria-label={`Incluir "${selecionado.titulo}" no edital`}
+            {/* 🔵 Otimista desde 2026-12-18, e grava SÓ `incluido`: o `gravarCapitulo` regravava
+                a posição lida antes, e desfazia reordenação feita em outra aba. A `key` faz a
+                chave recomeçar ao trocar de capítulo — o pedido de um não vaza para o outro. */}
+            <ChaveOtimista
+              key={selecionado.chave}
+              valor={selecionado.incluido}
+              rotulo={`Incluir "${selecionado.titulo}" no edital`}
+              gravar={(incluido) => alternarInclusao({ cap: selecionado, incluido })}
             />
             Incluir
           </label>
@@ -293,6 +301,7 @@ function PainelDoCapitulo({
       <ArtigosDoCapitulo
         itens={itens}
         capitulosIncluidos={capitulosIncluidos}
+        valores={valoresDeCampo}
         numeroCapitulo={selecionado.numero}
         capituloChave={selecionado.chave}
         rascunhos={rascunhos}
@@ -623,7 +632,7 @@ function useRascunhosDoCapitulo(
 export default function EditalStudio() {
   const { editalId } = useParams<{ editalId: string }>();
   const navegar = useNavigate();
-  const { edital, documento, isLoading, gravarCapitulo } = useEdital(editalId);
+  const { edital, documento, isLoading, alternarInclusao } = useEdital(editalId);
   const artigos = useEditalItens(editalId);
   const linhasPorFonte = useLinhasPorFonte(editalId);
   // ⚠️ `valores` é `undefined` enquanto carrega, e é assim que tem de chegar ao linter: a
@@ -739,9 +748,10 @@ export default function EditalStudio() {
               editalId={editalId}
               itens={artigos.porCapitulo.get(selecionado?.chave ?? "") ?? []}
               capitulosIncluidos={new Map(documento.map((c) => [c.chave, c.incluido]))}
+              valoresDeCampo={valoresDeCampo}
               rascunhos={draft.rascunhos}
               setRascunhos={draft.setRascunhos}
-              gravarCapitulo={gravarCapitulo}
+              alternarInclusao={alternarInclusao}
               artigos={artigos}
               quantidadeSuja={draft.quantidadeSuja}
               onSalvar={draft.salvar}

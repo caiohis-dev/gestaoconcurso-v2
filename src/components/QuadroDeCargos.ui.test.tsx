@@ -10,7 +10,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
-import { builderQueChamou, buildersDaTabela, resetSupabaseMock, setTableResult } from "@/test/supabase-mock";
+import { builderQueChamou, buildersDaTabela, resetSupabaseMock, setRpcResult, setTableResult, supabaseMock } from "@/test/supabase-mock";
 
 vi.mock("@/integrations/supabase/client", async () => {
   const { supabaseMock } = await import("@/test/supabase-mock");
@@ -19,9 +19,12 @@ vi.mock("@/integrations/supabase/client", async () => {
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 import { QuadroDeCargos } from "@/components/QuadroDeCargos";
+import { divergenciaDoCadastro } from "@/lib/cargo-no-edital";
 
 const LINHA = {
-  id: "ec-1", cargo_id: "c-1", codigo_inscricao: "MT 22", habilitacao: null,
+  id: "ec-1", cargo_id: "c-1", cargo_nome: "Docente I – Matemática",
+  cargo_escolaridade_minima: null, cargo_conselho_classe_obrigatorio: null,
+  codigo_inscricao: "MT 22", habilitacao: null,
   carga_horaria_valor: null, carga_horaria_unidade: null, regime_plantao_permitido: null,
   vencimento_base: 1807.29, taxa_inscricao: null, vagas_total: 17, vagas_ampla_concorrencia: 12,
   vagas_pcd: 2, vagas_negros: 3, cadastro_reserva: null,
@@ -93,5 +96,76 @@ describe("QuadroDeCargos — habilitação e carga horária (E10)", () => {
     await userEvent.tab();
     await waitFor(() => expect(gravou()).toBe(true));
     expect(ultimaLinhaGravada()).toMatchObject({ habilitacao: null });
+  });
+});
+
+/**
+ * 🔴 O edital guarda a PRÓPRIA cópia do cargo (decisão do usuário, 2026-12-18): o que esta
+ * tela mostra é `edital_cargos.cargo_nome`, não `cargos.nome`. Renomear o cargo no módulo
+ * Cargos não pode mudar um edital; só "Puxar do cadastro", aqui dentro, atualiza a cópia.
+ */
+describe("QuadroDeCargos — a cópia do cargo no edital", () => {
+  it("🔴 mostra o nome que o EDITAL guarda, mesmo com o catálogo renomeado", async () => {
+    setTableResult("cargos", {
+      data: [{ id: "c-1", nome: "Docente I – Matemática (RENOMEADO)", ativo: true, escolaridade_minima: null, conselho_classe_obrigatorio: null }],
+      error: null,
+    });
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    // Os campos da linha são rotulados pelo nome da CÓPIA.
+    expect(await screen.findByLabelText("Habilitação de Docente I – Matemática")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Habilitação de Docente I – Matemática (RENOMEADO)")).not.toBeInTheDocument();
+    // E a divergência é avisada, com o botão para puxar.
+    expect(screen.getByText(/O cadastro mudou depois que o cargo entrou neste edital/)).toHaveTextContent(
+      'nome "Docente I – Matemática (RENOMEADO)"',
+    );
+  });
+
+  it("🔴 'Puxar do cadastro' chama a RPC com a linha do edital — e não grava pela tabela", async () => {
+    setTableResult("cargos", {
+      data: [{ id: "c-1", nome: "Docente I – Matemática", ativo: true, escolaridade_minima: "SUPERIOR", conselho_classe_obrigatorio: null }],
+      error: null,
+    });
+    setRpcResult("puxar_cargo_do_cadastro", { data: null, error: null });
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await userEvent.click(await screen.findByRole("button", { name: /Puxar do cadastro/ }));
+    await waitFor(() =>
+      expect(supabaseMock.rpc).toHaveBeenCalledWith("puxar_cargo_do_cadastro", { p_edital_cargo_id: "ec-1" }),
+    );
+    expect(gravou()).toBe(false);
+  });
+
+  it("controle: cadastro igual à cópia → sem aviso e sem botão", async () => {
+    setTableResult("cargos", {
+      data: [{ id: "c-1", nome: "Docente I – Matemática", ativo: true, escolaridade_minima: null, conselho_classe_obrigatorio: null }],
+      error: null,
+    });
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await screen.findByLabelText("Habilitação de Docente I – Matemática");
+    expect(screen.queryByRole("button", { name: /Puxar do cadastro/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/O cadastro mudou/)).not.toBeInTheDocument();
+  });
+});
+
+describe("divergenciaDoCadastro", () => {
+  const copia = { cargo_nome: "Enfermeiro", cargo_escolaridade_minima: "SUPERIOR", cargo_conselho_classe_obrigatorio: "COREN" };
+
+  it("nada mudou → null", () => {
+    expect(divergenciaDoCadastro(copia, { nome: "Enfermeiro", escolaridade_minima: "SUPERIOR", conselho_classe_obrigatorio: "COREN" })).toBeNull();
+  });
+
+  it("cada campo que mudou entra, com o valor do CADASTRO", () => {
+    expect(divergenciaDoCadastro(copia, { nome: "Enfermeiro II", escolaridade_minima: "MEDIO", conselho_classe_obrigatorio: "NENHUM" }))
+      .toBe('nome "Enfermeiro II" · Ensino Médio · não exige conselho');
+  });
+
+  it("🔴 'não declarado' (null) é diferente de 'não exige' (NENHUM)", () => {
+    expect(divergenciaDoCadastro({ ...copia, cargo_conselho_classe_obrigatorio: null },
+      { nome: "Enfermeiro", escolaridade_minima: "SUPERIOR", conselho_classe_obrigatorio: "NENHUM" }))
+      .toBe("não exige conselho");
+  });
+
+  it("campo ausente na leitura conta como null — não inventa divergência", () => {
+    expect(divergenciaDoCadastro({ ...copia, cargo_escolaridade_minima: null, cargo_conselho_classe_obrigatorio: null },
+      { nome: "Enfermeiro" } as never)).toBeNull();
   });
 });

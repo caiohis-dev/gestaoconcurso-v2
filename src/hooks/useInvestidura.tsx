@@ -111,6 +111,8 @@ export function useInvestidura(editalId: string | undefined) {
     documentos: documentos.data ?? [],
     isLoading: documentos.isLoading,
     salvar: salvar.mutate,
+    /** Para as chaves otimistas — ver `ChavesDoEdital`. */
+    salvarAsync: salvar.mutateAsync,
     remover: remover.mutate,
     acrescentarVarios: acrescentarVarios.mutate,
     isSalvando: salvar.isPending || acrescentarVarios.isPending,

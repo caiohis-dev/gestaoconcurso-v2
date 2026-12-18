@@ -267,7 +267,7 @@ describe("os quadros", () => {
     expect(q.pendencia).toBeNull();
     expect(q.linhas[0].slice(0, 7)).toEqual(["—", "DOCENTE I", "17", "12", "2", "3", "Licenciatura"]);
     expect(q.linhas[0][8].replace(/\s/g, " ")).toBe("R$ 3.036,00");
-    expect(q.linhas[1]).toEqual(["—", "(cargo fora do catálogo)", "—", "—", "—", "—", "—", "—", "—"]);
+    expect(q.linhas[1]).toEqual(["—", "(cargo fora do edital)", "—", "—", "—", "—", "—", "—", "—"]);
   });
 
   it("🔴 Quadro I com CÓDIGO e CARGA HORÁRIA, na ordem dos publicados — as linhas do 002 (E10)", () => {

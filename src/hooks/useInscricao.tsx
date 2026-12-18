@@ -183,5 +183,10 @@ export function useInscricao(editalId: string | undefined) {
     salvarCanal: salvarCanal.mutate,
     removerCanal: removerCanal.mutate,
     salvarConfig: salvarConfig.mutate,
+    // As versões que devolvem promessa, para as chaves otimistas (`ChavesDoEdital`): elas
+    // precisam saber se a gravação falhou para desvirar.
+    salvarCriterioAsync: salvarCriterio.mutateAsync,
+    removerCriterioAsync: removerCriterio.mutateAsync,
+    salvarConfigAsync: salvarConfig.mutateAsync,
   };
 }

@@ -23,7 +23,7 @@ import {
   type TipoItem,
 } from "@/lib/edital-itens";
 
-const CAMPOS = "id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte, depende_do_capitulo, created_at";
+const CAMPOS = "id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte, depende_do_capitulo, depende_da_regra, created_at";
 
 /** O que a tela altera num artigo. O resto (ordem, nível) tem ação própria. */
 export interface ArtigoEditado {

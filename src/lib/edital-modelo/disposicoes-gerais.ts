@@ -49,7 +49,13 @@ import type { CapituloDoModelo } from "@/lib/edital-modelo/tipos";
 export const DISPOSICOES_GERAIS: CapituloDoModelo = {
   chave: "disposicoes_gerais",
   fonte: "Edital 004/2026, capítulo 16, transcrito em 2026-09-19",
-  artigosEsperados: 17,
+  // 🔵 Modelo 1.4 (2026-12-18): artigos ALTERNATIVOS por regra Sim/Não — prorrogável.
+  // A fonte tinha 17; os artigos a mais são as variantes do "Não", e só uma de cada par sai.
+  artigosNaFonte: 17,
+  porQueDiverge:
+    "Modelo 1.4: as respostas Sim/Não das telas passaram a decidir o texto. Onde a frase muda com " +
+    "a resposta, há dois artigos alternativos (soComRegra x / !x) e só um sai no documento.",
+  artigosEsperados: 19,
   camposUsados: [
     "site_oficial",
     "natureza_juridica",
@@ -107,8 +113,20 @@ export const DISPOSICOES_GERAIS: CapituloDoModelo = {
       ancora: "validade_do_certame",
       texto:
         "O **{{campo:natureza_juridica}}** terá validade de **{{campo:prazo_validade_anos}}** " +
-        "ano(s), a contar da data da homologação do resultado, podendo ser prorrogado por igual " +
-        "período, a critério do **{{campo:orgao_demandante}}**.",
+        "ano(s), a contar da data da homologação do resultado.",
+    },
+    // 🔵 Modelo 1.4: a prorrogação saiu da frase e virou um par de subitens, um por resposta.
+    {
+      tipo: "item",
+      nivel: 1,
+      soComRegra: "prorrogavel",
+      texto: "O prazo de validade poderá ser prorrogado por igual período, a critério do **{{campo:orgao_demandante}}**.",
+    },
+    {
+      tipo: "item",
+      nivel: 1,
+      soComRegra: "!prorrogavel",
+      texto: "O prazo de validade não será prorrogado.",
     },
     {
       tipo: "item",

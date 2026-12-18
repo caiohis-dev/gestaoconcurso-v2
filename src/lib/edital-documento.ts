@@ -126,7 +126,10 @@ export interface DadosDosQuadros {
     vagas_negros: number | null;
     vencimento_base: number | null;
   }[];
-  /** `cargos.id` → nome. */
+  /**
+   * `cargos.id` → o nome que o EDITAL guarda (`edital_cargos.cargo_nome`). 🔴 Desde
+   * 2026-12-18 NÃO é o catálogo: renomear um cargo fora do edital não muda o documento.
+   */
   nomesDosCargos: ReadonlyMap<string, string>;
   disciplinas: readonly (Disciplina & { id: string; edital_cargo_id: string })[];
   /** O total e a nota de corte de cada cargo (`provas_objetivas_config`) — M13. */
@@ -188,7 +191,7 @@ export function quadroDeCargos(d: DadosDosQuadros): QuadroMontado {
     pendencia: null,
     linhas: d.cargosDoEdital.map((c) => [
       ouTraco(c.codigo_inscricao),
-      d.nomesDosCargos.get(c.cargo_id) ?? "(cargo fora do catálogo)",
+      d.nomesDosCargos.get(c.cargo_id) ?? "(cargo fora do edital)",
       ouTraco(c.vagas_total),
       ouTraco(c.vagas_ampla_concorrencia),
       ouTraco(c.vagas_pcd),
@@ -525,7 +528,7 @@ export function blocosDoConteudo(d: DadosDosQuadros, a: DadosDosAnexos): BlocoDe
   for (const cargoId of [...new Set(doEdital), ...outros]) {
     const doCargo = ordenadas.filter((e) => !e.aplica_a_todos_os_cargos && e.cargo_id === cargoId);
     if (doCargo.length > 0) {
-      blocos.push({ cargo: d.nomesDosCargos.get(cargoId) ?? "(cargo fora do catálogo)", disciplinas: disc(doCargo) });
+      blocos.push({ cargo: d.nomesDosCargos.get(cargoId) ?? "(cargo fora do edital)", disciplinas: disc(doCargo) });
     }
   }
   return blocos;
@@ -592,7 +595,9 @@ export function montarEditalCompleto(entrada: {
   // 🔴 E12: o artigo que depende de capítulo desligado sai AQUI, antes de qualquer número,
   // âncora ou quadro ser calculado — senão ele ocuparia número sem sair impresso.
   const incluidos = new Map(documento.map((c) => [c.chave, c.incluido]));
-  const itensDe = (chave: string) => itensQueSaem(ordenarItens([...(porCapitulo.get(chave) ?? [])]), incluidos);
+  // 🔵 Modelo 1.4: e o artigo cuja REGRA Sim/Não foi respondida contra ele também — `valores`
+  // carrega as respostas (`regra:<nome>`).
+  const itensDe = (chave: string) => itensQueSaem(ordenarItens([...(porCapitulo.get(chave) ?? [])]), incluidos, valores);
   const comItens = documento.map((c) => ({ chave: c.chave, numero: c.numero, incluido: c.incluido, itens: itensDe(c.chave) }));
 
   const ancoras = mapaDeAncoras(ancorasDoDocumento(comItens));

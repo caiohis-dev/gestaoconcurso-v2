@@ -62,13 +62,15 @@ import type { CapituloDoModelo } from "@/lib/edital-modelo/tipos";
 export const ISENCAO_TAXA: CapituloDoModelo = {
   chave: "isencao_taxa",
   fonte: "Edital 004/2026, capítulo 7, transcrito em 2026-09-18",
-  artigosEsperados: 28,
+  // 🔵 29 desde o modelo 1.4: o REDOME ganhou a variante sem "ano vigente".
+  artigosEsperados: 29,
   // 22 itens numerados + 7 alíneas em MAIÚSCULA + 1 parágrafo sem número (a linha do envelope).
   artigosNaFonte: 30,
   porQueDiverge:
     "Os itens 7.2, 7.3 e 7.4 repetem o MESMO parágrafo de 'imprimir o formulário e anexar RG e " +
     "CPF' uma vez por requisito, variando só o documento próprio de cada um. Viraram um caput " +
-    "com cinco subitens, um por documento — de 8 elementos para 6.",
+    "com cinco subitens, um por documento — de 8 elementos para 6. E, desde o modelo 1.4, o " +
+    "subitem do REDOME tem duas variantes (com e sem 'emitida no ano vigente'), e só uma sai.",
   camposUsados: [
     "site_oficial",
     "executora_endereco",
@@ -90,9 +92,13 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
         "O candidato poderá requerer a Isenção da Taxa de Inscrição, desde que atenda a um dos " +
         "requisitos abaixo:",
     },
+    // 🔵 Modelo 1.4: cada requisito só sai se o critério estiver marcado na tela (presença de
+    // linha em `regras_isencao`). Com NENHUM marcado, os três ficam sem resposta e saem — ver
+    // `paresDasRegras`.
     {
       tipo: "item",
       nivel: 2,
+      soComRegra: "isencao_cadunico",
       texto:
         "estar inscrito no Cadastro Único para Programas Sociais do Governo Federal (CadÚnico) e " +
         "ser membro de família de baixa renda, nos termos do art. 11 da Lei nº 8.112/90 e dos " +
@@ -101,6 +107,7 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 2,
+      soComRegra: "isencao_doador",
       texto:
         "nos termos da Lei Municipal nº 5.989/2022, ser doador regular de sangue ou estar " +
         "cadastrado no Registro Brasileiro de Doadores de Medula Óssea (REDOME);",
@@ -108,6 +115,7 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 2,
+      soComRegra: "isencao_eleitoral",
       texto: "nos termos da Lei Municipal nº 6.359/2024, ter prestado serviço eleitoral.",
     },
     {
@@ -123,6 +131,7 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 1,
+      soComRegra: "isencao_cadunico",
       texto:
         "Quem optar pelo CadÚnico deverá anexar o Comprovante de Cadastro Único contendo a chave " +
         "de validação eletrônica, emitido oficialmente em " +
@@ -131,6 +140,7 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 1,
+      soComRegra: "isencao_cadunico",
       texto:
         "O comprovante do CadÚnico deverá, obrigatoriamente, apresentar data da última " +
         "atualização cadastral igual ou inferior a 24 (vinte e quatro) meses da data de " +
@@ -139,6 +149,7 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 1,
+      soComRegra: "isencao_doador,isencao_redome_ano_vigente",
       texto:
         "Quem optar pelo REDOME deverá anexar cópia da carteira de doador emitida oficialmente " +
         "pelo REDOME, por seu sítio eletrônico ou aplicativo oficial, contendo obrigatoriamente " +
@@ -148,6 +159,16 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 1,
+      soComRegra: "isencao_doador,!isencao_redome_ano_vigente",
+      texto:
+        "Quem optar pelo REDOME deverá anexar cópia da carteira de doador emitida oficialmente " +
+        "pelo REDOME, por seu sítio eletrônico ou aplicativo oficial, contendo obrigatoriamente " +
+        "o código de autenticidade ou QR Code verificável, para comprovação do cadastro.",
+    },
+    {
+      tipo: "item",
+      nivel: 1,
+      soComRegra: "isencao_doador",
       texto:
         "Quem optar pela doação regular de sangue deverá anexar cópia do comprovante com, no " +
         "mínimo, **{{campo:minimo_doacoes_sangue}}** doações no período de 12 (doze) meses, " +
@@ -156,6 +177,7 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 1,
+      soComRegra: "isencao_eleitoral",
       texto:
         "Quem optar pelo serviço eleitoral deverá anexar declaração expedida pela Justiça " +
         "Eleitoral, com o nome completo do candidato, o número de sua inscrição eleitoral, as " +
@@ -212,6 +234,7 @@ export const ISENCAO_TAXA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "isencao_documentacao_um_cargo",
       texto:
         "A documentação apresentada é válida para apenas um cargo. O candidato que pretender " +
         "solicitar isenção para mais de um cargo deverá realizar procedimentos independentes " +

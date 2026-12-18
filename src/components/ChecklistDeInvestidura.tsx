@@ -12,17 +12,16 @@
  */
 import { useState } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useCargos } from "@/hooks/useCargos";
 import { useConselhos } from "@/hooks/useConselhos";
 import { useInvestidura, type DocumentoGravado } from "@/hooks/useInvestidura";
 import {
   conferirInvestidura, conselhosDoEdital, documentosDoConselho, DOCUMENTOS_PADRAO,
   type CargoDoEdital,
 } from "@/lib/edital-investidura";
-import { cargosParaInvestidura } from "@/lib/edital-conferencias";
+import { cargosParaInvestidura, CARGO_FORA_DO_EDITAL } from "@/lib/edital-conferencias";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { ChaveOtimista } from "@/components/ChavesDoEdital";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -32,12 +31,13 @@ import { Plus, Trash2, AlertTriangle, CircleAlert, ListChecks, ShieldCheck } fro
 const TODOS = "__todos__";
 
 function LinhaDeDocumento({
-  d, nomeDoCargo, cargos, salvar, remover,
+  d, nomeDoCargo, cargos, salvar, salvarAsync, remover,
 }: {
   d: DocumentoGravado;
   nomeDoCargo: (id: string) => string;
   cargos: { id: string; nome: string }[];
   salvar: ReturnType<typeof useInvestidura>["salvar"];
+  salvarAsync: ReturnType<typeof useInvestidura>["salvarAsync"];
   remover: (id: string) => void;
 }) {
   return (
@@ -79,9 +79,9 @@ function LinhaDeDocumento({
       )}
 
       <label className="flex items-center gap-1.5 text-xs">
-        <Switch checked={d.obrigatorio}
-          onCheckedChange={(v) => salvar({ id: d.id, obrigatorio: v })}
-          aria-label={`${d.nome_documento} é obrigatório`} />
+        <ChaveOtimista valor={d.obrigatorio}
+          gravar={(v) => salvarAsync({ id: d.id, obrigatorio: v })}
+          rotulo={`${d.nome_documento} é obrigatório`} />
         obrigatório
       </label>
 
@@ -100,9 +100,8 @@ function LinhaDeDocumento({
 
 export function ChecklistDeInvestidura({ editalId }: { editalId: string }) {
   const { cargosDoEdital } = useEditalCargos(editalId);
-  const { cargos } = useCargos();
   const { conselhos: cadastroDeConselhos, isLoading: carregandoConselhos } = useConselhos();
-  const { documentos, isLoading, salvar, remover, acrescentarVarios, isSalvando } =
+  const { documentos, isLoading, salvar, salvarAsync, remover, acrescentarVarios, isSalvando } =
     useInvestidura(editalId);
   const [novo, setNovo] = useState("");
 
@@ -111,10 +110,10 @@ export function ChecklistDeInvestidura({ editalId }: { editalId: string }) {
   if (isLoading || carregandoConselhos) return <p className="text-sm text-muted-foreground">Carregando o checklist…</p>;
 
   // A MESMA entrada que o portão da exportação monta — ver `edital-conferencias.ts`.
-  const doEdital: CargoDoEdital[] = cargosParaInvestidura(cargosDoEdital, cargos);
+  const doEdital: CargoDoEdital[] = cargosParaInvestidura(cargosDoEdital);
   const conselhos = conselhosDoEdital(doEdital);
   const avisos = conferirInvestidura({ documentos, cargos: doEdital, conselhos: cadastroDeConselhos });
-  const nomeDoCargo = (id: string) => doEdital.find((c) => c.cargo_id === id)?.nome ?? "(cargo)";
+  const nomeDoCargo = (id: string) => doEdital.find((c) => c.cargo_id === id)?.nome ?? CARGO_FORA_DO_EDITAL;
   const listaDeCargos = doEdital.map((c) => ({ id: c.cargo_id, nome: c.nome }));
 
   return (
@@ -126,6 +125,14 @@ export function ChecklistDeInvestidura({ editalId }: { editalId: string }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
+        {/* 🔴 Honestidade da tela (2026-12-18): esta lista e a chave "obrigatório" ainda NÃO
+            entram no documento — o texto do capítulo é fixo. Levá-la ao documento é o item M1
+            do roadmap de melhorias, congelado pelo usuário em 2026-11-19. Sem este aviso, quem
+            desmarca "obrigatório" acha que mudou o edital. */}
+        <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
+          Esta lista ainda <strong>não sai no documento</strong>: o texto do capítulo é fixo. Ela
+          serve às conferências (por exemplo, a certidão de conselho que nenhum cargo exige).
+        </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" className="gap-2" disabled={isSalvando}
             onClick={() => acrescentarVarios(DOCUMENTOS_PADRAO.map((n) => ({ nome_documento: n })))}>
@@ -161,7 +168,7 @@ export function ChecklistDeInvestidura({ editalId }: { editalId: string }) {
           <ul className="space-y-2">
             {documentos.map((d) => (
               <LinhaDeDocumento key={d.id} d={d} nomeDoCargo={nomeDoCargo}
-                cargos={listaDeCargos} salvar={salvar} remover={remover} />
+                cargos={listaDeCargos} salvar={salvar} salvarAsync={salvarAsync} remover={remover} />
             ))}
           </ul>
         )}

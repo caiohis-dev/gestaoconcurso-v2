@@ -197,6 +197,19 @@ BEGIN
          WHEN v_n < 4 THEN '🔴 FALHOU — o modelo está sem as marcas da 1.2'
          ELSE '🔴 FALHOU — a cópia perdeu a marca' END;
 
+  -- CASO 2g — 🔴 a marca de REGRA Sim/Não chegou ao edital (modelo 1.4, 2026-12-18).
+  -- Mesmo desenho do 2f. Sem `depende_da_regra` no INSERT … SELECT, o edital receberia os pares
+  -- alternativos (o artigo do "Sim" e o do "Não") SEM marca, e os dois sairiam juntos — o
+  -- documento diria as duas coisas. 40 = as marcas da 1.4 nos 6 capítulos trocados.
+  SELECT count(*) FILTER (WHERE edital_id = v_modelo), count(*) FILTER (WHERE edital_id = v_destino)
+    INTO v_n, v_aplicado_n
+    FROM public.edital_itens
+   WHERE edital_id IN (v_modelo, v_destino) AND depende_da_regra IS NOT NULL;
+  RAISE NOTICE 'CASO 2g (marca de regra copiada) modelo % · destino %  %', v_n, v_aplicado_n,
+    CASE WHEN v_n >= 40 AND v_aplicado_n = v_n THEN 'OK — toda marca de regra do modelo chegou ao edital'
+         WHEN v_n < 40 THEN '🔴 FALHOU — o modelo está sem as marcas da 1.4'
+         ELSE '🔴 FALHOU — a cópia perdeu a marca de regra' END;
+
   -- CASO 3 — EM002: segunda aplicação TOTAL é recusada.
   BEGIN
     PERFORM public.aplicar_edital_modelo(v_destino);
@@ -463,7 +476,9 @@ BEGIN
        OR texto LIKE '%o mínimo de questões indicado para o seu cargo no quadro deste capítulo%');
   SELECT modelo_versao INTO v_msg FROM public.editais WHERE eh_modelo;
   RAISE NOTICE 'CASO 12b (os 3 textos da 1.3) % de 3, versão [%]  %', v_n, v_msg,
-    CASE WHEN v_n = 3 AND v_msg = '1.3' THEN 'OK' ELSE '🔴 FALHOU — texto ou versão da 1.3 não chegou' END;
+    -- 🔵 `>= 1.3` desde 2026-12-18: a 1.4 (regras Sim/Não) não toca o capítulo da prova objetiva,
+    -- e a igualdade estrita reprovava o modelo por ter avançado, não por ter perdido a 1.3.
+    CASE WHEN v_n = 3 AND v_msg::numeric >= 1.3 THEN 'OK' ELSE '🔴 FALHOU — texto ou versão da 1.3 não chegou' END;
 END $$;
 
 ROLLBACK;

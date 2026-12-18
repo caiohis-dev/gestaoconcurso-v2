@@ -15,7 +15,6 @@
  */
 import { useState } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useCargos } from "@/hooks/useCargos";
 import { useCronograma } from "@/hooks/useCronograma";
 import { useTitulos, type TituloGravado } from "@/hooks/useTitulos";
 import {
@@ -30,7 +29,7 @@ import {
 import { ultimaData } from "@/lib/edital-cronograma";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { SimNao } from "@/components/ChavesDoEdital";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -58,24 +57,23 @@ const VAZIO: Rascunho = { nivel: "ESPECIALIZACAO_LATO_SENSU", descricao: "", are
  * muda — que é o `"dia XX/xx/2026"` do Edital 004 em outra roupa.
  */
 function RegrasGerais({
-  config, fimDasInscricoes, salvar,
+  config, fimDasInscricoes, salvar, salvarAsync,
 }: {
   config: ConfigTitulos | null;
   fimDasInscricoes: string | null;
   salvar: (c: Partial<ConfigTitulos>) => void;
+  salvarAsync: (c: Partial<ConfigTitulos>) => Promise<unknown>;
 }) {
   const dias = config?.dias_conclusao_antes_fim_inscricoes ?? null;
   const limite = dataLimiteDeConclusao(fimDasInscricoes, dias);
 
   const chave = (campo: keyof ConfigTitulos, rotulo: string) => (
-    <label key={campo} className="flex items-center gap-2 text-sm">
-      <Switch
-        checked={!!config?.[campo]}
-        onCheckedChange={(v) => salvar({ [campo]: v })}
-        aria-label={rotulo}
-      />
+    // 🔵 Sim/Não desde 2026-12-18: a chave mostrava "não respondido" como "não".
+    <div key={campo} className="flex flex-wrap items-center gap-2 text-sm">
+      <SimNao rotulo={rotulo} valor={config?.[campo] as boolean | null | undefined}
+        gravar={(v) => salvarAsync({ [campo]: v })} />
       {rotulo}
-    </label>
+    </div>
   );
 
   return (
@@ -256,10 +254,9 @@ function QuadroDeUmCargo({
 
 export function QuadroDeTitulos({ editalId }: { editalId: string }) {
   const { cargosDoEdital } = useEditalCargos(editalId);
-  const { cargos } = useCargos();
   const { etapas } = useCronograma(editalId);
   const ids = cargosDoEdital.map((c) => c.id);
-  const { config, itens, isLoading, salvarConfig, salvarTitulo, removerTitulo } =
+  const { config, itens, isLoading, salvarConfig, salvarConfigAsync, salvarTitulo, removerTitulo } =
     useTitulos(editalId, ids);
   const [novos, setNovos] = useState<Record<string, Rascunho>>({});
 
@@ -281,11 +278,12 @@ export function QuadroDeTitulos({ editalId }: { editalId: string }) {
         config={config}
         fimDasInscricoes={inscricoes ? ultimaData(inscricoes) : null}
         salvar={salvarConfig}
+        salvarAsync={salvarConfigAsync}
       />
       {cargosDoEdital.map((ec) => (
         <QuadroDeUmCargo
           key={ec.id}
-          nome={cargos.find((c) => c.id === ec.cargo_id)?.nome ?? "(cargo removido)"}
+          nome={ec.cargo_nome}
           editalCargoId={ec.id}
           config={config}
           itens={itens.filter((t) => t.edital_cargo_id === ec.id)}

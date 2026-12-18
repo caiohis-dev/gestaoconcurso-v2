@@ -27,19 +27,21 @@
 import { conferirIsencao, CRITERIOS_DE_ISENCAO, type TipoCriterioIsencao } from "@/lib/edital-inscricao";
 import { AvisosDoPainel } from "@/components/AvisosDoPainel";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { ChaveOtimista, SimNao } from "@/components/ChavesDoEdital";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Ticket } from "lucide-react";
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v));
 
 function Isencao({
-  criterios, config, salvarCriterio, removerCriterio, salvarConfig,
+  criterios, config, salvarCriterio, salvarCriterioAsync, removerCriterioAsync, salvarConfig, salvarConfigAsync,
 }: {
+  salvarCriterioAsync: ReturnType<typeof useInscricao>["salvarCriterioAsync"];
+  removerCriterioAsync: ReturnType<typeof useInscricao>["removerCriterioAsync"];
+  salvarConfigAsync: ReturnType<typeof useInscricao>["salvarConfigAsync"];
   criterios: CriterioGravado[];
   config: ReturnType<typeof useInscricao>["config"];
   salvarCriterio: ReturnType<typeof useInscricao>["salvarCriterio"];
-  removerCriterio: (id: string) => void;
   salvarConfig: ReturnType<typeof useInscricao>["salvarConfig"];
 }) {
   const ligado = (tipo: TipoCriterioIsencao) => criterios.find((c) => c.tipo_criterio === tipo);
@@ -60,22 +62,21 @@ function Isencao({
           return (
             <div key={def.tipo} className="space-y-2 border-b pb-3 last:border-0">
               <label className="flex items-center gap-2 text-sm">
-                <Switch
-                  checked={!!c}
-                  aria-label={def.rotulo}
-                  onCheckedChange={(v) => {
-                    if (v) {
-                      salvarCriterio({
-                        tipo_criterio: def.tipo,
-                        lei_referencia: def.leiPadrao,
-                        minimo_doacoes_sangue_12m: def.tipo === "DOADOR_SANGUE_OU_MEDULA" ? 3 : null,
-                        redome_exige_ano_vigente: def.tipo === "DOADOR_SANGUE_OU_MEDULA" ? true : null,
-                        ordem: criterios.length,
-                      });
-                    } else if (c) {
-                      removerCriterio(c.id);
-                    }
-                  }}
+                {/* Presença de linha: sempre sim ou não — chave, não Sim/Não. Bloqueada enquanto
+                    grava: o clique duplo criava o critério duas vezes (e o banco recusava). */}
+                <ChaveOtimista
+                  valor={!!c}
+                  rotulo={def.rotulo}
+                  gravar={(v) =>
+                    v
+                      ? salvarCriterioAsync({
+                          tipo_criterio: def.tipo,
+                          lei_referencia: def.leiPadrao,
+                          minimo_doacoes_sangue_12m: def.tipo === "DOADOR_SANGUE_OU_MEDULA" ? 3 : null,
+                          redome_exige_ano_vigente: def.tipo === "DOADOR_SANGUE_OU_MEDULA" ? true : null,
+                          ordem: criterios.length,
+                        })
+                      : c ? removerCriterioAsync(c.id) : Promise.resolve()}
                 />
                 {def.rotulo}
               </label>
@@ -97,12 +98,11 @@ function Isencao({
                       </label>
                       {/* ⚠️ É o parâmetro que de fato VARIA: o 003 e o 004 exigem carteira
                           emitida no ano vigente; o 002 não. */}
-                      <label className="flex items-center gap-2 text-xs">
-                        <Switch checked={!!c.redome_exige_ano_vigente}
-                          aria-label="REDOME exige carteira do ano vigente"
-                          onCheckedChange={(v) => salvarCriterio({ id: c.id, redome_exige_ano_vigente: v })} />
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <SimNao rotulo="REDOME exige carteira do ano vigente" valor={c.redome_exige_ano_vigente}
+                          gravar={(v) => salvarCriterioAsync({ id: c.id, redome_exige_ano_vigente: v })} />
                         carteira do REDOME emitida no ano vigente
-                      </label>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -114,12 +114,11 @@ function Isencao({
         <div className="flex flex-wrap items-center gap-4 pt-1">
           {/* 🔴 O parâmetro que DIVERGE entre os três: o 003 e o 004 exigem procedimentos
               independentes por cargo; o 002 não tem a cláusula. */}
-          <label className="flex items-center gap-2 text-sm">
-            <Switch checked={!!config?.documentacao_isencao_vale_para_um_cargo}
-              aria-label="A documentação vale para um cargo apenas"
-              onCheckedChange={(v) => salvarConfig({ documentacao_isencao_vale_para_um_cargo: v })} />
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <SimNao rotulo="A documentação vale para um cargo apenas" valor={config?.documentacao_isencao_vale_para_um_cargo}
+              gravar={(v) => salvarConfigAsync({ documentacao_isencao_vale_para_um_cargo: v })} />
             A documentação vale para um cargo apenas
-          </label>
+          </div>
           <label className="flex items-center gap-2 text-sm">
             Limite de envelopes por candidato
             <Input className="w-20" type="number" defaultValue={config?.limite_envelopes_por_candidato ?? ""}
@@ -134,7 +133,10 @@ function Isencao({
 
 /** Capítulo `isencao_taxa`: os critérios de isenção e as regras de entrega. */
 export function PainelIsencaoDaTaxa({ editalId }: { editalId: string }) {
-  const { criterios, config, isLoading, salvarCriterio, removerCriterio, salvarConfig } = useInscricao(editalId);
+  const {
+    criterios, config, isLoading, salvarCriterio, salvarConfig,
+    salvarCriterioAsync, removerCriterioAsync, salvarConfigAsync,
+  } = useInscricao(editalId);
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando o capítulo…</p>;
 
@@ -143,7 +145,8 @@ export function PainelIsencaoDaTaxa({ editalId }: { editalId: string }) {
   return (
     <div className="space-y-4">
       <Isencao criterios={criterios} config={config} salvarCriterio={salvarCriterio}
-        removerCriterio={removerCriterio} salvarConfig={salvarConfig} />
+        salvarCriterioAsync={salvarCriterioAsync} removerCriterioAsync={removerCriterioAsync}
+        salvarConfig={salvarConfig} salvarConfigAsync={salvarConfigAsync} />
       <p className="text-xs text-muted-foreground">
         O valor do boleto por cargo e os canais de atendimento (como o posto de entrega dos
         envelopes) ficam no capítulo <strong>Dos Procedimentos para Inscrição e Forma de Pagamento</strong>.

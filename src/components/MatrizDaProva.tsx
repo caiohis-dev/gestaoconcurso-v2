@@ -11,7 +11,6 @@
  */
 import { useState } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useCargos } from "@/hooks/useCargos";
 import { useProvaObjetiva, type ConfigGravada, type DisciplinaGravada } from "@/hooks/useProvaObjetiva";
 import { conferirProva, somaDasQuestoes, minimoParaAprovacao } from "@/lib/edital-prova";
 import { Input } from "@/components/ui/input";
@@ -159,7 +158,6 @@ function MatrizDeUmCargo({
 
 export function MatrizDaProva({ editalId }: { editalId: string }) {
   const { cargosDoEdital } = useEditalCargos(editalId);
-  const { cargos } = useCargos();
   const ids = cargosDoEdital.map((c) => c.id);
   const { configs, disciplinas, isLoading, salvarConfig, salvarDisciplina, removerDisciplina } =
     useProvaObjetiva(ids);
@@ -179,7 +177,7 @@ export function MatrizDaProva({ editalId }: { editalId: string }) {
       {cargosDoEdital.map((ec) => (
         <MatrizDeUmCargo
           key={ec.id}
-          nome={cargos.find((c) => c.id === ec.cargo_id)?.nome ?? "(cargo removido)"}
+          nome={ec.cargo_nome}
           editalCargoId={ec.id}
           config={configs.find((c) => c.edital_cargo_id === ec.id) ?? null}
           disciplinas={disciplinas.filter((d) => d.edital_cargo_id === ec.id)}

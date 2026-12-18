@@ -19,17 +19,19 @@ import { useCronograma } from "@/hooks/useCronograma";
 import { entradaDasAcoes } from "@/lib/edital-conferencias";
 import { dataLimiteNascimentoLactente, conferirAcoesAfirmativas } from "@/lib/edital-acoes-afirmativas";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { SimNao } from "@/components/ChavesDoEdital";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertTriangle, CircleAlert, CalendarCheck } from "lucide-react";
 
 type Gravar = ReturnType<typeof useAcoesAfirmativas>["gravar"];
+type GravarAsync = ReturnType<typeof useAcoesAfirmativas>["gravarAsync"];
 
 const num = (v: string) => (v.trim() === "" ? null : Number(v));
 
-function CardPcd({ pcd, gravar }: { pcd: RegrasPcdLinha | null; gravar: Gravar }) {
+function CardPcd({ pcd, gravar, gravarAsync }: { pcd: RegrasPcdLinha | null; gravar: Gravar; gravarAsync: GravarAsync }) {
   const salvar = (campos: Partial<RegrasPcdLinha>) =>
     gravar({ tabela: "regras_pcd", dados: campos });
+  const chave = (campos: Partial<RegrasPcdLinha>) => gravarAsync({ tabela: "regras_pcd", dados: campos });
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Reserva para pessoas com deficiência</CardTitle></CardHeader>
@@ -49,16 +51,16 @@ function CardPcd({ pcd, gravar }: { pcd: RegrasPcdLinha | null; gravar: Gravar }
           <Input type="number" defaultValue={pcd?.validade_meses_laudo_temporario ?? ""}
             onBlur={(e) => salvar({ validade_meses_laudo_temporario: num(e.target.value) })} />
         </label>
-        <label className="col-span-full flex items-center gap-2 text-sm">
-          <Switch checked={!!pcd?.aceita_laudo_indeterminado}
-            onCheckedChange={(v) => salvar({ aceita_laudo_indeterminado: v })} />
+        <div className="col-span-full flex flex-wrap items-center gap-2 text-sm">
+          <SimNao rotulo="Aceita laudo com validade indeterminada" valor={pcd?.aceita_laudo_indeterminado}
+            gravar={(v) => chave({ aceita_laudo_indeterminado: v })} />
           Aceita laudo com validade indeterminada (Leis RJ 9.425/2021 e 10.186/2023 — irreversível, TEA e Down)
-        </label>
-        <label className="col-span-full flex items-center gap-2 text-sm">
-          <Switch checked={!!pcd?.obriga_rubrica_todas_folhas}
-            onCheckedChange={(v) => salvar({ obriga_rubrica_todas_folhas: v })} />
+        </div>
+        <div className="col-span-full flex flex-wrap items-center gap-2 text-sm">
+          <SimNao rotulo="Exige rubrica em todas as folhas do envelope" valor={pcd?.obriga_rubrica_todas_folhas}
+            gravar={(v) => chave({ obriga_rubrica_todas_folhas: v })} />
           Exige rubrica em todas as folhas do envelope
-        </label>
+        </div>
         <label className="col-span-full text-sm">Local da perícia presencial
           <Input defaultValue={pcd?.local_pericia ?? ""}
             onBlur={(e) => salvar({ local_pericia: e.target.value || null })} />
@@ -72,7 +74,7 @@ function CardPcd({ pcd, gravar }: { pcd: RegrasPcdLinha | null; gravar: Gravar }
   );
 }
 
-function CardCotas({ cotas, gravar }: { cotas: RegrasCotasLinha | null; gravar: Gravar }) {
+function CardCotas({ cotas, gravar, gravarAsync }: { cotas: RegrasCotasLinha | null; gravar: Gravar; gravarAsync: GravarAsync }) {
   const salvar = (campos: Partial<RegrasCotasLinha>) =>
     gravar({ tabela: "regras_cotas_raciais", dados: campos });
   return (
@@ -87,21 +89,22 @@ function CardCotas({ cotas, gravar }: { cotas: RegrasCotasLinha | null; gravar: 
           <Input defaultValue={cotas?.lei_base ?? ""} placeholder="Lei Municipal nº 5.309/2017"
             onBlur={(e) => salvar({ lei_base: e.target.value || null })} />
         </label>
-        <label className="col-span-full flex items-center gap-2 text-sm">
-          <Switch checked={!!cotas?.exige_autodeclaracao_datada_assinada}
-            onCheckedChange={(v) => salvar({ exige_autodeclaracao_datada_assinada: v })} />
+        <div className="col-span-full flex flex-wrap items-center gap-2 text-sm">
+          <SimNao rotulo="Exige autodeclaração original, datada e assinada" valor={cotas?.exige_autodeclaracao_datada_assinada}
+            gravar={(v) => gravarAsync({ tabela: "regras_cotas_raciais", dados: { exige_autodeclaracao_datada_assinada: v } })} />
           Exige autodeclaração original, datada e assinada
-        </label>
+        </div>
       </CardContent>
     </Card>
   );
 }
 
 function CardLactantes({
-  lactantes, gravar, corte, dataDaProva,
+  lactantes, gravar, gravarAsync, corte, dataDaProva,
 }: {
   lactantes: RegrasLactantesLinha | null;
   gravar: Gravar;
+  gravarAsync: GravarAsync;
   corte: string | null;
   dataDaProva: string | null;
 }) {
@@ -129,35 +132,35 @@ function CardLactantes({
           </p>
         </div>
 
-        <label className="col-span-full flex items-center gap-2 text-sm">
-          <Switch checked={!!lactantes?.permite_compensacao_tempo}
-            onCheckedChange={(v) =>
-              // ⚠️ Desligar a compensação LIMPA o tempo: o banco recusa a combinação, e
-              // deixar o número lá faria o edital dizer as duas coisas.
-              salvar({
-                permite_compensacao_tempo: v,
-                tempo_maximo_compensacao_minutos: v ? lactantes?.tempo_maximo_compensacao_minutos ?? null : null,
+        <div className="col-span-full flex flex-wrap items-center gap-2 text-sm">
+          <SimNao rotulo="Compensa o tempo de amamentação" valor={lactantes?.permite_compensacao_tempo}
+            gravar={(v) =>
+              // ⚠️ "Não" LIMPA o tempo: o banco recusa a combinação, e deixar o número lá faria
+              // o edital dizer as duas coisas. "Sim" não manda o tempo — não há o que mudar nele.
+              gravarAsync({
+                tabela: "regras_lactantes",
+                dados: v ? { permite_compensacao_tempo: true } : { permite_compensacao_tempo: false, tempo_maximo_compensacao_minutos: null },
               })} />
           Compensa o tempo de amamentação
-        </label>
+        </div>
         {lactantes?.permite_compensacao_tempo && (
           <label className="text-sm">Tempo máximo (minutos)
             <Input type="number" defaultValue={lactantes?.tempo_maximo_compensacao_minutos ?? ""}
               onBlur={(e) => salvar({ tempo_maximo_compensacao_minutos: num(e.target.value) })} />
           </label>
         )}
-        <label className="col-span-full flex items-center gap-2 text-sm">
-          <Switch checked={!!lactantes?.exige_acompanhante_maior}
-            onCheckedChange={(v) => salvar({ exige_acompanhante_maior: v })} />
+        <div className="col-span-full flex flex-wrap items-center gap-2 text-sm">
+          <SimNao rotulo="Exige acompanhante maior de idade para a guarda da criança" valor={lactantes?.exige_acompanhante_maior}
+            gravar={(v) => gravarAsync({ tabela: "regras_lactantes", dados: { exige_acompanhante_maior: v } })} />
           Exige acompanhante maior de idade para a guarda da criança
-        </label>
+        </div>
       </CardContent>
     </Card>
   );
 }
 
 export function AcoesAfirmativas({ editalId, capitulo }: { editalId: string; capitulo: string }) {
-  const { pcd, cotas, lactantes, isLoading, gravar } = useAcoesAfirmativas(editalId);
+  const { pcd, cotas, lactantes, isLoading, gravar, gravarAsync } = useAcoesAfirmativas(editalId);
   const { etapas } = useCronograma(editalId);
 
   // A MESMA entrada que o portão da exportação monta — ver `edital-conferencias.ts`.
@@ -183,10 +186,10 @@ export function AcoesAfirmativas({ editalId, capitulo }: { editalId: string; cap
           ))}
         </ul>
       )}
-      {capitulo === "vagas_pcd" && <CardPcd pcd={pcd} gravar={gravar} />}
-      {capitulo === "vagas_cotas_raciais" && <CardCotas cotas={cotas} gravar={gravar} />}
+      {capitulo === "vagas_pcd" && <CardPcd pcd={pcd} gravar={gravar} gravarAsync={gravarAsync} />}
+      {capitulo === "vagas_cotas_raciais" && <CardCotas cotas={cotas} gravar={gravar} gravarAsync={gravarAsync} />}
       {capitulo === "condicoes_especiais_prova" && (
-        <CardLactantes lactantes={lactantes} gravar={gravar} corte={corte} dataDaProva={dataDaProva} />
+        <CardLactantes lactantes={lactantes} gravar={gravar} gravarAsync={gravarAsync} corte={corte} dataDaProva={dataDaProva} />
       )}
     </div>
   );

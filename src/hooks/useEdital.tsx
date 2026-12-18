@@ -126,6 +126,37 @@ export function useEdital(editalId: string | undefined) {
     onError: erro("Erro ao gravar o capítulo"),
   });
 
+  /**
+   * Liga ou desliga um capítulo SEM regravar a posição (2026-12-18).
+   *
+   * 🔴 `gravar` manda `ordem` junto, porque a linha pode não existir e `ordem` é NOT NULL. Para
+   * a chave "Incluir" isso era regravar a posição lida ANTES: se o capítulo tinha sido
+   * reordenado em outra aba, ligar ou desligar desfazia a reordenação, calado. Aqui: com a
+   * linha existente, um UPDATE só de `incluido`; sem ela, o INSERT com a posição do catálogo
+   * (que é o valor certo para quem nunca teve linha). Se outra aba criou a linha no meio, o
+   * INSERT bate na chave única e o UPDATE é refeito.
+   */
+  const alternarInclusao = useMutation({
+    mutationFn: async ({ cap, incluido }: { cap: CapituloResolvido; incluido: boolean }) => {
+      const atualizar = () =>
+        supabase.from("edital_capitulos").update({ incluido })
+          .eq("edital_id", editalId!).eq("chave", cap.chave).select("chave");
+      const u = await atualizar();
+      if (u.error) throw u.error;
+      if ((u.data ?? []).length > 0) return;
+      const { data: userData } = await supabase.auth.getUser();
+      const ins = await supabase.from("edital_capitulos").insert({
+        edital_id: editalId!, chave: cap.chave, ordem: cap.ordem, incluido, created_by: userData.user?.id,
+      });
+      if (!ins.error) return;
+      if (ins.error.code !== "23505") throw ins.error;
+      const de_novo = await atualizar();
+      if (de_novo.error) throw de_novo.error;
+    },
+    onSuccess: invalidar,
+    onError: erro("Erro ao incluir ou excluir o capítulo"),
+  });
+
   const salvarMetadados = useMutation({
     mutationFn: async (dados: Partial<Omit<EditalMetadados, "id" | "nome">>) => {
       const { error } = await supabase.from("editais").update(dados).eq("id", editalId!);
@@ -154,6 +185,9 @@ export function useEdital(editalId: string | undefined) {
     gravarCapitulo: gravar.mutate,
     isGravando: gravar.isPending,
     salvarMetadados: salvarMetadados.mutate,
+    /** Para as chaves otimistas — ver `ChavesDoEdital`. */
+    salvarMetadadosAsync: salvarMetadados.mutateAsync,
+    alternarInclusao: alternarInclusao.mutateAsync,
     isSalvandoMetadados: salvarMetadados.isPending,
   };
 }

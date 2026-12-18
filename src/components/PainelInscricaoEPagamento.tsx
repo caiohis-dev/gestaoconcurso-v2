@@ -25,7 +25,6 @@
  * concurso, e não há validação automática nenhuma neste módulo.
  */import { useState } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useCargos } from "@/hooks/useCargos";
 import { useInscricao, type CanalGravado } from "@/hooks/useInscricao";
 import {
   conferirInscricaoEPagamento, taxaSugerida, TIPOS_DE_CANAL, type CargoComTaxa,
@@ -180,13 +179,12 @@ function Canais({
 /** Capítulo `inscricao_e_pagamento`: o valor do boleto por cargo e os canais de atendimento. */
 export function PainelInscricaoEPagamento({ editalId }: { editalId: string }) {
   const { cargosDoEdital, salvar: salvarCargo } = useEditalCargos(editalId);
-  const { cargos } = useCargos();
   const { canais, emailDaVistaDeProva, isLoading, salvarCanal, removerCanal } = useInscricao(editalId);
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando o capítulo…</p>;
 
   // A MESMA entrada que o portão da exportação monta — ver `edital-conferencias.ts`.
-  const comTaxa: CargoComTaxa[] = cargosComTaxa(cargosDoEdital, cargos);
+  const comTaxa: CargoComTaxa[] = cargosComTaxa(cargosDoEdital);
   const avisos = conferirInscricaoEPagamento({ cargos: comTaxa, canais, emailDaVistaDeProva });
 
   return (

@@ -59,8 +59,15 @@ export const VAGAS_PCD: CapituloDoModelo = {
   chave: "vagas_pcd",
   fonte: "Edital 004/2026, capítulo 8, transcrito em 2026-09-18",
   // 🔵 43 = os 42 elementos numerados/alíneas da fonte + a linha do envelope, que é `prosa`.
-  // O capítulo NÃO diverge: cada elemento do publicado tem um artigo aqui.
-  artigosEsperados: 43,
+  // O capítulo NÃO divergia: cada elemento do publicado tem um artigo aqui.
+  // 🔵 Modelo 1.4 (2026-12-18): artigos ALTERNATIVOS por regra Sim/Não — laudo indeterminado e rubrica. O laudo ganhou um caput
+  // sempre presente, para a âncora `laudo_medico_pcd` nunca sair com a resposta.
+  // A fonte tinha 43; os artigos a mais são as variantes do "Não", e só uma de cada par sai.
+  artigosNaFonte: 43,
+  porQueDiverge:
+    "Modelo 1.4: as respostas Sim/Não das telas passaram a decidir o texto. Onde a frase muda com " +
+    "a resposta, há dois artigos alternativos (soComRegra x / !x) e só um sai no documento.",
+  artigosEsperados: 47,
   camposUsados: [
     "percentual_pcd",
     "leis_pcd",
@@ -106,6 +113,16 @@ export const VAGAS_PCD: CapituloDoModelo = {
       tipo: "item",
       nivel: 0,
       ancora: "laudo_medico_pcd",
+      // 🔵 Modelo 1.4: caput novo, SEM regra. A âncora é citada por 6 artigos; se ela morasse
+      // num dos artigos alternativos, a referência ficaria sem número com a resposta "Não".
+      texto:
+        "Os laudos médicos apresentados para concorrer às vagas reservadas observarão as regras " +
+        "de validade dos subitens seguintes.",
+    },
+    {
+      tipo: "item",
+      nivel: 1,
+      soComRegra: "pcd_laudo_indeterminado",
       texto:
         "Em estrito cumprimento à legislação do Estado do Rio de Janeiro (Lei nº 9.425/2021 e Lei " +
         "nº 10.186/2023) e à legislação municipal, os laudos médicos que atestem deficiências " +
@@ -117,11 +134,21 @@ export const VAGAS_PCD: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 1,
+      soComRegra: "pcd_laudo_indeterminado",
       texto:
         "Para as deficiências de caráter **REVERSÍVEL** (temporárias), somente serão considerados " +
         "válidos os laudos médicos emitidos nos últimos " +
         "**{{campo:validade_laudo_temporario_meses}}** meses anteriores ao último dia do período " +
         "de inscrições.",
+    },
+    {
+      tipo: "item",
+      nivel: 1,
+      soComRegra: "!pcd_laudo_indeterminado",
+      texto:
+        "Somente serão considerados válidos os laudos médicos emitidos nos últimos " +
+        "**{{campo:validade_laudo_temporario_meses}}** meses anteriores ao último dia do período " +
+        "de inscrições, qualquer que seja o caráter da deficiência.",
     },
     {
       tipo: "item",
@@ -141,10 +168,19 @@ export const VAGAS_PCD: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 1,
+      soComRegra: "pcd_laudo_indeterminado",
       texto:
         "O exame de audiometria observará as mesmas regras de validade temporal previstas nos " +
         "subitens do {{item:laudo_medico_pcd}}, sendo aceito por prazo indeterminado se atestar " +
         "perda auditiva bilateral de caráter estritamente irreversível e permanente.",
+    },
+    {
+      tipo: "item",
+      nivel: 1,
+      soComRegra: "!pcd_laudo_indeterminado",
+      texto:
+        "O exame de audiometria observará as mesmas regras de validade temporal previstas nos " +
+        "subitens do {{item:laudo_medico_pcd}}.",
     },
     {
       tipo: "item",
@@ -157,10 +193,19 @@ export const VAGAS_PCD: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 1,
+      soComRegra: "pcd_laudo_indeterminado",
       texto:
         "O exame visual observará as mesmas regras de validade temporal previstas nos subitens do " +
         "{{item:laudo_medico_pcd}}, sendo dispensada a atualidade caso comprove condição de " +
         "cegueira ou baixa visão de caráter estritamente irreversível e permanente.",
+    },
+    {
+      tipo: "item",
+      nivel: 1,
+      soComRegra: "!pcd_laudo_indeterminado",
+      texto:
+        "O exame visual observará as mesmas regras de validade temporal previstas nos subitens do " +
+        "{{item:laudo_medico_pcd}}.",
     },
     {
       tipo: "item",
@@ -217,6 +262,9 @@ export const VAGAS_PCD: CapituloDoModelo = {
       tipo: "item",
       nivel: 0,
       ancora: "rubrica_das_folhas",
+      // 🔵 Modelo 1.4: só com a rubrica exigida. O subitem abaixo (a invalidação) sai junto, por
+      // ser filho; e o artigo da entrega deixou de citar esta âncora.
+      soComRegra: "pcd_rubrica_todas_folhas",
       texto:
         "Toda a documentação inserida no envelope lacrado, conforme o subitem " +
         "{{item:documentos_pcd}}, deverá obrigatoriamente ser rubricada ou assinada pelo próprio " +
@@ -246,8 +294,10 @@ export const VAGAS_PCD: CapituloDoModelo = {
       nivel: 0,
       ancora: "entrega_pcd",
       texto:
-        "Toda a documentação que acompanha o atestado médico deverá ser rubricada ou assinada pelo " +
-        "candidato, conforme o subitem {{item:rubrica_das_folhas}}, e entregue em envelope " +
+        // 🔵 Modelo 1.4: sem "rubricada ou assinada… conforme o subitem {{item:rubrica_das_folhas}}".
+        // A rubrica é dita no artigo dela, que só sai quando exigida; citá-la aqui deixaria uma
+        // referência sem número com a resposta "Não".
+        "Toda a documentação que acompanha o atestado médico deverá ser entregue em envelope " +
         "lacrado, diretamente pelo candidato ou por terceiro, contendo na parte de fora do " +
         "envelope os seguintes dados:",
     },

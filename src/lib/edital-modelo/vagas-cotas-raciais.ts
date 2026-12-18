@@ -45,7 +45,13 @@ import type { CapituloDoModelo } from "@/lib/edital-modelo/tipos";
 export const VAGAS_COTAS_RACIAIS: CapituloDoModelo = {
   chave: "vagas_cotas_raciais",
   fonte: "Edital 004/2026, capítulo 9, transcrito em 2026-09-18",
-  artigosEsperados: 26,
+  // 🔵 Modelo 1.4 (2026-12-18): artigos ALTERNATIVOS por regra Sim/Não — autodeclaração datada.
+  // A fonte tinha 26; os artigos a mais são as variantes do "Não", e só uma de cada par sai.
+  artigosNaFonte: 26,
+  porQueDiverge:
+    "Modelo 1.4: as respostas Sim/Não das telas passaram a decidir o texto. Onde a frase muda com " +
+    "a resposta, há dois artigos alternativos (soComRegra x / !x) e só um sai no documento.",
+  artigosEsperados: 27,
   camposUsados: [
     "percentual_cotas_raciais",
     "lei_cotas_raciais",
@@ -88,7 +94,14 @@ export const VAGAS_COTAS_RACIAIS: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 2,
+      soComRegra: "cotas_autodeclaracao_datada",
       texto: "a autodeclaração (original) de sua condição, **assinada e datada**;",
+    },
+    {
+      tipo: "item",
+      nivel: 2,
+      soComRegra: "!cotas_autodeclaracao_datada",
+      texto: "a autodeclaração (original) de sua condição;",
     },
     {
       tipo: "item",
@@ -108,6 +121,7 @@ export const VAGAS_COTAS_RACIAIS: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "cotas_autodeclaracao_datada",
       texto:
         "O candidato que só assinar e não datar sua autodeclaração participará do certame na Ampla " +
         "Concorrência.",

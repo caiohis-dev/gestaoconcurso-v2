@@ -39,7 +39,7 @@ export type { ArtigoDoModelo, CapituloDoModelo };
  * migration de cada rodada — e é de lá que a clonagem a lê, nunca daqui. Este valor existe
  * para a migration ser gerada a partir de um lugar só; o teste confere que os dois batem.
  */
-export const VERSAO = "1.3";
+export const VERSAO = "1.4";
 
 export const CAPITULOS_DO_MODELO: readonly CapituloDoModelo[] = [
   PREAMBULO,
@@ -185,4 +185,56 @@ export function artigosMarcados(): { chave: string; ordem: number; soComCapitulo
   return CAPITULOS_DO_MODELO.flatMap((cap) =>
     cap.artigos.flatMap((a, ordem) => (a.soComCapitulo ? [{ chave: cap.chave, ordem, soComCapitulo: a.soComCapitulo }] : [])),
   );
+}
+
+/**
+ * 🔵 Modelo 1.4 (2026-12-18). TROCA um capítulo inteiro do modelo pelo texto do TS — para o
+ * capítulo que ganhou artigos alternativos por regra Sim/Não (`soComRegra`).
+ *
+ * Por que trocar, e não fazer `UPDATE`: o capítulo ganhou artigos NOVOS no meio (as variantes
+ * do "Não", o caput do laudo), e a `ordem` de todos os seguintes mudou. Um `UPDATE` artigo a
+ * artigo teria de casar posições que deixaram de existir.
+ *
+ * 🔴 GUARDADA POR IMPRESSÃO DIGITAL: só troca se o capítulo do modelo no banco ainda é,
+ * coluna por coluna, o da versão anterior (`impressaoAnterior`, md5 medido no TS da 1.3 e no
+ * banco local — os dois batiam). Um capítulo editado pela tela NÃO é trocado, e o NOTICE o
+ * nomeia: o banco é dono do modelo desde o nascimento. Reaplicar é no-op (a impressão já é
+ * outra).
+ *
+ * Nenhuma FK aponta para `edital_itens` (medido), então o DELETE não arrasta nada.
+ */
+export function sqlDaTrocaDoCapitulo(chave: string, impressaoAnterior: string, versao: string): string {
+  const cap = CAPITULO_DO_MODELO_POR_CHAVE.get(chave);
+  if (!cap) throw new Error(`Capítulo "${chave}" não está no modelo.`);
+  const linhas = cap.artigos.map((a, ordem) =>
+    "      (v_modelo, " +
+    [
+      literal(cap.chave),
+      String(ordem),
+      String(a.nivel ?? 0),
+      literal(a.tipo),
+      literal(a.texto),
+      literal(a.ancora ?? null),
+      literal(a.quadroFonte ?? null),
+      literal(a.soComCapitulo ?? null),
+      literal(a.soComRegra ?? null),
+    ].join(", ") +
+    ")",
+  );
+  return [
+    `  -- ${chave}`,
+    "  SELECT md5(string_agg(concat_ws('|', ordem, nivel, tipo, texto, coalesce(ancora, ''), coalesce(quadro_fonte, ''),",
+    "                                  coalesce(depende_do_capitulo, '')), E'\\n' ORDER BY ordem))",
+    "    INTO v_impressao",
+    `    FROM public.edital_itens WHERE edital_id = v_modelo AND capitulo_chave = ${literal(chave)};`,
+    `  IF v_impressao IS DISTINCT FROM ${literal(impressaoAnterior)} THEN`,
+    `    RAISE NOTICE 'Modelo ${versao}: o capitulo % NAO e o da versao anterior (editado pela tela?) e NAO foi trocado.', ${literal(chave)};`,
+    "  ELSE",
+    `    DELETE FROM public.edital_itens WHERE edital_id = v_modelo AND capitulo_chave = ${literal(chave)};`,
+    "    INSERT INTO public.edital_itens",
+    "      (edital_id, capitulo_chave, ordem, nivel, tipo, texto, ancora, quadro_fonte, depende_do_capitulo, depende_da_regra)",
+    "    VALUES",
+    linhas.join(",\n") + ";",
+    "  END IF;",
+  ].join("\n");
 }

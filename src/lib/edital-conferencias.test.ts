@@ -15,6 +15,8 @@ import { montarDocumento } from "@/lib/edital-numeracao";
 import { CAPITULOS_CATALOGO } from "@/lib/edital-capitulos";
 import {
   avisosDeCotasDaLinha,
+  CARGO_FORA_DO_EDITAL,
+  nomeDoCargo,
   cargosComTaxa,
   cargosParaInvestidura,
   conferenciasDoEdital,
@@ -29,20 +31,23 @@ const ligados = (...chaves: string[]) =>
   montarDocumento(CAPITULOS_CATALOGO.map((c) => ({ chave: c.chave, incluido: chaves.includes(c.chave) })));
 const TODOS = CAPITULOS_CATALOGO.map((c) => c.chave);
 
+// 🔴 Desde 2026-12-18 o cargo do edital traz a CÓPIA (nome, escolaridade, conselho), e não
+// há catálogo nas entradas: o edital não lê `cargos`.
 const EC = {
   id: "ec1",
   cargo_id: "c1",
+  cargo_nome: "ENFERMEIRO",
+  cargo_escolaridade_minima: "SUPERIOR" as string | null,
+  cargo_conselho_classe_obrigatorio: "COREN" as string | null,
   taxa_inscricao: 80,
   vagas_total: 10,
   vagas_ampla_concorrencia: 7,
   vagas_pcd: 1,
   vagas_negros: 2,
 };
-const CARGO = { id: "c1", nome: "ENFERMEIRO", escolaridade_minima: "SUPERIOR", conselho_classe_obrigatorio: "COREN" };
 
 const dados = (p: Partial<DadosDasConferencias> = {}): DadosDasConferencias => ({
   cargosDoEdital: [EC],
-  cargos: [CARGO],
   etapas: [],
   prova: { configs: [], disciplinas: [] },
   titulos: { config: null, itens: [] },
@@ -176,19 +181,27 @@ describe("conferenciasDoEdital", () => {
 });
 
 describe("as entradas extraídas dos painéis", () => {
-  it("cargo fora do catálogo vira '(cargo removido)' — não some", () => {
-    expect(cargosComTaxa([{ ...EC, cargo_id: "x" }], [CARGO])[0].nome).toBe("(cargo removido)");
+  it("🔴 nome e escolaridade da taxa são a CÓPIA do edital", () => {
+    expect(cargosComTaxa([EC])[0]).toEqual({
+      edital_cargo_id: "ec1", nome: "ENFERMEIRO", escolaridade_minima: "SUPERIOR", taxa_inscricao: 80,
+    });
   });
 
   it("🔴 conselho NÃO declarado continua null — não vira 'nenhum'", () => {
-    expect(cargosParaInvestidura([EC], [{ ...CARGO, conselho_classe_obrigatorio: null }])[0].conselho_classe_obrigatorio).toBeNull();
+    expect(cargosParaInvestidura([{ ...EC, cargo_conselho_classe_obrigatorio: null }])[0].conselho_classe_obrigatorio).toBeNull();
+    // controle positivo: declarado chega declarado
+    expect(cargosParaInvestidura([EC])[0].conselho_classe_obrigatorio).toBe("COREN");
+  });
+
+  it("nomeDoCargo lê o EDITAL; cargo que o edital não tem vira o marcador, não some", () => {
+    expect(nomeDoCargo([EC], "c1")).toBe("ENFERMEIRO");
+    expect(nomeDoCargo([EC], "outro")).toBe(CARGO_FORA_DO_EDITAL);
   });
 
   it("disciplina de cargo fora do edital não entra no conteúdo", () => {
     const r = disciplinasParaConteudo(
       [{ edital_cargo_id: "ec1", nome_disciplina: "SUS" }, { edital_cargo_id: "outro", nome_disciplina: "X" }],
       [EC],
-      [CARGO],
     );
     expect(r).toEqual([{ edital_cargo_id: "ec1", cargo_id: "c1", nomeDoCargo: "ENFERMEIRO", nome_disciplina: "SUS" }]);
   });

@@ -38,7 +38,7 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | | estado |
 |---|---|
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. 🟢 **Fatia 12 FECHADA em 2026-12-17**: a etapa 5 foi a E3. **A v3 está completa, 12 de 12.** ⚠️ Os consertos E4–E13 e a M5 estão em `dev`, não em produção, até a próxima release |
-| **Edital modelo** | completo: 19 capítulos, 377 artigos, versão `1.3` (🔵 2026-12-17: a 1.3 é a M13, 3 artigos da prova objetiva, ver "O Quadro II"; 🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
+| **Edital modelo** | completo: 19 capítulos, 390 artigos, versão `1.4` (🔵 2026-12-18: a 1.4 marca 40 artigos com regra Sim/Não e acrescenta 13 variantes, ver "Artigo que só sai com uma resposta Sim/Não"; 🔵 2026-12-17: a 1.3 é a M13, 3 artigos da prova objetiva, ver "O Quadro II"; 🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
 | **Verificado** | `npm test` 2468/130 (2026-12-17) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations; 🟢 as **14** de novo em **2026-12-17** (M13), nenhum `FALHOU` nem `ERROR`, com as 189 |
 
@@ -171,8 +171,11 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `src/lib/edital-cronograma-formulario.ts` | 🔵 2026-12-17 — o formulário de datas: as 22 etapas em linhas, e o rascunho que só grava o que cabe na CHECK |
 | `src/lib/gravacao-parcial.ts` · `src/components/editores-do-edital.gravacao.ui.test.tsx` | 🔴 **E13** — `Edicao<T>`/`ehEdicao`: a edição grava só a coluna que mudou; o teste prova tela a tela |
 | `supabase/migrations/20260916191028_editais_cronograma_etapas.sql` | 🔵 **v3 fatia 3** — `cronograma_etapas` |
-| `src/hooks/useEditalCargos.tsx` | 🔵 **v3 fatia 2** — o Quadro I; escreve em `edital_cargos` |
-| `src/components/QuadroDeCargos.tsx` | 🔵 **v3 fatia 2** — o primeiro capítulo com parâmetro estruturado |
+| `src/hooks/useEditalCargos.tsx` | 🔵 **v3 fatia 2** — o Quadro I; escreve em `edital_cargos`. 🔴 Desde 2026-12-18 lê a **cópia** do cargo (`cargo_nome`, `cargo_escolaridade_minima`, `cargo_conselho_classe_obrigatorio`), nunca a manda no upsert, e tem `puxarDoCadastro` |
+| `src/components/QuadroDeCargos.tsx` | 🔵 **v3 fatia 2** — o primeiro capítulo com parâmetro estruturado. 🔴 Desde 2026-12-18 é o **único** arquivo do edital que lê o catálogo: para o seletor de acrescentar e para comparar com a cópia (aviso + "Puxar do cadastro") |
+| `src/lib/cargo-no-edital.ts` | 🔴 2026-12-18 — `divergenciaDoCadastro` (o que mudou no cadastro desde a inclusão) e os rótulos de escolaridade/conselho |
+| `supabase/migrations/20261218101146_edital_cargos_copia_do_cargo.sql` | 🔴 **2026-12-18** — a cópia do cargo no edital: as três colunas, o trigger que copia na inclusão, a recusa de editá-la (`EC001`/`EC002`) e a RPC `puxar_cargo_do_cadastro`. Bateria: `docs/bateria-edital-cargos-copia.sql` (14 casos) |
+| `src/hooks/edital-nao-le-catalogo-de-cargos.test.ts` | 🔴 2026-12-18 — teste de estrutura: quem usa `useEditalCargos` não chama `useCargos` (exceção: `QuadroDeCargos`) |
 | `supabase/migrations/20260916184254_editais_cargos_vagas_e_cg001_por_nome.sql` | 🔵 **v3 fatia 2** — `edital_cargos`, as colunas de `cargos`, e a CG001 estreitada |
 | `src/lib/edital-linter.ts` | 🔵 **v3** — função pura: as regras determinísticas, sem LLM |
 | `src/lib/edital-documento.ts` | 🔵 **fatia 12, 2026-11-16** — função pura: o **documento montado** (capítulos incluídos, artigos numerados, os 4 marcadores resolvidos, quadros como linhas). A prévia e a exportação desenham ISTO; ver a seção própria abaixo |
@@ -1106,7 +1109,9 @@ para o mesmo fato — e o próprio item 1.1 do Edital 004 escreve "O Processo Se
 A ênfase fica com o `**negrito**`, que é a única formatação do módulo.
 
 🔴 **Um defeito real encontrado ao ligar o campo derivado:** `useCamposDoEdital` não incluía o
-`isLoading` de `useCargos` na conta. Como o marcador dos cargos cruza `edital_cargos` com o
+`isLoading` de `useCargos` na conta. ⚠️ **Desde 2026-12-18 `useCamposDoEdital` não usa mais
+`useCargos`:** o nome vem da cópia em `edital_cargos`, na mesma consulta, e a corrida abaixo
+deixou de existir. Como o marcador dos cargos cruza `edital_cargos` com o
 catálogo de nomes, o catálogo atrasado fazia a frase sair com **menos cargos, ou nenhum** —
 valor **errado**, não ausente: o marcador resolve, o linter cala, e o edital publicaria
 "inscrições para Agente Comunitário de Saúde" onde há dois cargos.
@@ -1375,6 +1380,102 @@ de texto do catálogo que sai de uma coluna de `editais` tem de sair de `paresDo
 no `CAMPOS_EDITAL` do `useEdital`. Tirar um par fazia o campo imprimir `[?campo:…]` para sempre,
 com o input preenchido na tela, e nenhum teste caía — medido na M5.
 
+### 🔵 Artigo que só sai com uma resposta Sim/Não (modelo 1.4, 2026-12-18)
+
+🔴 **O defeito:** das 16 chaves das telas do edital, **15 não mudavam nada no documento**. O
+texto do modelo era literal: quem respondia "Não" a *"Exige rubrica em todas as folhas"* via a
+resposta na tela, e o edital publicado seguia exigindo a rubrica. Só "Incluir" capítulo agia.
+
+**O mecanismo é o da E12, estendido.** A marca é `edital_itens.depende_da_regra` (migration
+`20261218104759`; no TS, `soComRegra`): uma expressão de regras separadas por vírgula, cada uma
+podendo vir negada por `!` (`prorrogavel`, `!prorrogavel`, `isencao_doador,!isencao_redome_ano_vigente`).
+Quando a FRASE muda com a resposta, o modelo traz **dois artigos alternativos**, um para o "Sim"
+e outro para o "Não", e só um sai.
+
+| peça | o que faz |
+|---|---|
+| `edital-regras.ts` | o **catálogo** das 16 regras (rótulo + onde se responde), `avaliarRegra` e `paresDasRegras` (de onde vem cada resposta) |
+| `useCamposDoEdital` | põe as respostas no mapa de `{{campo:}}` como `regra:<nome>` → `sim`/`nao`. Assim elas chegam à montagem, ao portão e à exportação pelo mesmo caminho dos campos. 🔴 `useTitulos` entrou no `isLoading` dele |
+| `foraDoDocumento` (`edital-itens.ts`) | a **única** regra: termo falso tira o artigo e os filhos, sem ocupar número. O motivo devolvido é `regra:<expr>` |
+| `analisarEdital` → `analisarRegras` | `regra-nao-declarada` e `depende-de-regra-desconhecida`, os dois **erro** |
+| `ArtigosDoCapitulo` → `MarcasDoArtigo` | o artigo fora fica na tela, sem número, com *"Fora do documento: só sai com X = Sim"*; sem resposta, em vermelho *"falta responder"* |
+| `aplicar_edital_modelo` | copia a coluna (mesma migration) |
+| migration `20261218105216` | troca os 6 capítulos do modelo pelo texto do TS (`sqlDaTrocaDoCapitulo`) |
+
+Três estados, cada um contra uma perda calada:
+- **Todos os termos verdadeiros:** sai.
+- **Algum termo falso:** sai do documento, e o filho vai junto.
+- 🔴 **Algum termo SEM RESPOSTA:** o artigo **fica** e o portão acusa `regra-nao-declarada` como
+  **erro** — decisão do usuário. Nos pares, os dois saem, e o erro impede publicar um edital que
+  diz as duas coisas. Antes de os valores carregarem, nada se acusa.
+
+As regras e os artigos que elas governam:
+
+| regra | resposta na tela | o que muda no documento |
+|---|---|---|
+| `prorrogavel` | Dados do edital | par de subitens sob a validade: *"poderá ser prorrogado…"* / *"não será prorrogado"* |
+| `pcd_laudo_indeterminado` | PcD | os laudos irreversíveis por prazo indeterminado + o reversível com prazo / *"qualquer que seja o caráter"*; o mesmo par na audiometria e no exame visual |
+| `pcd_rubrica_todas_folhas` | PcD | o artigo da rubrica (e a invalidação, filha dele) |
+| `cotas_autodeclaracao_datada` | Cotas | a alínea *"assinada e datada"* / sem; o artigo *"só assinar e não datar"* |
+| `lactante_acompanhante` | Condições especiais | os 2 artigos do acompanhante; o *"No dia da prova…"* com / sem acompanhante |
+| `lactante_compensacao` | Condições especiais | o período único com compensação / sem compensação |
+| `isencao_cadunico` · `isencao_doador` · `isencao_eleitoral` | Isenção | o requisito e os subitens de documento de cada critério |
+| `isencao_redome_ano_vigente` | Isenção | o subitem do REDOME com / sem *"emitida no ano vigente"* (só com o doador) |
+| `isencao_documentacao_um_cargo` | Isenção | o artigo *"válida para apenas um cargo"* |
+| `titulos_apenas_classificatorio` | Títulos | *"apenas classificatório"* / *"classificatório e eliminatório, {{redigir:}}"*: o modelo não inventa a regra de eliminação |
+| `titulos_historico_escolar` | Títulos | os 2 artigos com / sem histórico escolar |
+| `titulos_reconhecimento_mec` | Títulos | os 3 artigos MEC/CNE (saem juntos, então nenhuma referência fica sem número) |
+| `titulos_traducao_juramentada` · `titulos_revalidacao_diploma` | Títulos | o artigo de cada |
+
+Quatro decisões de redação, cada uma para que nenhuma referência fique sem número:
+- **O laudo ganhou um caput sem regra.** A âncora `laudo_medico_pcd` é citada por 6 artigos; se
+  morasse num alternativo, sumiria com a resposta "Não".
+- **O artigo da entrega da PcD deixou de citar `{{item:rubrica_das_folhas}}`.** A rubrica é dita
+  no artigo dela, que só sai quando exigida.
+- **A prorrogação saiu da frase da validade** e virou um par de subitens. A âncora
+  `validade_do_certame` ficou no artigo sem regra.
+- ⚠️ **Os critérios de isenção são PRESENÇA de linha.** Com nenhum marcado, os três ficam **sem
+  resposta** (e não "não"). Senão, um edital novo sairia com *"atenda a um dos requisitos
+  abaixo:"* e nada abaixo.
+
+🔴 **Testes que impedem o defeito de voltar** (`edital-regras.test.ts`):
+- *"cada regra MUDA o documento"* roda o modelo de verdade com Sim e com Não e exige texto
+  diferente, para **cada** regra do catálogo. Falsificado: tirar a marca da tradução o reprova.
+- Toda `{{item:}}` citada tem a regra da âncora contida na de quem cita.
+- Todo `!x` tem o seu `x`.
+- Toda marca está numa migration `modelo_edital_*` com o texto.
+- O formato do TS é o mesmo da CHECK.
+
+⚠️ **A troca é guardada por impressão digital.** Um capítulo do modelo só é trocado se ainda for,
+coluna por coluna, o da 1.3: o md5 foi medido no TS da 1.3 e no banco local, e os seis batiam.
+Capítulo editado pela tela **não é trocado**, e o NOTICE o nomeia. Reaplicar é no-op.
+
+⚠️ **Editais que absorveram 1.0–1.3 NÃO recebem as marcas.** Neles as respostas Sim/Não seguem
+sem efeito no texto, como antes. `modelo_versao` diz quais são.
+
+⚠️ **A lista de documentos da investidura e a chave "obrigatório" ainda NÃO entram no
+documento.** Isso é o M1, congelado. A tela agora diz isso num aviso, em vez de deixar a chave
+parecer que muda o edital.
+
+### 🔵 As chaves das telas respondem ao clique (2026-12-18)
+
+🔴 **O defeito:** a chave mostrava o valor do **servidor** e só virava depois da gravação e da
+releitura. Nesse intervalo, um segundo clique gravava o **mesmo** valor de novo. "Ligar e
+desligar" terminava ligado, sem erro nenhum: dois cliques, duas gravações de `true`. No critério
+de isenção, o clique duplo tentava criar o critério duas vezes.
+
+| peça | o que faz |
+|---|---|
+| `useValorOtimista` | o valor vira **na hora**, `gravando` bloqueia o controle, a recusa **desvira**, e o pedido só sai de cena quando o servidor confirma (sem piscar de volta) |
+| `SimNao` (`ChavesDoEdital.tsx`) | para coluna que aceita **não respondido**: dois botões, nenhum marcado quando nulo, e *"não respondido"* ao lado. 🔴 Decisão do usuário: a chave antiga mostrava o nulo como "não" |
+| `ChaveOtimista` | para o que é sempre sim ou não: os critérios de isenção (presença de linha), "obrigatório" da investidura e "Incluir" capítulo |
+| `useEdital.alternarInclusao` | "Incluir" grava **só `incluido`**. Linha existente → UPDATE; sem linha → INSERT com a posição do catálogo; corrida → refaz o UPDATE. 🔴 Antes regravava a `ordem` lida antes e desfazia reordenação feita em outra aba |
+
+Os hooks expõem as versões que devolvem promessa (`*Async`, de `mutateAsync`): sem elas o
+controle não sabe que a gravação falhou. Testes: `ChavesDoEdital.ui.test.tsx` (os dois cliques e
+a recusa, falsificados), `chaves-do-edital.telas.ui.test.tsx` e
+`useEdital.alternarInclusao.test.tsx`.
+
 ### 🔴 Nenhuma tabela se digita — e isso foi medido
 
 Levantadas **todas** as tabelas dos três editais de referência em 2026-09-16:
@@ -1640,7 +1741,7 @@ O item **15.8-L do Edital 004 publicado** exige *"Certidão Nada Consta do COREN
 | `'NENHUM'` | declarado: o cargo não exige | silêncio — é resposta válida |
 | `'COREN'`… | exige | o documento do conselho passa a ser oferecido |
 
-⚠️ **A coluna existia desde 16/09 e era órfã:** nenhuma tela a escrevia, nenhum código a lia, e o cabeçalho do `QuadroDeCargos` afirmava haver ali uma *"trava de conselho de classe"* que não existia. A fatia 8 pagou essa dívida — os campos entraram no `CargoDialog`, que é o catálogo global, e não no editor do edital, porque escolaridade e conselho são propriedades do **cargo**.
+⚠️ **A coluna existia desde 16/09 e era órfã:** nenhuma tela a escrevia, nenhum código a lia, e o cabeçalho do `QuadroDeCargos` afirmava haver ali uma *"trava de conselho de classe"* que não existia. A fatia 8 pagou essa dívida — os campos entraram no `CargoDialog`, que é o catálogo global, e não no editor do edital, porque escolaridade e conselho são propriedades do **cargo**. ⚠️ Desde 2026-12-18 o edital lê a **cópia** feita na inclusão (`edital_cargos.cargo_conselho_classe_obrigatorio`): declarar o conselho no catálogo depois que o cargo entrou no edital só chega ao checklist por **"Puxar do cadastro"** no Quadro I.
 
 🔴 **Ler `null` como "não exige" faria a regra degradar em silêncio:** o documento do conselho nunca seria oferecido, e quem redige descobriria com o edital já publicado sem ele.
 
@@ -1800,9 +1901,31 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 
 ⚠️ **Cada precedência declara qual PONTA comparar.** "Isenção até o fim das inscrições" compara fim × fim; "inscrições antes da prova" compara fim × início. Comparar sempre fim × início acusa erro em edital válido — foi o que a primeira versão fez com o Edital 003.
 
+### 🔴 O edital guarda a PRÓPRIA cópia do cargo (2026-12-18)
+
+**Decisão do usuário:** *"O Edital deve herdar atributos e salvar na tabela de Edital sem depender da tabela de origem. Sempre. Isso alteraria um edital numa tela que não é a do Edital. Esse comportamento não pode ocorrer em nenhuma circunstância."*
+
+**O achado.** Até aqui `edital_cargos` guardava só `cargo_id`; nome, escolaridade e conselho eram lidos **ao vivo** de `cargos` em 11 lugares do módulo (Quadro I, matriz, conteúdo programático, territorialidade, títulos, investidura, inscrição, a frase de abertura com os cargos (o campo {{campo:cargos_do_edital}}), os quadros do documento e as conferências). Renomear um cargo — ou trocar a escolaridade dele — na tela de Cargos mudava o texto de todo edital que o usava, **inclusive um já publicado, na próxima exportação**, sem ninguém abrir o edital. Apareceu quando se cogitou avisar que "a mudança só vale para editais novos": o sistema fazia o contrário.
+
+| Peça | O quê |
+|---|---|
+| `edital_cargos.cargo_nome` · `cargo_escolaridade_minima` · `cargo_conselho_classe_obrigatorio` | A cópia. Mesmo domínio do catálogo; `cargo_nome` NOT NULL. O conselho tem a mesma coluna gerada sem `'NENHUM'` + FK RESTRICT para `conselhos_classe` que `cargos` tem — um conselho que só o edital ainda cita não se exclui do cadastro |
+| Trigger BEFORE INSERT `edital_cargo_copia_do_cargo` | Copia de `cargos` **sempre**, sobrescrevendo o que o cliente mandar. Cargo inexistente é recusado ali mesmo com 23503 e o nome da FK (sem isso o NOT NULL respondia antes, com mensagem errada — a bateria pegou) |
+| Trigger BEFORE UPDATE `edital_cargo_recusa_mexer_na_copia` | `EC001` se a cópia mudar; `EC002` se o `cargo_id` mudar. **A cópia não se edita na tela do edital** (decisão do usuário) |
+| RPC `puxar_cargo_do_cadastro(p_edital_cargo_id)` | A **única** forma de atualizar a cópia: troca os três campos pelo cadastro atual; vagas, taxa, vencimento e habilitação ficam. Admin (42501), linha inexistente (P0002). Liga uma configuração local à transação que o trigger reconhece; o PostgREST não alcança `set_config` |
+| `cargo_nome DEFAULT ''` | Nunca fica gravado (o trigger sobrescreve; a CHECK recusaria o vazio). Existe só para o tipo gerado não exigir `cargo_nome` no insert do app |
+
+🔴 **O upsert do Quadro I não pode mandar a cópia.** No `ON CONFLICT DO UPDATE` o valor "novo" da cópia já vem do catálogo (o BEFORE INSERT roda antes do conflito), então mandá-la seria um "puxar do cadastro" calado ao salvar uma vaga. O banco recusa (EC001, caso 4 da bateria) e `useEditalCargos.salvar` a retira do payload mesmo se receber a linha inteira (teste próprio).
+
+**Na tela:** o Quadro I mostra a cópia (nome + escolaridade · conselho). Quando o cadastro diverge, a linha diz o que mudou e oferece **"Puxar do cadastro"**. Remover e incluir de novo — a outra saída cogitada — apagaria vagas, taxa e vencimento daquele cargo no edital.
+
+⚠️ **O que ficou de fora, por decisão:** atribuições (o edital ainda não as lê; quando ler, copia no mesmo desenho) e a lista de candidatos (lê `cargos.nome` ao vivo, mas a CG001 já impede renomear cargo com inscritos).
+
+⚠️ **Tabelas que citam cargo só pelo id** (`conteudo_programatico`, `criterios_desempate`, `documentos_investidura`) tiram o nome da cópia em `edital_cargos` **do mesmo edital**; um cargo citado ali e ausente do Quadro I aparece como *"(cargo fora do edital)"* (`CARGO_FORA_DO_EDITAL`). Até 2026-12-18 o marcador era *"(cargo removido)"* / *"(cargo fora do catálogo)"*.
+
 ### 🔴 A CG001 foi estreitada pela SEGUNDA vez
 
-`cargos` é do módulo Candidatos e é a fonte de verdade (decisão D2) — não se duplica. Mas o trigger `cargos_recusa_alterar_com_inscritos` barrava **qualquer** UPDATE num cargo com inscritos, sem olhar a coluna. Com isso, o autor do edital não conseguiria definir `conselho_classe_obrigatorio` em nenhum cargo reaproveitado de um certame anterior.
+`cargos` é do módulo Candidatos e é a fonte de verdade (decisão D2) — não se duplica. ⚠️ **A decisão D2 foi REVISTA em 2026-12-18:** o catálogo é a fonte só no momento da **inclusão**; dali em diante o edital guarda a própria cópia (seção acima). Mas o trigger `cargos_recusa_alterar_com_inscritos` barrava **qualquer** UPDATE num cargo com inscritos, sem olhar a coluna. Com isso, o autor do edital não conseguiria definir `conselho_classe_obrigatorio` em nenhum cargo reaproveitado de um certame anterior.
 
 Desde a migration `20260916184254`, **só a troca do NOME tranca** — que é o que a regra realmente protege. A mensagem mudou de *"não pode ser alterado"* para *"não pode ser RENOMEADO"*.
 

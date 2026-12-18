@@ -20,9 +20,10 @@ import { useMemo } from "react";
 import { useEdital, type EditalMetadados } from "@/hooks/useEdital";
 import { useCronograma } from "@/hooks/useCronograma";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useCargos } from "@/hooks/useCargos";
 import { useInscricao } from "@/hooks/useInscricao";
 import { useAcoesAfirmativas } from "@/hooks/useAcoesAfirmativas";
+import { useTitulos } from "@/hooks/useTitulos";
+import { paresDasRegras } from "@/lib/edital-regras";
 import {
   comporNumeroDoEdital,
   formatarDataExtenso,
@@ -157,7 +158,6 @@ export function useCamposDoEdital(editalId: string | undefined) {
   const { edital, isLoading: carregandoEdital } = useEdital(editalId);
   const { etapas, isLoading: carregandoCronograma } = useCronograma(editalId);
   const { cargosDoEdital, isLoading: carregandoEditalCargos } = useEditalCargos(editalId);
-  const { cargos, isLoading: carregandoCatalogoDeCargos } = useCargos();
   const {
     criterios,
     config: configDeInscricao,
@@ -166,21 +166,24 @@ export function useCamposDoEdital(editalId: string | undefined) {
     isLoading: carregandoInscricao,
   } = useInscricao(editalId);
   const { pcd, cotas, lactantes, isLoading: carregandoAcoes } = useAcoesAfirmativas(editalId);
+  // 🔵 2026-12-18 (modelo 1.4): os títulos entram pelas REGRAS — ver `edital-regras.ts`.
+  const { config: configDeTitulos, isLoading: carregandoTitulos } = useTitulos(editalId, cargosDoEdital.map((c) => c.id));
 
-  // 🔴 O `isLoading` de `useCargos` ESTÁ nesta conta, e faltava na primeira versão — era um
-  // defeito de verdade. `cargos_do_edital` cruza `edital_cargos` com o catálogo de nomes: se
-  // o catálogo ainda não chegou, a frase de abertura sai com MENOS cargos, ou nenhum. Isso é
-  // valor ERRADO, não valor ausente — o marcador resolve, o linter cala, e o edital publica
-  // "inscrições para Agente Comunitário de Saúde" onde há dois cargos. É o padrão que
-  // `useCargos` avisa no próprio retorno: quem consome precisa distinguir "ainda não sei" de
-  // "não há".
+  // 🔵 Até 2026-12-18 o `isLoading` de `useCargos` estava nesta conta, e faltar nela já tinha
+  // sido defeito: `cargos_do_edital` cruzava `edital_cargos` com o catálogo de nomes, e o
+  // catálogo atrasado fazia a frase sair com MENOS cargos. Desde então o nome vem da CÓPIA
+  // guardada em `edital_cargos` (`cargo_nome`), na mesma consulta — o catálogo saiu daqui, e
+  // com ele a corrida. 🔴 Não o traga de volta: o edital não pode mudar porque alguém
+  // renomeou um cargo na tela de Cargos.
   const isLoading =
     carregandoEdital ||
     carregandoCronograma ||
     carregandoEditalCargos ||
-    carregandoCatalogoDeCargos ||
     carregandoInscricao ||
-    carregandoAcoes;
+    carregandoAcoes ||
+    // 🔴 Sem isto, as regras dos títulos chegariam "sem resposta" no primeiro frame, e o portão
+    // acusaria `regra-nao-declarada` até a consulta voltar — "vazio enquanto carrega".
+    carregandoTitulos;
 
   const valores = useMemo(() => {
     if (isLoading || !edital) return undefined;
@@ -198,6 +201,10 @@ export function useCamposDoEdital(editalId: string | undefined) {
     for (const [chave, valor] of paresDasAcoesAfirmativas(pcd, cotas)) por(chave, valor);
     for (const [chave, valor] of paresDaLactante(lactantes, etapas)) por(chave, valor);
     for (const [chave, valor] of paresDaVista(emailDaVistaDeProva, intersticioDaVistaHoras)) por(chave, valor);
+    // 🔵 As respostas Sim/Não que tiram ou deixam artigo (modelo 1.4) — `regra:<nome>`.
+    for (const [chave, valor] of paresDasRegras({
+      edital, pcd, cotas, lactantes, criterios, configDeInscricao, titulos: configDeTitulos,
+    })) por(chave, valor);
 
     // 🔴 Os cargos numa frase — ESCALAR derivado de coleção, não valor por cargo.
     //
@@ -206,12 +213,9 @@ export function useCamposDoEdital(editalId: string | undefined) {
     // edital trocaria de forma entre dois carregamentos da mesma tela — o mesmo motivo que fez
     // `ordenarItens` desempatar por `created_at`.
     //
-    // ⚠️ Um cargo sem nome no catálogo é IMPOSSÍVEL com os dois carregados (`cargo_id` é FK para
-    // `cargos`). O `filter` é rede, não regra; se um dia descartar algo de verdade, a frase
-    // encurta calada, e o lugar de consertar é aqui.
+    // 🔴 O nome é a CÓPIA do edital (`cargo_nome`, NOT NULL no banco), nunca o catálogo.
     const nomesDosCargos = cargosDoEdital
-      .map((ec) => cargos.find((c) => c.id === ec.cargo_id)?.nome)
-      .filter((n): n is string => !!n)
+      .map((ec) => ec.cargo_nome)
       .sort((a, b) => a.localeCompare(b, "pt-BR"));
     por("cargos_do_edital", juntarComE(nomesDosCargos));
 
@@ -225,8 +229,8 @@ export function useCamposDoEdital(editalId: string | undefined) {
 
     return m as ReadonlyMap<string, string>;
   }, [
-    isLoading, edital, etapas, cargosDoEdital, cargos, criterios, configDeInscricao,
-    pcd, cotas, lactantes, emailDaVistaDeProva, intersticioDaVistaHoras,
+    isLoading, edital, etapas, cargosDoEdital, criterios, configDeInscricao,
+    pcd, cotas, lactantes, emailDaVistaDeProva, intersticioDaVistaHoras, configDeTitulos,
   ]);
 
   return { valores, isLoading };

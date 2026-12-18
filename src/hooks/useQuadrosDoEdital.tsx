@@ -19,7 +19,6 @@ import { useCronograma } from "@/hooks/useCronograma";
 import { useProvaObjetiva } from "@/hooks/useProvaObjetiva";
 import { useTitulos } from "@/hooks/useTitulos";
 import { useTerritorialidade, useUnidadesLotacao } from "@/hooks/useTerritorialidade";
-import { useCargos } from "@/hooks/useCargos";
 import type { QuadroFonte } from "@/lib/edital-itens";
 import type { DadosDosQuadros } from "@/lib/edital-documento";
 
@@ -34,7 +33,6 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
   const cargosDoEditalQ = useEditalCargos(editalId);
   const { cargosDoEdital } = cargosDoEditalQ;
   const ids = cargosDoEdital.map((c) => c.id);
-  const cargosQ = useCargos();
   const cronogramaQ = useCronograma(editalId);
   const provaQ = useProvaObjetiva(ids);
   const titulosQ = useTitulos(editalId, ids);
@@ -44,7 +42,6 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
   const carregando =
     !editalId ||
     cargosDoEditalQ.isLoading ||
-    cargosQ.isLoading ||
     cronogramaQ.isLoading ||
     provaQ.isLoading ||
     titulosQ.isLoading ||
@@ -55,7 +52,9 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
     if (carregando) return undefined;
     return {
       cargosDoEdital,
-      nomesDosCargos: new Map(cargosQ.cargos.map((c) => [c.id, c.nome])),
+      // 🔴 O nome que o EDITAL guarda (`cargo_nome`), nunca o catálogo — desde 2026-12-18,
+      // renomear um cargo na tela de Cargos não muda o Quadro I de edital nenhum.
+      nomesDosCargos: new Map(cargosDoEdital.map((ec) => [ec.cargo_id, ec.cargo_nome])),
       disciplinas: provaQ.disciplinas,
       configsDaProva: provaQ.configs,
       titulos: titulosQ.itens,
@@ -64,7 +63,7 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
       etapas: cronogramaQ.etapas,
     };
   }, [
-    carregando, cargosDoEdital, cargosQ.cargos, provaQ.disciplinas, provaQ.configs, titulosQ.itens,
+    carregando, cargosDoEdital, provaQ.disciplinas, provaQ.configs, titulosQ.itens,
     territorioQ.distribuicao, unidadesQ.unidades, cronogramaQ.etapas,
   ]);
 }

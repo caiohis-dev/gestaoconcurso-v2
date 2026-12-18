@@ -15,7 +15,7 @@
 import { useEdital, type EditalMetadados } from "@/hooks/useEdital";
 import { comporNumeroDoEdital, problemaDoNumero } from "@/lib/edital-campos";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { SimNao } from "@/components/ChavesDoEdital";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -210,7 +210,9 @@ function CardQuemRealiza({ edital, salvar }: { edital: EditalMetadados; salvar: 
   );
 }
 
-function CardValidadeEAssinatura({ edital, salvar }: { edital: EditalMetadados; salvar: Salvar }) {
+function CardValidadeEAssinatura({ edital, salvar, salvarAsync }: {
+  edital: EditalMetadados; salvar: Salvar; salvarAsync: (campos: Metadados) => Promise<unknown>;
+}) {
   return (
     <Card>
       <CardHeader>
@@ -226,11 +228,9 @@ function CardValidadeEAssinatura({ edital, salvar }: { edital: EditalMetadados; 
         </Campo>
         <Campo rotulo="Prorrogável por igual período">
           <div className="pt-2">
-            <Switch
-              checked={edital.prorrogavel ?? false}
-              onCheckedChange={(v) => salvar({ prorrogavel: v })}
-              aria-label="Prorrogável por igual período"
-            />
+            {/* 🔵 Sim/Não desde 2026-12-18: a chave mostrava "não respondido" como "não". */}
+            <SimNao rotulo="Prorrogável por igual período" valor={edital.prorrogavel}
+              gravar={(v) => salvarAsync({ prorrogavel: v })} />
           </div>
         </Campo>
         <Campo rotulo="Nome de quem assina">
@@ -262,7 +262,7 @@ function CardValidadeEAssinatura({ edital, salvar }: { edital: EditalMetadados; 
 }
 
 export function DadosDoEdital({ editalId }: { editalId: string }) {
-  const { edital, isLoading, salvarMetadados } = useEdital(editalId);
+  const { edital, isLoading, salvarMetadados, salvarMetadadosAsync } = useEdital(editalId);
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando os dados do certame…</p>;
   if (!edital) return null;
@@ -271,7 +271,7 @@ export function DadosDoEdital({ editalId }: { editalId: string }) {
     <div className="space-y-4">
       <CardIdentificacao edital={edital} salvar={salvarMetadados} />
       <CardQuemRealiza edital={edital} salvar={salvarMetadados} />
-      <CardValidadeEAssinatura edital={edital} salvar={salvarMetadados} />
+      <CardValidadeEAssinatura edital={edital} salvar={salvarMetadados} salvarAsync={salvarMetadadosAsync} />
     </div>
   );
 }

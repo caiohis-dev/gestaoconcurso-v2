@@ -17,11 +17,13 @@ import { useState } from "react";
 import {
   foraDoDocumento,
   numerarItens,
+  PREFIXO_REGRA,
   QUADRO_FONTES,
   type ItemBruto,
   type QuadroFonte,
 } from "@/lib/edital-itens";
 import { segmentarNegrito } from "@/lib/edital-texto";
+import { avaliarRegra, descreverExpressao } from "@/lib/edital-regras";
 import { CAPITULO_POR_CHAVE } from "@/lib/edital-capitulos";
 import type { ArtigoEditado } from "@/hooks/useEditalItens";
 import { Button } from "@/components/ui/button";
@@ -183,6 +185,46 @@ function MarcaDeDependencia({ dependeDe, fora }: { dependeDe: string; fora: bool
   );
 }
 
+/**
+ * 🔵 Modelo 1.4 (2026-12-18): o artigo que só sai com uma resposta Sim/Não. Mostra a resposta
+ * de que ele depende, e o estado: fora, saindo, ou esperando resposta (fica, e o portão acusa).
+ */
+function MarcaDeRegra({ expr, valores }: { expr: string; valores: ReadonlyMap<string, string> | undefined }) {
+  const av = avaliarRegra(expr, valores);
+  const quando = descreverExpressao(expr);
+  if (av.estado === "fora") {
+    return <p className="text-xs font-medium text-amber-700">Fora do documento: só sai com {quando}.</p>;
+  }
+  if (av.estado === "nao_declarada" && valores) {
+    return (
+      <p className="text-xs font-medium text-destructive">
+        Só sai com {quando} — falta responder; até lá, ele sai.
+      </p>
+    );
+  }
+  return <p className="text-xs text-muted-foreground">Só sai com {quando}.</p>;
+}
+
+/**
+ * As marcas de dependência de um artigo. O motivo de estar fora vem do capítulo OU da regra
+ * (`PREFIXO_REGRA`); um filho que saiu com o pai herda o motivo dele.
+ */
+function MarcasDoArtigo({ item, fora, valores }: {
+  item: ItemBruto;
+  fora: string | null;
+  valores: ReadonlyMap<string, string> | undefined;
+}) {
+  const foraPorRegra = fora !== null && fora.startsWith(PREFIXO_REGRA);
+  return (
+    <>
+      {fora !== null && !foraPorRegra && <MarcaDeDependencia dependeDe={fora} fora />}
+      {foraPorRegra && !item.depende_da_regra && <MarcaDeRegra expr={fora.slice(PREFIXO_REGRA.length)} valores={valores} />}
+      {fora === null && item.depende_do_capitulo && <MarcaDeDependencia dependeDe={item.depende_do_capitulo} fora={false} />}
+      {item.depende_da_regra && (fora === null || foraPorRegra) && <MarcaDeRegra expr={item.depende_da_regra} valores={valores} />}
+    </>
+  );
+}
+
 function LinhaDeArtigo({
   item,
   numero,
@@ -195,11 +237,16 @@ function LinhaDeArtigo({
   onNivel,
   onRemover,
   travado,
+  valores,
 }: {
   item: ItemBruto;
   numero: string;
-  /** Chave do capítulo desligado que tira este artigo do documento, ou `null`. */
+  /**
+   * O motivo que tira este artigo do documento, ou `null`: a chave do capítulo desligado, ou
+   * `regra:<expressão>` (modelo 1.4).
+   */
   fora: string | null;
+  valores: ReadonlyMap<string, string> | undefined;
   primeiro: boolean;
   ultimo: boolean;
   rascunho: { texto: string; ancora: string } | undefined;
@@ -230,9 +277,7 @@ function LinhaDeArtigo({
           onMudar={onMudar}
         />
 
-        {(fora ?? item.depende_do_capitulo) && (
-          <MarcaDeDependencia dependeDe={(fora ?? item.depende_do_capitulo)!} fora={fora !== null} />
-        )}
+        <MarcasDoArtigo item={item} fora={fora} valores={valores} />
 
         <div className="flex items-center gap-2">
           <Input
@@ -351,6 +396,12 @@ export interface ArtigosDoCapituloProps {
    * Ausente = nenhum artigo sai, e a tela numera tudo, como antes da E12.
    */
   capitulosIncluidos?: ReadonlyMap<string, boolean>;
+  /**
+   * 🔵 Modelo 1.4: o mapa de `{{campo:}}`, que leva as respostas Sim/Não (`regra:<nome>`). Com
+   * ele a tela tira os artigos respondidos contra, como o documento. Ausente = nenhuma regra
+   * tira artigo.
+   */
+  valores?: ReadonlyMap<string, string>;
   numeroCapitulo: number | null;
   capituloChave: string;
   rascunhos: Rascunhos;
@@ -366,6 +417,7 @@ export interface ArtigosDoCapituloProps {
 export function ArtigosDoCapitulo({
   itens,
   capitulosIncluidos,
+  valores,
   numeroCapitulo,
   rascunhos,
   setRascunhos,
@@ -378,7 +430,7 @@ export function ArtigosDoCapitulo({
 }: ArtigosDoCapituloProps) {
   // 🔴 A tela numera como o documento: o artigo que sai não ocupa número aqui também, senão o
   // painel mostraria "2.4" onde o arquivo imprime "2.2". A regra é a mesma da montagem.
-  const fora = foraDoDocumento(itens, capitulosIncluidos ?? new Map());
+  const fora = foraDoDocumento(itens, capitulosIncluidos ?? new Map(), valores);
   const numeroDe = new Map(
     numerarItens(itens.filter((_, i) => fora[i] === null), numeroCapitulo).map((n) => [n.id, n.numero]),
   );
@@ -411,6 +463,7 @@ export function ArtigosDoCapitulo({
               onNivel={(delta) => onNivel(item.id, delta)}
               onRemover={() => onRemover(item.id)}
               travado={travado}
+              valores={valores}
             />
           ))}
         </ul>

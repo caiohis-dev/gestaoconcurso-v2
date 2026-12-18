@@ -11,13 +11,12 @@
  */
 import { useState } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useCargos } from "@/hooks/useCargos";
 import { useProvaObjetiva } from "@/hooks/useProvaObjetiva";
 import { useConteudoProgramatico, type EmentaGravada } from "@/hooks/useConteudoProgramatico";
 import {
   conferirConteudo, coberturaPorCargo, type DisciplinaDaProva,
 } from "@/lib/edital-conteudo";
-import { disciplinasParaConteudo } from "@/lib/edital-conferencias";
+import { disciplinasParaConteudo, nomeDoCargo as nomeNoEdital } from "@/lib/edital-conferencias";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
@@ -121,21 +120,20 @@ function LinhaDeEmenta({
 
 export function ConteudoProgramatico({ editalId }: { editalId: string }) {
   const { cargosDoEdital } = useEditalCargos(editalId);
-  const { cargos } = useCargos();
   const { disciplinas } = useProvaObjetiva(cargosDoEdital.map((c) => c.id));
   const { ementas, isLoading, salvar, remover, isSalvando } = useConteudoProgramatico(editalId);
   const [novo, setNovo] = useState({ nome: "", escopo: TODOS });
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando as ementas…</p>;
 
-  const nomeDoCargo = (id: string) =>
-    cargos.find((c) => c.id === id)?.nome ?? "(cargo removido)";
+  // 🔴 O nome que o EDITAL guarda, nunca o do catálogo (decisão do usuário, 2026-12-18).
+  const nomeDoCargo = (id: string) => nomeNoEdital(cargosDoEdital, id);
   const listaDeCargos = cargosDoEdital.map((ec) => ({
     id: ec.cargo_id, nome: nomeDoCargo(ec.cargo_id),
   }));
 
   // A MESMA entrada que o portão da exportação monta — ver `edital-conferencias.ts`.
-  const daProva: DisciplinaDaProva[] = disciplinasParaConteudo(disciplinas, cargosDoEdital, cargos);
+  const daProva: DisciplinaDaProva[] = disciplinasParaConteudo(disciplinas, cargosDoEdital);
 
   const avisos = conferirConteudo({ ementas, disciplinas: daProva });
 

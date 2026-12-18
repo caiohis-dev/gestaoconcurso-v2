@@ -14,7 +14,7 @@
  * O padrão vem do `QuadroDeCargos` (E10).
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
 import { buildersDaTabela, resetSupabaseMock, setTableResult } from "@/test/supabase-mock";
@@ -44,7 +44,8 @@ beforeEach(() => {
   setTableResult("cargo_apelidos", { data: [], error: null });
   setTableResult("edital_cargos", {
     data: [{
-      id: "ec-1", cargo_id: "c-1", codigo_inscricao: "MT 22", habilitacao: null, carga_horaria_valor: null,
+      id: "ec-1", cargo_id: "c-1", cargo_nome: CARGO, cargo_escolaridade_minima: null,
+      cargo_conselho_classe_obrigatorio: null, codigo_inscricao: "MT 22", habilitacao: null, carga_horaria_valor: null,
       carga_horaria_unidade: null, regime_plantao_permitido: null, vencimento_base: 1807.29,
       taxa_inscricao: 50, vagas_total: 17, vagas_ampla_concorrencia: 12, vagas_pcd: 2, vagas_negros: 3,
       cadastro_reserva: null,
@@ -169,7 +170,10 @@ describe("E13 — cada edição manda só o que mudou", () => {
     const limite = screen.getByLabelText("Limite de envelopes por candidato");
     await userEvent.clear(limite);
     await userEvent.type(limite, "3");
-    await userEvent.click(screen.getByLabelText("A documentação vale para um cargo apenas"));
+    // 🔵 Desde 2026-12-18 é Sim/Não (a coluna aceita "não respondido"), não mais uma chave.
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "A documentação vale para um cargo apenas" })).getByRole("button", { name: "Sim" }),
+    );
     expect(await escrita("inscricao_config", "upsert", 1)).toEqual({ limite_envelopes_por_candidato: 3, edital_id: "ed-1" });
     expect(await escrita("inscricao_config", "upsert", 2)).toEqual({ documentacao_isencao_vale_para_um_cargo: true, edital_id: "ed-1" });
 

@@ -48,6 +48,13 @@ export interface ArtigoDoModelo {
    * com `distribuicao_geografica` incluído sai sozinho quando ele está desligado.
    */
   soComCapitulo?: string;
+  /**
+   * 🔵 Modelo 1.4 (2026-12-18). Expressão de regras Sim/Não sem as quais o artigo NÃO sai
+   * (`a`, `!a`, `a,!b`). Vai para `edital_itens.depende_da_regra`. Quando a frase muda com a
+   * resposta, o modelo traz dois artigos alternativos, um com `x` e outro com `!x`. Catálogo e
+   * semântica: `src/lib/edital-regras.ts`.
+   */
+  soComRegra?: string;
 }
 
 export interface CapituloDoModelo {

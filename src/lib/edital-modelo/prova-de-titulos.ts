@@ -40,7 +40,13 @@ import type { CapituloDoModelo } from "@/lib/edital-modelo/tipos";
 export const PROVA_DE_TITULOS: CapituloDoModelo = {
   chave: "prova_de_titulos",
   fonte: "Edital 002/2026, capítulo 13, transcrito em 2026-09-19",
-  artigosEsperados: 28,
+  // 🔵 Modelo 1.4 (2026-12-18): artigos ALTERNATIVOS por regra Sim/Não — caráter, histórico, MEC/CNE, tradução e revalidação.
+  // A fonte tinha 28; os artigos a mais são as variantes do "Não", e só uma de cada par sai.
+  artigosNaFonte: 28,
+  porQueDiverge:
+    "Modelo 1.4: as respostas Sim/Não das telas passaram a decidir o texto. Onde a frase muda com " +
+    "a resposta, há dois artigos alternativos (soComRegra x / !x) e só um sai no documento.",
+  artigosEsperados: 31,
   camposUsados: [
     "site_oficial",
     "executora_endereco",
@@ -58,7 +64,16 @@ export const PROVA_DE_TITULOS: CapituloDoModelo = {
   ],
   ancorasConsumidas: [],
   artigos: [
-    { tipo: "item", nivel: 0, texto: "A avaliação de títulos tem caráter **apenas classificatório**." },
+    { tipo: "item", nivel: 0, soComRegra: "titulos_apenas_classificatorio", texto: "A avaliação de títulos tem caráter **apenas classificatório**." },
+    {
+      tipo: "item",
+      nivel: 0,
+      soComRegra: "!titulos_apenas_classificatorio",
+      // ⚠️ `{{redigir:}}` de propósito: o modelo não inventa a regra de eliminação.
+      texto:
+        "A avaliação de títulos tem caráter **classificatório e eliminatório**, " +
+        "{{redigir:a regra de eliminação — ex.: a pontuação mínima exigida nos títulos}}.",
+    },
     {
       tipo: "item",
       nivel: 0,
@@ -88,10 +103,20 @@ export const PROVA_DE_TITULOS: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "titulos_historico_escolar",
       texto:
         "Para receber a pontuação relativa aos títulos de pós-graduação relacionados no quadro " +
         "serão aceitos somente os certificados ou declarações acompanhados, obrigatoriamente, do " +
         "histórico escolar e nos quais conste a carga horária do curso.",
+    },
+    {
+      tipo: "item",
+      nivel: 0,
+      soComRegra: "!titulos_historico_escolar",
+      texto:
+        "Para receber a pontuação relativa aos títulos de pós-graduação relacionados no quadro " +
+        "serão aceitos somente os certificados ou declarações nos quais conste a carga horária do " +
+        "curso.",
     },
     {
       tipo: "item",
@@ -102,11 +127,25 @@ export const PROVA_DE_TITULOS: CapituloDoModelo = {
         "inequívoca, a conclusão do curso de pós-graduação, lato ou stricto sensu, e a obtenção " +
         "do título. A declaração deverá estar acompanhada do histórico escolar do curso a que se " +
         "refere, com a respectiva carga horária.",
+      soComRegra: "titulos_historico_escolar",
+    },
+    {
+      tipo: "item",
+      nivel: 0,
+      soComRegra: "!titulos_historico_escolar",
+      texto:
+        "Na impossibilidade de entrega do diploma ou do certificado, o candidato poderá " +
+        "apresentar declaração expedida por instituição de ensino que demonstre, de forma " +
+        "inequívoca, a conclusão do curso de pós-graduação, lato ou stricto sensu, e a obtenção " +
+        "do título, e na qual conste a carga horária do curso.",
     },
     {
       tipo: "item",
       nivel: 0,
       ancora: "normas_do_curso",
+      // 🔵 Modelo 1.4: os três artigos do MEC/CNE (este e os dois que o citam) só saem com a
+      // exigência — e saem juntos, então nenhuma referência fica sem número.
+      soComRegra: "titulos_reconhecimento_mec",
       texto:
         "Para receber a pontuação relativa aos títulos, o certificado deverá informar que o " +
         "curso foi realizado de acordo com as normas do Conselho Nacional de Educação ou do " +
@@ -116,6 +155,7 @@ export const PROVA_DE_TITULOS: CapituloDoModelo = {
       tipo: "item",
       nivel: 0,
       ancora: "declaracao_da_instituicao",
+      soComRegra: "titulos_reconhecimento_mec",
       texto:
         "Caso o certificado não informe o exigido no subitem {{item:normas_do_curso}}, deverá " +
         "ser anexada declaração da instituição atestando que o curso atende àquelas normas.",
@@ -123,6 +163,7 @@ export const PROVA_DE_TITULOS: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "titulos_reconhecimento_mec",
       texto:
         "Não receberá pontuação o candidato que apresentar certificado sem a comprovação do " +
         "subitem {{item:normas_do_curso}} e sem a declaração referida no subitem " +
@@ -131,6 +172,7 @@ export const PROVA_DE_TITULOS: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "titulos_revalidacao_diploma",
       texto:
         "Os diplomas expedidos por instituição estrangeira deverão ser revalidados por " +
         "instituição de ensino superior no Brasil.",
@@ -138,6 +180,7 @@ export const PROVA_DE_TITULOS: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      soComRegra: "titulos_traducao_juramentada",
       texto:
         "Todo documento expedido em língua estrangeira somente será considerado para fins de " +
         "avaliação e pontuação quando traduzido para a língua portuguesa por tradutor " +

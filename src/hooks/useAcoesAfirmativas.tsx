@@ -106,6 +106,8 @@ export function useAcoesAfirmativas(editalId: string | undefined) {
     lactantes: lactantes.data ?? null,
     isLoading: pcd.isLoading || cotas.isLoading || lactantes.isLoading,
     gravar: gravar.mutate,
+    /** Para as chaves otimistas — ver `ChavesDoEdital`. */
+    gravarAsync: gravar.mutateAsync,
     isGravando: gravar.isPending,
   };
 }

@@ -12,7 +12,6 @@
  */
 import { useState } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useCargos } from "@/hooks/useCargos";
 import {
   useTerritorialidade, useUnidadesLotacao,
   type UnidadeLotacao, type VagasGravadas, type LinhaDeAbrangencia,
@@ -317,7 +316,6 @@ function CatalogoDeUnidades({
 
 export function TerritorialidadeELotacao({ editalId }: { editalId: string }) {
   const { cargosDoEdital } = useEditalCargos(editalId);
-  const { cargos } = useCargos();
   const { unidades, salvar: salvarUnidade } = useUnidadesLotacao();
   const ids = cargosDoEdital.map((c) => c.id);
   const {
@@ -341,7 +339,7 @@ export function TerritorialidadeELotacao({ editalId }: { editalId: string }) {
       {cargosDoEdital.map((ec) => (
         <DistribuicaoDoCargo
           key={ec.id}
-          nome={cargos.find((c) => c.id === ec.cargo_id)?.nome ?? "(cargo removido)"}
+          nome={ec.cargo_nome}
           editalCargoId={ec.id}
           totalDeclarado={ec.vagas_total ?? null}
           vagas={distribuicao.filter((v) => v.edital_cargo_id === ec.id)}

@@ -22,6 +22,12 @@
  *    é propriedade do cargo e não deste edital. O anteparo de verdade está na fatia 8: o
  *    trigger `IN001` em `documentos_investidura`.
  *
+ * 4. 🔴 **O NOME DO CARGO É A CÓPIA DO EDITAL, não o catálogo** (decisão do usuário,
+ *    2026-12-18). O banco copia nome, escolaridade e conselho quando o cargo entra aqui, e
+ *    mudar o cargo na tela de Cargos não mexe neste quadro. O catálogo é lido só para duas
+ *    coisas: o seletor de "acrescentar" (o momento da herança) e COMPARAR — quando o
+ *    cadastro diverge da cópia, a linha mostra o que mudou e o botão "Puxar do cadastro".
+ *
  * 3. 🔵 **Habilitação e carga horária só ganharam campo em 2026-12-16 (E10).** As colunas
  *    existiam desde a fatia 2 e o Quadro I gerado já IMPRIMIA a habilitação — que, sem tela
  *    que a escrevesse, saía "—" em todo edital real. Quem achou foi a montagem do 002 na E3,
@@ -38,7 +44,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, AlertTriangle, RefreshCw } from "lucide-react";
+import { divergenciaDoCadastro, rotuloDaEscolaridade, rotuloDoConselho } from "@/lib/cargo-no-edital";
+
 
 /** Rótulo de cada unidade no seletor; o sufixo impresso no Quadro I é o de `UNIDADES_DE_CARGA_HORARIA`. */
 const ROTULO_DA_UNIDADE: Record<keyof typeof UNIDADES_DE_CARGA_HORARIA, string> = {
@@ -55,7 +63,7 @@ function numeroOuNulo(v: string): number | null {
 
 export function QuadroDeCargos({ editalId }: { editalId: string }) {
   const { cargos } = useCargos();
-  const { cargosDoEdital, isLoading, salvar, isSalvando, remover } = useEditalCargos(editalId);
+  const { cargosDoEdital, isLoading, salvar, isSalvando, remover, puxarDoCadastro, isPuxando } = useEditalCargos(editalId);
   // 🔴 O percentual vem do capítulo Das Vagas, não de constante. Até 2026-09-16 o cálculo
   // usava 10%/20% fixos enquanto o capítulo [8] podia declarar outra coisa — o edital
   // sairia com o texto dizendo um percentual e a tabela com números de outro.
@@ -63,7 +71,8 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
   const declarados = percentuaisDeclarados(regrasPcd, regrasCotas);
   const [novoCargoId, setNovoCargoId] = useState("");
 
-  const nomeDoCargo = (id: string) => cargos.find((c) => c.id === id)?.nome ?? "(cargo removido do catálogo)";
+  // 🔴 O nome é o que o EDITAL guarda (`cargo_nome`), nunca o do catálogo.
+  const nomeDoCargo = (linha: EditalCargo) => linha.cargo_nome;
   const jaNoQuadro = new Set(cargosDoEdital.map((c) => c.cargo_id));
   const disponiveis = cargos.filter((c) => !jaNoQuadro.has(c.id));
 
@@ -126,8 +135,9 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
 
       {cargosDoEdital.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Nenhum cargo no Quadro I. O catálogo de cargos é o mesmo do módulo Candidatos —
-          cargo novo se cadastra em <strong>Candidatos → Cargos</strong>.
+          Nenhum cargo no Quadro I. Cargo novo se cadastra no módulo <strong>Cargos</strong>.
+          Ao entrar no quadro, o edital guarda uma cópia do nome, da escolaridade e do
+          conselho: mudanças posteriores no cadastro não alteram este edital.
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -158,7 +168,31 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                 const avisos = avisosDeCotasDaLinha(linha, declarados);
                 return (
                   <TableRow key={linha.id}>
-                    <TableCell className="font-medium">{nomeDoCargo(linha.cargo_id)}</TableCell>
+                    <TableCell>
+                      <div className="font-medium">{nomeDoCargo(linha)}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {rotuloDaEscolaridade(linha.cargo_escolaridade_minima)} · {rotuloDoConselho(linha.cargo_conselho_classe_obrigatorio)}
+                      </div>
+                      {(() => {
+                        const mudou = divergenciaDoCadastro(linha, cargos.find((c) => c.id === linha.cargo_id));
+                        if (!mudou) return null;
+                        return (
+                          <div className="mt-1 space-y-1 rounded border border-amber-300 bg-amber-50 p-1.5 text-xs text-amber-800">
+                            <p>O cadastro mudou depois que o cargo entrou neste edital: {mudou}.</p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-7 gap-1"
+                              disabled={isPuxando}
+                              onClick={() => puxarDoCadastro(linha.id)}
+                            >
+                              <RefreshCw className="h-3 w-3" />
+                              Puxar do cadastro
+                            </Button>
+                          </div>
+                        );
+                      })()}
+                    </TableCell>
                     <TableCell>
                       <Input
                         defaultValue={linha.codigo_inscricao ?? ""}
@@ -174,7 +208,7 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                         className="min-w-[5rem] text-right tabular-nums"
                         defaultValue={linha.vagas_total ?? ""}
                         onBlur={(e) => aoMudarTotal(linha, e.target.value)}
-                        aria-label={`Total de vagas de ${nomeDoCargo(linha.cargo_id)}`}
+                        aria-label={`Total de vagas de ${nomeDoCargo(linha)}`}
                       />
                     </TableCell>
                     <TableCell>
@@ -193,7 +227,7 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                       <Input
                         defaultValue={linha.habilitacao ?? ""}
                         placeholder="Licenciatura Plena em Matemática"
-                        aria-label={`Habilitação de ${nomeDoCargo(linha.cargo_id)}`}
+                        aria-label={`Habilitação de ${nomeDoCargo(linha)}`}
                         onBlur={(e) => salvar({ cargo_id: linha.cargo_id, habilitacao: e.target.value.trim() || null })}
                       />
                     </TableCell>
@@ -201,13 +235,13 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                       <div className="flex gap-1">
                         <Input type="number" step="0.5" min={0} className="w-20 text-right tabular-nums"
                           defaultValue={linha.carga_horaria_valor ?? ""}
-                          aria-label={`Carga horária de ${nomeDoCargo(linha.cargo_id)}`}
+                          aria-label={`Carga horária de ${nomeDoCargo(linha)}`}
                           onBlur={(e) => salvar({ cargo_id: linha.cargo_id, carga_horaria_valor: numeroOuNulo(e.target.value) })} />
                         <Select
                           value={linha.carga_horaria_unidade ?? undefined}
                           onValueChange={(u) => salvar({ cargo_id: linha.cargo_id, carga_horaria_unidade: u })}
                         >
-                          <SelectTrigger className="w-44" aria-label={`Unidade da carga horária de ${nomeDoCargo(linha.cargo_id)}`}>
+                          <SelectTrigger className="w-44" aria-label={`Unidade da carga horária de ${nomeDoCargo(linha)}`}>
                             <SelectValue placeholder="unidade" />
                           </SelectTrigger>
                           <SelectContent>
@@ -223,7 +257,7 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                         onBlur={(e) => salvar({ cargo_id: linha.cargo_id, vencimento_base: numeroOuNulo(e.target.value) })} />
                     </TableCell>
                     <TableCell>
-                      <Button variant="ghost" size="icon" aria-label={`Remover ${nomeDoCargo(linha.cargo_id)} do quadro`}
+                      <Button variant="ghost" size="icon" aria-label={`Remover ${nomeDoCargo(linha)} do quadro`}
                         onClick={() => remover(linha.id)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>

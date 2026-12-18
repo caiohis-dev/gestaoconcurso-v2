@@ -27,7 +27,7 @@ beforeEach(() => {
   setTableResult("cargos", { data: [{ id: "c-1", nome: CARGO, ativo: true, escolaridade_minima: "SUPERIOR" }], error: null });
   setTableResult("cargo_apelidos", { data: [], error: null });
   // taxa NULA → aviso "taxa-nao-declarada", que é da inscrição
-  setTableResult("edital_cargos", { data: [{ id: "ec-1", cargo_id: "c-1", taxa_inscricao: null }], error: null });
+  setTableResult("edital_cargos", { data: [{ id: "ec-1", cargo_id: "c-1", cargo_nome: CARGO, cargo_escolaridade_minima: "SUPERIOR", taxa_inscricao: null }], error: null });
   // critério SEM LEI → aviso "criterio-sem-lei", que é da isenção
   setTableResult("regras_isencao", {
     data: [{ id: "r-1", tipo_criterio: "CADUNICO", lei_referencia: null, minimo_doacoes_sangue_12m: null,

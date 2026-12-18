@@ -229,3 +229,26 @@ describe("🔴 artigo que depende de capítulo desligado (E12)", () => {
     expect(screen.getByText(/^Só sai com ".*" incluído\.$/)).toBeInTheDocument();
   });
 });
+
+describe("🔴 artigo que depende de uma resposta Sim/Não (modelo 1.4)", () => {
+  const PAR = [
+    item("val", { ordem: 0 }),
+    item("sim", { ordem: 1, nivel: 1, texto: "Poderá ser prorrogado.", depende_da_regra: "prorrogavel" }),
+    item("nao", { ordem: 2, nivel: 1, texto: "Não será prorrogado.", depende_da_regra: "!prorrogavel" }),
+  ];
+  const v = (resp?: "sim" | "nao") => new Map(resp ? [["regra:prorrogavel", resp]] : []);
+
+  it("respondido 'Não': o do Sim fica na tela, fora do documento e sem número; o do Não numera", () => {
+    montar({ itens: PAR, numeroCapitulo: 16, valores: v("nao") });
+    expect(screen.getByLabelText("Texto do artigo fora do documento")).toHaveValue("Poderá ser prorrogado.");
+    expect(screen.getByText("Fora do documento: só sai com Prorrogável por igual período = Sim.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Texto do item 16.1.1")).toHaveValue("Não será prorrogado.");
+  });
+
+  it("🔴 sem resposta: os dois numeram, e a tela diz que falta responder", () => {
+    montar({ itens: PAR, numeroCapitulo: 16, valores: v() });
+    expect(screen.getByLabelText("Texto do item 16.1.1")).toHaveValue("Poderá ser prorrogado.");
+    expect(screen.getByLabelText("Texto do item 16.1.2")).toHaveValue("Não será prorrogado.");
+    expect(screen.getAllByText(/falta responder; até lá, ele sai/)).toHaveLength(2);
+  });
+});

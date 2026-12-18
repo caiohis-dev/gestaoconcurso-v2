@@ -33,6 +33,8 @@
  * implementações da mesma regra, e elas divergem no dia em que uma for corrigida.
  */
 
+import { avaliarRegra } from "@/lib/edital-regras";
+
 /** Nível 0 = item (`7.1`) · 1 = subitem (`7.1.2`) · 2 = alínea (`a)`). */
 export type NivelItem = 0 | 1 | 2;
 
@@ -75,6 +77,11 @@ export interface ItemBruto {
    * NULL = sai sempre. Ver `foraDoDocumento`.
    */
   depende_do_capitulo?: string | null;
+  /**
+   * 🔵 Modelo 1.4 (2026-12-18). Expressão de REGRAS Sim/Não: o artigo só sai se elas valem.
+   * NULL = sai sempre. Ver `edital-regras.ts` e `foraDoDocumento`.
+   */
+  depende_da_regra?: string | null;
   created_at?: string | null;
 }
 
@@ -170,27 +177,54 @@ export function numerarItens<T extends ItemNumeravel>(
  *   `depende-de-capitulo-desconhecido`.
  * - **A numeração é calculada DEPOIS disto.** O artigo que sai não ocupa número.
  */
-export function foraDoDocumento<T extends { tipo: string; nivel: number; depende_do_capitulo?: string | null }>(
+type ItemComMarcas = { tipo: string; nivel: number; depende_do_capitulo?: string | null; depende_da_regra?: string | null };
+
+/**
+ * 🔵 Modelo 1.4 (2026-12-18): a mesma regra vale para `depende_da_regra`. Um termo FALSO tira o
+ * artigo (e os filhos); regra sem resposta ou desconhecida o DEIXA — o linter acusa. O motivo
+ * devolvido é então `regra:<expressão>`, para a tela dizer qual resposta o tirou.
+ *
+ * `valores` é o mapa de `{{campo:}}`, onde as respostas viajam (`regra:<nome>`). Sem ele (ainda
+ * carregando), nenhuma regra tira artigo.
+ */
+export function foraDoDocumento<T extends ItemComMarcas>(
   itens: readonly T[],
   capitulosIncluidos: ReadonlyMap<string, boolean>,
+  valores?: ReadonlyMap<string, string>,
 ): (string | null)[] {
-  let paiFora: { nivel: number; capitulo: string } | null = null;
+  let paiFora: { nivel: number; motivo: string } | null = null;
   return itens.map((item) => {
-    if (paiFora && ehNumerado(item.tipo) && item.nivel > paiFora.nivel) return paiFora.capitulo;
+    if (paiFora && ehNumerado(item.tipo) && item.nivel > paiFora.nivel) return paiFora.motivo;
     paiFora = null;
-    const dep = item.depende_do_capitulo;
-    if (!dep || capitulosIncluidos.get(dep) !== false) return null;
-    if (ehNumerado(item.tipo)) paiFora = { nivel: item.nivel, capitulo: dep };
-    return dep;
+    const motivo = motivoDeSair(item, capitulosIncluidos, valores);
+    if (motivo === null) return null;
+    if (ehNumerado(item.tipo)) paiFora = { nivel: item.nivel, motivo };
+    return motivo;
   });
 }
 
+function motivoDeSair(
+  item: ItemComMarcas,
+  capitulosIncluidos: ReadonlyMap<string, boolean>,
+  valores: ReadonlyMap<string, string> | undefined,
+): string | null {
+  const dep = item.depende_do_capitulo;
+  if (dep && capitulosIncluidos.get(dep) === false) return dep;
+  const regra = item.depende_da_regra;
+  if (regra && avaliarRegra(regra, valores).estado === "fora") return `${PREFIXO_REGRA}${regra}`;
+  return null;
+}
+
+/** O motivo de `foraDoDocumento` que vem de regra, e não de capítulo, começa com isto. */
+export const PREFIXO_REGRA = "regra:";
+
 /** Só os artigos que SAEM no documento (ver `foraDoDocumento`). */
-export function itensQueSaem<T extends { tipo: string; nivel: number; depende_do_capitulo?: string | null }>(
+export function itensQueSaem<T extends ItemComMarcas>(
   itens: readonly T[],
   capitulosIncluidos: ReadonlyMap<string, boolean>,
+  valores?: ReadonlyMap<string, string>,
 ): T[] {
-  const fora = foraDoDocumento(itens, capitulosIncluidos);
+  const fora = foraDoDocumento(itens, capitulosIncluidos, valores);
   return itens.filter((_, i) => fora[i] === null);
 }
 

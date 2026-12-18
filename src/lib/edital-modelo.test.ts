@@ -499,8 +499,9 @@ describe("capítulo `inscricao_e_pagamento` — o maior", () => {
 describe("capítulo `isencao_taxa` — o que melhor prova o defeito do tema", () => {
   const cap = CAPITULOS_DO_MODELO.find((c) => c.chave === "isencao_taxa")!;
 
-  it("28 artigos contra 30 elementos na fonte, com o motivo declarado", () => {
-    expect(cap.artigos).toHaveLength(28);
+  // 🔵 29 desde o modelo 1.4 (2026-12-18): o REDOME ganhou a variante sem "ano vigente".
+  it("29 artigos contra 30 elementos na fonte, com o motivo declarado", () => {
+    expect(cap.artigos).toHaveLength(29);
     expect(cap.artigosNaFonte).toBe(30);
     expect(cap.porQueDiverge).toMatch(/MESMO parágrafo/);
   });
@@ -556,11 +557,13 @@ describe("capítulos `vagas_pcd` e `vagas_cotas_raciais` — as ações afirmati
   const pcd = CAPITULOS_DO_MODELO.find((c) => c.chave === "vagas_pcd")!;
   const cotas = CAPITULOS_DO_MODELO.find((c) => c.chave === "vagas_cotas_raciais")!;
 
-  it("o de PCD é o maior transcrito SEM divergência", () => {
-    expect(pcd.artigos).toHaveLength(43);
-    expect(pcd.artigosNaFonte).toBeUndefined();
-    expect(cotas.artigos).toHaveLength(26);
-    expect(cotas.artigosNaFonte).toBeUndefined();
+  // 🔵 Até o modelo 1.3 os dois eram transcritos SEM divergência (43 e 26). A 1.4 (2026-12-18)
+  // acrescentou as variantes do "Não" e o caput do laudo — a divergência é declarada.
+  it("o de PCD tinha 43 na fonte e o de cotas 26; a 1.4 acrescenta as variantes do Não", () => {
+    expect(pcd.artigos).toHaveLength(47);
+    expect(pcd.artigosNaFonte).toBe(43);
+    expect(cotas.artigos).toHaveLength(27);
+    expect(cotas.artigosNaFonte).toBe(26);
   });
 
   it("🔴 os PERCENTUAIS vêm de campo — eles alimentam o cálculo da reserva", () => {
@@ -678,11 +681,13 @@ describe("capítulo `comprovante_inscricao` — as duas referências, as duas de
 describe("capítulo `condicoes_especiais_prova` — o defeito de NÚMERO REPETIDO", () => {
   const cap = CAPITULOS_DO_MODELO.find((c) => c.chave === "condicoes_especiais_prova")!;
 
-  it("são 27 artigos, sem divergência da fonte", () => {
-    expect(cap.artigos).toHaveLength(27);
-    expect(cap.artigosNaFonte).toBeUndefined();
+  // 🔵 27 na fonte; 29 desde o modelo 1.4 — as variantes da lactante sem acompanhante e sem
+  // compensação, ambas de nível 0.
+  it("são 29 artigos, 27 da fonte mais as 2 variantes do Não", () => {
+    expect(cap.artigos).toHaveLength(29);
+    expect(cap.artigosNaFonte).toBe(27);
     const porNivel = [0, 1, 2].map((n) => cap.artigos.filter((a) => (a.nivel ?? 0) === n).length);
-    expect(porNivel).toEqual([21, 4, 2]);
+    expect(porNivel).toEqual([23, 4, 2]);
   });
 
   it("🔴 os DOIS subitens que o 004 numera igual existem, e são distintos", () => {
@@ -729,7 +734,8 @@ describe("capítulo `condicoes_especiais_prova` — o defeito de NÚMERO REPETID
   it("⭐ CONTROLE: o tempo de compensação aparece DUAS vezes, e as duas como campo", () => {
     // O item do 004 diz "até 30 minutos" e "em exatamente 30 minutos" — o mesmo número em duas
     // pontas da mesma frase. Se só uma virasse campo, o documento se contradiria sozinho.
-    const artigo = cap.artigos.find((a) => a.texto.includes("um único período"))!;
+    // 🔵 Desde a 1.4 há DOIS artigos do período único: este, com compensação, e a variante sem.
+    const artigo = cap.artigos.find((a) => a.texto.includes("um único período") && a.soComRegra === "lactante_compensacao")!;
     expect(artigo.texto.match(/\{\{campo:tempo_compensacao_lactante\}\}/g)).toHaveLength(2);
   });
 
@@ -992,11 +998,12 @@ describe("capítulo `investidura_e_posse` — a lista que NÃO se transcreve", (
 describe("capítulo `disposicoes_gerais` — onde o documento não sabe o que ele é", () => {
   const cap = CAPITULOS_DO_MODELO.find((c) => c.chave === "disposicoes_gerais")!;
 
-  it("são 17 artigos, sem divergência da fonte", () => {
-    expect(cap.artigos).toHaveLength(17);
-    expect(cap.artigosNaFonte).toBeUndefined();
+  // 🔵 17 na fonte; 19 desde o modelo 1.4 — a prorrogação virou par de subitens (Sim / Não).
+  it("são 19 artigos, 17 da fonte mais o par da prorrogação", () => {
+    expect(cap.artigos).toHaveLength(19);
+    expect(cap.artigosNaFonte).toBe(17);
     const porNivel = [0, 1, 2].map((n) => cap.artigos.filter((a) => (a.nivel ?? 0) === n).length);
-    expect(porNivel).toEqual([13, 4, 0]);
+    expect(porNivel).toEqual([13, 6, 0]);
   });
 
   it("🔴 as OITO ocorrências de natureza viraram campo — e o 16.3 tinha as duas na mesma frase", () => {
@@ -1044,9 +1051,10 @@ describe("capítulo `disposicoes_gerais` — onde o documento não sabe o que el
 describe("capítulo `prova_de_titulos` — o único vindo do Edital 002", () => {
   const cap = CAPITULOS_DO_MODELO.find((c) => c.chave === "prova_de_titulos")!;
 
-  it("são 28 artigos, sem divergência, e um deles é o QUADRO de títulos", () => {
-    expect(cap.artigos).toHaveLength(28);
-    expect(cap.artigosNaFonte).toBeUndefined();
+  // 🔵 28 na fonte; 31 desde o modelo 1.4 — as variantes do caráter e do histórico (×2).
+  it("são 31 artigos, 28 da fonte mais 3 variantes do Não, e um deles é o QUADRO de títulos", () => {
+    expect(cap.artigos).toHaveLength(31);
+    expect(cap.artigosNaFonte).toBe(28);
     const quadros = cap.artigos.filter((a) => a.tipo === "quadro");
     expect(quadros).toHaveLength(1);
     expect(quadros[0].quadroFonte).toBe("titulos");

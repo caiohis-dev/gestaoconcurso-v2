@@ -15,7 +15,6 @@
  */
 import { useMemo } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useCargos } from "@/hooks/useCargos";
 import { useConselhos } from "@/hooks/useConselhos";
 import { useCronograma } from "@/hooks/useCronograma";
 import { useProvaObjetiva } from "@/hooks/useProvaObjetiva";
@@ -31,7 +30,8 @@ import type { DadosDasConferencias } from "@/lib/edital-conferencias";
 export function useDadosDasConferencias(editalId: string | undefined): DadosDasConferencias | undefined {
   const editalCargos = useEditalCargos(editalId);
   const ids = editalCargos.cargosDoEdital.map((c) => c.id);
-  const catalogo = useCargos();
+  // 🔴 SEM o catálogo de cargos desde 2026-12-18: o edital lê a cópia que guarda em
+  // `edital_cargos` (nome, escolaridade, conselho), nunca `cargos`. Ver `edital-conferencias.ts`.
   const cadastroDeConselhos = useConselhos();
   const cronograma = useCronograma(editalId);
   const prova = useProvaObjetiva(ids);
@@ -46,7 +46,6 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
   const carregando =
     !editalId ||
     editalCargos.isLoading ||
-    catalogo.isLoading ||
     cadastroDeConselhos.isLoading ||
     cronograma.isLoading ||
     prova.isLoading ||
@@ -64,7 +63,6 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
         ? undefined
         : {
             cargosDoEdital: editalCargos.cargosDoEdital,
-            cargos: catalogo.cargos,
             etapas: cronograma.etapas,
             prova: { configs: prova.configs, disciplinas: prova.disciplinas },
             titulos: { config: titulos.config, itens: titulos.itens },
@@ -83,7 +81,6 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
     [
       carregando,
       editalCargos.cargosDoEdital,
-      catalogo.cargos,
       cronograma.etapas,
       prova.configs,
       prova.disciplinas,
