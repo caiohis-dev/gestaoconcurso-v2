@@ -81,6 +81,20 @@ Versionamento semântico, com prefixo `v`:
   HTTP 301, logo 200, **0** de `127.0.0.1`, 8 do projeto de produção, e a frase nova presente.
   ⚠️ **Não verificado num navegador.**
 
+- **`v3.14.1` nasceu em 2026-12-17**, no commit `9b2b643`. PATCH — **só site** (nenhuma
+  migration desde a v3.14.0, conferido por `git diff c4b1987 -- supabase`; sem `link`, sem
+  `prod:push`). Consertos do cadastro de cargos: criar dizia *"Cargo renomeado com sucesso"* e
+  usava o upsert da importação (nome existente virava sucesso e tinha as declarações
+  sobrescritas) — agora é um `INSERT` próprio e **nome repetido é recusado**; renomear abria
+  escolaridade e conselho como "não declarado" e o salvar **apagava** o que estava gravado
+  (`useCargosComUso` não selecionava as duas colunas). Ritual: commit → `git fetch . dev:main` →
+  tag → `deploy.sh` → push (`main` + tag). **Verificado ao vivo:** bundle `index-O8QoOPrV.js`
+  idêntico ao buildado (sha256), **0** de `127.0.0.1`, 8 do projeto de produção, HTTPS 200, HTTP
+  301, logo 200, *"Cargo criado"* e *"Cargo atualizado"* presentes e *"renomeado com sucesso"*
+  ausente. ⚠️ **Não verificado:** nada num navegador, nenhum login. ⚠️ **Não medido:** cargos de
+  produção editados pela tela entre 17/09 e hoje podem ter perdido escolaridade e conselho —
+  o conserto impede a perda daqui em diante, não devolve o que já se perdeu.
+
 - **`v3.14.0` nasceu em 2026-12-17**, no commit `c4b1987`. MINOR — **banco + site, sem Edge
   Function**. Site: **Cargos vira módulo próprio** no hub, em `/cargos` (era `/candidatos/cargos`),
   e os cards passam à ordem Cargos · Editais · Candidatos · Alocação · Aplicação de Provas ·

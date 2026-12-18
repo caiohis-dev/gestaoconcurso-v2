@@ -6,7 +6,12 @@ Como o gestaoconcurso vai ao ar. Par de [`banco-producao.md`](./banco-producao.m
 >
 > O deploy foi executado em outra sessão; o ferramental vive fora deste repo, em `configura_server_gestaoconcurso`. 🟢 **O secret `SITE_URL` e as redirect URLs — que ficaram como ressalva aqui desde 13/08 — foram CONFIRMADOS em 2026-09-09**, por uma recuperação de senha real: o e-mail chegou com o visual da FEVRE e o link abriu `fevre.online/redefinir-senha`.
 >
-> 🟢 **Deploy mais recente: 2026-12-17, release `v3.14.0`** (commit `c4b1987`) — Cargos vira
+> 🟢 **Deploy mais recente: 2026-12-17, release `v3.14.1`** (commit `9b2b643`) — consertos do
+> cadastro de cargos (criar/renomear/nome repetido). **Só site**, sem migration. Conferido: bundle
+> servido `index-O8QoOPrV.js` igual ao buildado (sha256), **0** de `127.0.0.1`, **8** da URL de
+> produção, HTTPS 200, HTTP 301, logo 200. Detalhe em [`versionamento.md`](./versionamento.md).
+>
+> 🔵 *(Anterior.)* **2026-12-17, release `v3.14.0`** (commit `c4b1987`) — Cargos vira
 > módulo próprio em `/cargos` e a ordem dos cards muda; consertos e melhorias do Editais. Banco
 > antes do site (`prod:push` das 6 migrations, depois `deploy.sh`). Conferido: bundle servido
 > `index-rIfP5Qyj.js` igual ao buildado (sha256), **0** de `127.0.0.1`, **8** da URL de produção,
