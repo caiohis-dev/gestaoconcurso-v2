@@ -298,6 +298,39 @@ describe("Cargos (interação)", () => {
       );
     });
 
+    it("🔴 o CICLO do usuário: salvar escolaridade e conselho, fechar e REABRIR mostra os novos", async () => {
+      // Relato de 2026-12-17, no site publicado: "alterei conselho e escolaridade; ao
+      // reabrir, não aparecem os valores novos". Os testes acima abrem o diálogo a partir
+      // de um dado JÁ gravado; nenhum percorria salvar → refetch → reabrir.
+      // A sequência de `from("cargos")`: listagem, UPDATE, listagem refeita.
+      const salvo = linha("ARTE", 0, 0, "cargo-arte", { escolaridade: "SUPERIOR", conselho: "CRM" });
+      setTableResultSequence("cargos", [
+        { data: [SEM_USO], error: null },
+        { data: null, error: null },
+        { data: [salvo], error: null },
+      ]);
+      const user = abrir();
+      await screen.findByText("ARTE");
+
+      await user.click(screen.getByRole("button", { name: "Renomear ARTE" }));
+      await user.click(await screen.findByLabelText(/Escolaridade mínima/i));
+      await user.click(await screen.findByRole("option", { name: "Superior" }));
+      await user.click(screen.getByLabelText(/Conselho de classe/i));
+      await user.click(await screen.findByRole("option", { name: "CRM — Conselho Regional de Medicina" }));
+      await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      // espera a listagem refeita chegar (3ª chamada) antes de reabrir
+      await waitFor(() => expect(buildersDaTabela("cargos").length).toBeGreaterThanOrEqual(3));
+
+      await user.click(screen.getByRole("button", { name: "Renomear ARTE" }));
+      const dialogo = await screen.findByRole("dialog");
+      expect(within(dialogo).getByLabelText(/Escolaridade mínima/i)).toHaveTextContent("Superior");
+      expect(within(dialogo).getByLabelText(/Conselho de classe/i)).toHaveTextContent(
+        "CRM — Conselho Regional de Medicina",
+      );
+    });
+
     it("🔵 o seletor de conselho é o CADASTRO: oferece o que está lá, e só isso", async () => {
       // Até 2026-12-17 as opções eram uma constante de 14 siglas. Um conselho cadastrado
       // depois (o CAU, do Arquiteto) não aparecia; e um que saísse do cadastro seguia
