@@ -25,6 +25,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   setTableResult,
+  setTableResultSequence,
   resetSupabaseMock,
   erroPostgrest,
   builderQueChamou,
@@ -76,13 +77,28 @@ vi.mock("@/hooks/useAuth", () => ({
 
 import Cargos from "./Cargos";
 
-/** Uma linha do catálogo no formato que o embed de agregação devolve. */
-function linha(nome: string, candidatos: number, apelidos: number, id = nome.toLowerCase()) {
+/**
+ * Uma linha do catálogo no formato que o embed de agregação devolve.
+ *
+ * 🔴 Ela traz `escolaridade_minima` e `conselho_classe_obrigatorio` desde 2026-12-17. Antes
+ * a fixture omitia os dois — exatamente como o SELECT do hook —, e o teste de renomear
+ * afirmava `null` contra `null`: verde, guardando o defeito de que renomear APAGAVA a
+ * declaração do cargo (armadilha 8 de `testes.md`).
+ */
+function linha(
+  nome: string,
+  candidatos: number,
+  apelidos: number,
+  id = nome.toLowerCase(),
+  declaracao: { escolaridade?: string | null; conselho?: string | null } = {},
+) {
   return {
     id,
     nome,
     nome_chave: nome.toLowerCase(),
     ativo: true,
+    escolaridade_minima: declaracao.escolaridade ?? null,
+    conselho_classe_obrigatorio: declaracao.conselho ?? null,
     created_at: null,
     updated_at: null,
     candidatos: [{ count: candidatos }],
@@ -100,6 +116,12 @@ const SEM_USO = linha("ARTE", 0, 0, "cargo-arte");
  * só inscrito. Entre 31/07 e 01/08 essa combinação travava, e era o defeito.
  */
 const SO_APELIDO = linha("DOCENTE I ¿ HISTÓRIA", 0, 3, "cargo-historia");
+
+/** Cargo com escolaridade e conselho declarados, sem inscrito — editável. */
+const DECLARADO = linha("ENFERMEIRO", 0, 0, "cargo-enfermeiro", {
+  escolaridade: "SUPERIOR",
+  conselho: "COREN",
+});
 
 function abrir() {
   renderWithProviders(<Cargos />, { route: "/cargos" });
@@ -198,9 +220,13 @@ describe("Cargos (interação)", () => {
       await user.type(campo, "DOCENTE I — GEOGRAFIA");
       await user.click(screen.getByRole("button", { name: "Criar" }));
 
+      // 🔵 INSERT desde 2026-12-17 — era o upsert da importação, que aceitava nome repetido.
       await waitFor(() =>
-        expect(buildersDaTabela("cargos").some((b) => b.upsert.mock.calls.length > 0)).toBe(true),
+        expect(builderQueChamou("cargos", "insert").insert).toHaveBeenCalledWith(
+          expect.objectContaining({ nome: "DOCENTE I — GEOGRAFIA" }),
+        ),
       );
+      expect(buildersDaTabela("cargos").some((b) => b.upsert.mock.calls.length > 0)).toBe(false);
     });
 
     it("⭐ 'Renomear' abre COM o nome atual e chama o UPDATE, não o upsert", async () => {
@@ -219,9 +245,10 @@ describe("Cargos (interação)", () => {
 
       // 🔵 Desde 2026-09-17 o UPDATE leva também escolaridade e conselho (fatia 8), e o
       // `null` deles é significativo: é "não declarado", distinto de "declarado: não
-      // exige" ('NENHUM'). ⚠️ Renomear NÃO pode apagar a declaração de quem já a tinha —
-      // é por isso que o hook distingue `undefined` (não mexer) de `null` (apagar), e
-      // aqui o diálogo manda o que estava carregado, que neste cargo é nulo.
+      // exige" ('NENHUM'). Aqui o cargo é de fato não declarado, então o nulo é o certo —
+      // é o CONTROLE POSITIVO do caso "🔴 renomear NÃO apaga", logo abaixo.
+      // ⚠️ Até 2026-12-17 este comentário dizia que "o diálogo manda o que estava
+      // carregado" — e nada era carregado: hook e fixture omitiam os dois campos.
       await waitFor(() =>
         expect(builderQueChamou("cargos", "update").update).toHaveBeenCalledWith({
           nome: "DOCENTE I - ARTE",
@@ -244,6 +271,138 @@ describe("Cargos (interação)", () => {
 
       await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
       expect(await screen.findByLabelText(/Nome do cargo/i)).toHaveValue("");
+    });
+  });
+
+  describe("escolaridade e conselho no diálogo (defeito de 2026-12-17)", () => {
+    it("🔴 'Renomear' abre COM a escolaridade e o conselho já salvos", async () => {
+      // O diálogo abria com "Não declarada" / "Não declarado" para todo cargo: a lista da
+      // tela (`useCargosComUso`) não buscava as duas colunas.
+      setTableResult("cargos", { data: [DECLARADO, SEM_USO], error: null });
+      const user = abrir();
+      await screen.findByText("ENFERMEIRO");
+
+      await user.click(screen.getByRole("button", { name: "Renomear ENFERMEIRO" }));
+      const dialogo = await screen.findByRole("dialog");
+      expect(within(dialogo).getByLabelText(/Escolaridade mínima/i)).toHaveTextContent("Superior");
+      expect(within(dialogo).getByLabelText(/Conselho de classe/i)).toHaveTextContent(
+        "COREN — Conselho Regional de Enfermagem",
+      );
+    });
+
+    it("🔴 renomear NÃO apaga a declaração — o UPDATE devolve o que estava salvo", async () => {
+      // A metade grave do defeito: com os campos em branco no diálogo, salvar mandava
+      // `null` para os dois e o banco apagava a declaração, sem erro nenhum na tela.
+      setTableResult("cargos", { data: [DECLARADO, SEM_USO], error: null });
+      const user = abrir();
+      await screen.findByText("ENFERMEIRO");
+
+      await user.click(screen.getByRole("button", { name: "Renomear ENFERMEIRO" }));
+      const campo = await screen.findByLabelText(/Nome do cargo/i);
+      await user.clear(campo);
+      await user.type(campo, "ENFERMEIRO PLANTONISTA");
+      await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() =>
+        expect(builderQueChamou("cargos", "update").update).toHaveBeenCalledWith({
+          nome: "ENFERMEIRO PLANTONISTA",
+          escolaridade_minima: "SUPERIOR",
+          conselho_classe_obrigatorio: "COREN",
+        }),
+      );
+    });
+  });
+
+  describe("mensagens de sucesso (defeito de 2026-12-17)", () => {
+    const titulos = () =>
+      toastMock.mock.calls.map((c) => (c[0] as { title?: string }).title ?? "");
+
+    it("🔴 criar com escolaridade diz 'Cargo criado' — e NUNCA 'renomeado'", async () => {
+      // O 2º passo da criação reusa a mutação de atualizar, e era dela que vinha o
+      // "Cargo renomeado" que o usuário lia logo depois de criar.
+      setTableResult("cargos", { data: [DECLARADO, SEM_USO], error: null });
+      const user = abrir();
+      await screen.findByText("ENFERMEIRO");
+
+      await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
+      await user.type(await screen.findByLabelText(/Nome do cargo/i), "TÉCNICO DE ENFERMAGEM");
+      await user.click(screen.getByLabelText(/Escolaridade mínima/i));
+      await user.click(await screen.findByRole("option", { name: "Superior" }));
+      await user.click(screen.getByRole("button", { name: "Criar" }));
+
+      // 🔵 Desde 2026-12-17 não há mais 2º passo: a escolaridade vai no PRÓPRIO insert.
+      await waitFor(() =>
+        expect(builderQueChamou("cargos", "insert").insert).toHaveBeenCalledWith(
+          expect.objectContaining({ nome: "TÉCNICO DE ENFERMAGEM", escolaridade_minima: "SUPERIOR" }),
+        ),
+      );
+      expect(buildersDaTabela("cargos").some((b) => b.update.mock.calls.length > 0)).toBe(false);
+      await waitFor(() => expect(titulos()).toContain("Cargo criado"));
+      expect(titulos().some((t) => /renomead/i.test(t))).toBe(false);
+    });
+
+    it("criar SEM escolaridade nem conselho também diz 'Cargo criado'", async () => {
+      // Sem 2º passo não havia toast nenhum: `criarCargo` é silencioso no sucesso, de
+      // propósito, porque a importação o chama em lote.
+      const user = abrir();
+      await screen.findByText("DOCENTE II");
+
+      await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
+      await user.type(await screen.findByLabelText(/Nome do cargo/i), "DOCENTE I — GEOGRAFIA");
+      await user.click(screen.getByRole("button", { name: "Criar" }));
+
+      await waitFor(() => expect(titulos()).toContain("Cargo criado"));
+      expect(buildersDaTabela("cargos").some((b) => b.update.mock.calls.length > 0)).toBe(false);
+    });
+
+    it("🔴 nome REPETIDO é recusado: não diz 'Cargo criado', não toca o existente, e o diálogo fica aberto", async () => {
+      // O defeito de 2026-12-17: "Novo cargo" com o nome de um cargo que já existe virava
+      // sucesso, e a escolaridade do formulário sobrescrevia a do cargo existente.
+      // 1ª chamada a `from("cargos")` = a lista; 2ª = o insert, recusado pelo índice único.
+      setTableResultSequence("cargos", [
+        { data: [DECLARADO, SEM_USO], error: null },
+        {
+          data: null,
+          error: erroPostgrest(
+            "23505",
+            'duplicate key value violates unique constraint "cargos_nome_chave_key"',
+          ),
+        },
+      ]);
+      const user = abrir();
+      await screen.findByText("ENFERMEIRO");
+
+      await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
+      await user.type(await screen.findByLabelText(/Nome do cargo/i), "enfermeiro");
+      await user.click(screen.getByLabelText(/Escolaridade mínima/i));
+      await user.click(await screen.findByRole("option", { name: "Ensino Médio" }));
+      await user.click(screen.getByRole("button", { name: "Criar" }));
+
+      await waitFor(() =>
+        expect(toastMock).toHaveBeenCalledWith(
+          expect.objectContaining({ description: expect.stringMatching(/já existe um cargo/i) }),
+        ),
+      );
+      expect(titulos()).not.toContain("Cargo criado");
+      // Nenhuma escrita além do insert recusado — em especial, nenhum UPDATE no existente.
+      expect(buildersDaTabela("cargos").some((b) => b.update.mock.calls.length > 0)).toBe(false);
+      expect(buildersDaTabela("cargos").some((b) => b.upsert.mock.calls.length > 0)).toBe(false);
+      // O diálogo segue aberto com o que foi digitado, para corrigir o nome.
+      expect(screen.getByLabelText(/Nome do cargo/i)).toHaveValue("enfermeiro");
+    });
+
+    it("editar diz 'Cargo atualizado'", async () => {
+      const user = abrir();
+      await screen.findByText("DOCENTE II");
+
+      await user.click(screen.getByRole("button", { name: "Renomear ARTE" }));
+      const campo = await screen.findByLabelText(/Nome do cargo/i);
+      await user.clear(campo);
+      await user.type(campo, "ARTES");
+      await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() => expect(titulos()).toContain("Cargo atualizado"));
+      expect(titulos()).not.toContain("Cargo criado");
     });
   });
 

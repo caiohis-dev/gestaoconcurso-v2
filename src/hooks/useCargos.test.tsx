@@ -46,6 +46,7 @@ import {
   useCargosComUso,
   useCargoApelidos,
   useCriarCargo,
+  useCadastrarCargo,
   useAtualizarCargo,
   useExcluirCargo,
   useSalvarApelidos,
@@ -399,6 +400,62 @@ describe("useSalvarApelidos", () => {
   });
 });
 
+describe("useCadastrarCargo — a criação pela TELA DE GESTÃO", () => {
+  it("⭐ é um INSERT simples, com os três campos numa gravação só — NÃO o upsert da importação", async () => {
+    // O upsert com ignoreDuplicates (useCriarCargo) devolve o cargo existente como
+    // sucesso, que é o certo na importação e era o defeito na tela: nome repetido virava
+    // "Cargo criado" e a declaração do formulário sobrescrevia a do cargo existente.
+    setTableResult("cargos", { data: cargo(ID_ARTE, "ENFERMEIRO"), error: null });
+    const { result } = renderHookWithProviders(() => useCadastrarCargo());
+
+    await act(async () => {
+      await result.current.cadastrarCargo({
+        nome: "  ENFERMEIRO  ",
+        escolaridade_minima: "SUPERIOR",
+        conselho_classe_obrigatorio: "COREN",
+      });
+    });
+
+    expect(builderQueChamou("cargos", "insert").insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nome: "ENFERMEIRO",
+        escolaridade_minima: "SUPERIOR",
+        conselho_classe_obrigatorio: "COREN",
+      }),
+    );
+    expect(buildersDaTabela("cargos").some((b) => b.upsert.mock.calls.length > 0)).toBe(false);
+  });
+
+  it("🔴 nome repetido é RECUSADO e a mensagem diz por quê", async () => {
+    // A recusa é do índice único `cargos_nome_chave_key` — provada no banco local com
+    // caixa e espaços diferentes ('  enfermeiro teste dup '). Aqui se prova que ela chega
+    // ao usuário traduzida e que a promessa REJEITA (a tela mantém o diálogo aberto).
+    setTableResult("cargos", {
+      data: null,
+      error: erroPostgrest(
+        "23505",
+        'duplicate key value violates unique constraint "cargos_nome_chave_key"',
+      ),
+    });
+    const { result } = renderHookWithProviders(() => useCadastrarCargo());
+
+    let rejeitou = false;
+    await act(async () => {
+      await result.current
+        .cadastrarCargo({ nome: "DOCENTE II", escolaridade_minima: null, conselho_classe_obrigatorio: null })
+        .catch(() => { rejeitou = true; });
+    });
+
+    expect(rejeitou).toBe(true);
+    expect(toastMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: "Erro ao criar cargo",
+        description: expect.stringMatching(/já existe um cargo/i),
+      }),
+    );
+  });
+});
+
 describe("useCargosComUso", () => {
   it("⭐ traz as contagens numa requisição só, pelo embed de agregação", () => {
     // Uma requisição, não uma por cargo. Se alguém trocar isto por N counts, a página
@@ -409,6 +466,32 @@ describe("useCargosComUso", () => {
     const select = builderQueChamou("cargos", "select").select.mock.calls[0][0] as string;
     expect(select).toContain("candidatos(count)");
     expect(select).toContain("cargo_apelidos(count)");
+  });
+
+  it("🔴 traz escolaridade e conselho — sem eles, renomear apagava a declaração", async () => {
+    // Defeito de 2026-12-17: este SELECT tinha lista própria, sem as duas colunas, e o
+    // diálogo de renomear (que lê DESTA query) mandava `null` de volta ao salvar.
+    setTableResult("cargos", {
+      data: [
+        {
+          id: "c1", nome: "ENFERMEIRO", nome_chave: "enfermeiro", ativo: true,
+          escolaridade_minima: "SUPERIOR", conselho_classe_obrigatorio: "COREN",
+          created_at: null, updated_at: null,
+          candidatos: [{ count: 0 }], cargo_apelidos: [{ count: 0 }],
+        },
+      ],
+      error: null,
+    });
+    const { result } = renderHookWithProviders(() => useCargosComUso());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    const select = builderQueChamou("cargos", "select").select.mock.calls[0][0] as string;
+    expect(select).toContain("escolaridade_minima");
+    expect(select).toContain("conselho_classe_obrigatorio");
+    expect(result.current.cargos[0]).toMatchObject({
+      escolaridade_minima: "SUPERIOR",
+      conselho_classe_obrigatorio: "COREN",
+    });
   });
 
   it("desembrulha o count do array que o PostgREST devolve", async () => {

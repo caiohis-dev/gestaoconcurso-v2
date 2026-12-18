@@ -40,6 +40,18 @@ export interface Cargo {
   updated_at: string | null;
 }
 
+/**
+ * As colunas de `Cargo`, numa string só, para TODA leitura do catálogo.
+ *
+ * 🔴 Existe por causa de um defeito de 2026-12-17: `useCargosComUso` tinha a sua própria
+ * lista, sem `escolaridade_minima` nem `conselho_classe_obrigatorio`, e o `as CargoComUso[]`
+ * do retorno escondia a falta do tsc. O diálogo de renomear abria com os dois em branco e,
+ * ao salvar, mandava `null` — **renomear um cargo apagava a declaração dele**, em silêncio.
+ * As outras três leituras traziam os campos; a quarta, escrita à parte, não.
+ */
+const COLUNAS_CARGO =
+  "id, nome, nome_chave, ativo, escolaridade_minima, conselho_classe_obrigatorio, created_at, updated_at";
+
 /** Um texto de planilha e o cargo que ele significa. */
 export interface CargoApelido {
   texto_origem: string;
@@ -136,7 +148,7 @@ export function useCargos() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("cargos")
-        .select("id, nome, nome_chave, ativo, escolaridade_minima, conselho_classe_obrigatorio, created_at, updated_at")
+        .select(COLUNAS_CARGO)
         .order("nome", { ascending: true });
 
       if (error) throw error;
@@ -223,7 +235,7 @@ export function useCriarCargo() {
           { nome: nomeLimpo, created_by: userData.user?.id ?? null },
           { onConflict: "nome_chave", ignoreDuplicates: true },
         )
-        .select("id, nome, nome_chave, ativo, escolaridade_minima, conselho_classe_obrigatorio, created_at, updated_at");
+        .select(COLUNAS_CARGO);
 
       if (error) throw error;
 
@@ -233,7 +245,7 @@ export function useCriarCargo() {
       // Chegou aqui: o cargo já existia. Busca o dono do nome, que é quem o usuário quis.
       const { data: existente, error: erroBusca } = await supabase
         .from("cargos")
-        .select("id, nome, nome_chave, ativo, escolaridade_minima, conselho_classe_obrigatorio, created_at, updated_at")
+        .select(COLUNAS_CARGO)
         .eq("nome_chave", nomeLimpo.toLowerCase())
         .maybeSingle();
 
@@ -266,6 +278,64 @@ export function useCriarCargo() {
 }
 
 /**
+ * Cadastra um cargo pela TELA DE GESTÃO — e recusa nome repetido.
+ *
+ * ⭐ Não é `useCriarCargo`, e a diferença é de propósito. Aquele faz `upsert` com
+ * `ignoreDuplicates` e devolve o cargo existente quando o nome já está lá (D10): é o certo
+ * na importação, onde "criar DOCENTE II" com DOCENTE II já cadastrado significa "use esse".
+ * Na tela de gestão, o mesmo gesto é engano do usuário, e era tratado como sucesso: a tela
+ * dizia "Cargo criado" e a escolaridade e o conselho do formulário SOBRESCREVIAM os do
+ * cargo existente (defeito de 2026-12-17).
+ *
+ * Aqui é um `INSERT` simples: quem recusa a duplicata é o índice único
+ * `cargos_nome_chave_key` (sobre a coluna gerada `nome_chave`), e `mensagemErroCargo` já
+ * o traduz. Sem pré-checagem no cliente — "leio e então decido" seria uma corrida, e o
+ * banco nomeia o obstáculo melhor.
+ *
+ * ⭐ E é UMA gravação, com os três campos juntos. A criação em dois passos (criar pelo
+ * nome, depois gravar escolaridade e conselho) deixava, se o 2º falhasse, um cargo criado
+ * sem a declaração que o usuário tinha preenchido.
+ */
+export function useCadastrarCargo() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const mutation = useMutation({
+    mutationFn: async (dados: {
+      nome: string;
+      escolaridade_minima: string | null;
+      conselho_classe_obrigatorio: string | null;
+    }): Promise<Cargo> => {
+      const { data: userData } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from("cargos")
+        .insert({
+          nome: dados.nome.trim(),
+          escolaridade_minima: dados.escolaridade_minima,
+          conselho_classe_obrigatorio: dados.conselho_classe_obrigatorio,
+          created_by: userData.user?.id ?? null,
+        })
+        .select(COLUNAS_CARGO)
+        .single();
+      if (error) throw error;
+      return data as Cargo;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cargos"] });
+    },
+    onError: (error: { message: string }) => {
+      toast({
+        title: "Erro ao criar cargo",
+        description: mensagemErroCargo(error.message),
+        variant: "destructive",
+      });
+    },
+  });
+
+  return { cadastrarCargo: mutation.mutateAsync, isCadastrando: mutation.isPending };
+}
+
+/**
  * O catálogo com o USO de cada cargo — quantos inscritos e quantos apelidos.
  *
  * Existe separado de `useCargos()` porque só a tela de gestão precisa das contagens: o
@@ -290,9 +360,7 @@ export function useCargosComUso() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("cargos")
-        .select(
-          "id, nome, nome_chave, ativo, created_at, updated_at, candidatos(count), cargo_apelidos(count)",
-        )
+        .select(`${COLUNAS_CARGO}, candidatos(count), cargo_apelidos(count)`)
         .order("nome", { ascending: true });
 
       if (error) throw error;
@@ -302,16 +370,21 @@ export function useCargosComUso() {
         cargo_apelidos: { count: number }[] | null;
       };
 
-      return ((data ?? []) as LinhaComContagem[]).map((c) => ({
+      // ⚠️ O tipo de retorno vai ANOTADO no map, e não como `as CargoComUso[]` no fim: com o
+      // cast, um campo esquecido aqui compilava — foi assim que escolaridade e conselho
+      // sumiram da tela de gestão. Anotado, o tsc recusa o objeto incompleto.
+      return ((data ?? []) as LinhaComContagem[]).map((c): CargoComUso => ({
         id: c.id,
         nome: c.nome,
         nome_chave: c.nome_chave,
         ativo: c.ativo,
+        escolaridade_minima: c.escolaridade_minima,
+        conselho_classe_obrigatorio: c.conselho_classe_obrigatorio,
         created_at: c.created_at,
         updated_at: c.updated_at,
         candidatos: c.candidatos?.[0]?.count ?? 0,
         apelidos: c.cargo_apelidos?.[0]?.count ?? 0,
-      })) as CargoComUso[];
+      }));
     },
   });
 
@@ -324,7 +397,7 @@ export function useCargosComUso() {
 }
 
 /**
- * Renomeia um cargo.
+ * Atualiza um cargo: nome e, quando informados, escolaridade e conselho.
  *
  * ⭐ É a operação mais valiosa da tela, e só é segura por causa da etapa 5: com
  * `cargo_id` na chave natural, o nome virou ATRIBUTO. Renomear é um `UPDATE` numa linha e
@@ -366,11 +439,15 @@ export function useAtualizarCargo() {
       // usuário renomeia, volta para a lista e continua vendo o nome ANTIGO, concluindo
       // que o rename não funcionou. Mesmo motivo pelo qual `useEditais` invalida `provas`.
       queryClient.invalidateQueries({ queryKey: ["candidatos"] });
-      toast({ title: "Cargo renomeado" });
+      // 🔵 Sem toast de SUCESSO aqui desde 2026-12-17. Este hook dizia "Cargo renomeado",
+      // e a tela o chamava também no 2º passo da CRIAÇÃO — quem acabava de criar lia que
+      // tinha renomeado. (A criação virou `useCadastrarCargo`, uma gravação só.) Quem sabe
+      // o que aconteceu é quem chama — `Cargos.tsx` dá a mensagem.
     },
     onError: (error: { message: string }) => {
       toast({
-        title: "Erro ao renomear cargo",
+        // Neutro: o diálogo grava nome, escolaridade e conselho, não só renomeia.
+        title: "Erro ao salvar cargo",
         description: mensagemErroCargo(error.message),
         variant: "destructive",
       });

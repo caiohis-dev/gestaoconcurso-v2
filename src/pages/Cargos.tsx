@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   useCargosComUso,
-  useCriarCargo,
+  useCadastrarCargo,
   useAtualizarCargo,
   useExcluirCargo,
   cargoTemInscritos,
@@ -9,6 +9,7 @@ import {
   CargoComUso,
 } from "@/hooks/useCargos";
 import Layout from "@/components/Layout";
+import { useToast } from "@/hooks/use-toast";
 import { CargoDialog } from "@/components/CargoDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -49,9 +50,10 @@ import { Plus, Pencil, Trash2, Loader2, Briefcase, Lock } from "lucide-react";
  */
 export default function Cargos() {
   const { cargos, isLoading } = useCargosComUso();
-  const { criarCargo, isCriando } = useCriarCargo();
+  const { cadastrarCargo, isCadastrando } = useCadastrarCargo();
   const { atualizarCargo, isAtualizando } = useAtualizarCargo();
   const { excluirCargo, isExcluindo } = useExcluirCargo();
+  const { toast } = useToast();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [cargoEmEdicao, setCargoEmEdicao] = useState<Cargo | null>(null);
@@ -74,19 +76,25 @@ export default function Cargos() {
     escolaridade_minima: string | null;
     conselho_classe_obrigatorio: string | null;
   }) => {
-    if (cargoEmEdicao) {
-      await atualizarCargo({ id: cargoEmEdicao.id, ...d });
-    } else {
-      const novo = await criarCargo(d.nome);
-      // ⚠️ DOIS PASSOS na criação, e só quando há o que declarar. `criarCargo` recebe só
-      // o nome porque a importação de candidatos o chama assim, em lote, sem esses dados
-      // — e mudar a assinatura dele por causa desta tela mexeria naquele caminho.
-      // 🔴 Se o segundo passo falhar, o cargo existe sem a declaração: o toast avisa, e o
-      // linter do edital acusa `cargo-sem-conselho-declarado` até alguém completar. É
-      // estado incompleto e visível, não perda silenciosa.
-      if (d.escolaridade_minima !== null || d.conselho_classe_obrigatorio !== null) {
-        await atualizarCargo({ id: novo.id, ...d });
+    try {
+      if (cargoEmEdicao) {
+        await atualizarCargo({ id: cargoEmEdicao.id, ...d });
+        // "atualizado", não "renomeado": o diálogo também grava escolaridade e conselho, e
+        // dá para salvar sem mexer no nome.
+        toast({ title: "Cargo atualizado" });
+      } else {
+        // 🔵 Desde 2026-12-17 a criação é UM `INSERT` com os três campos, e nome repetido
+        // é RECUSADO pelo índice único. Até então ela usava o `criarCargo` da importação,
+        // que devolve o cargo existente como sucesso: a tela dizia "Cargo criado" (antes
+        // ainda, "Cargo renomeado") e a escolaridade e o conselho do formulário
+        // sobrescreviam os do cargo que já existia. Ver `useCadastrarCargo`.
+        await cadastrarCargo(d);
+        toast({ title: "Cargo criado" });
       }
+    } catch {
+      // O hook já mostrou o erro traduzido. O diálogo FICA ABERTO, com o que foi digitado,
+      // para o usuário corrigir o nome — fechá-lo jogaria fora o formulário.
+      return;
     }
     setDialogOpen(false);
     setCargoEmEdicao(null);
@@ -209,7 +217,7 @@ export default function Cargos() {
         }}
         cargo={cargoEmEdicao}
         onSubmit={salvar}
-        isLoading={isCriando || isAtualizando}
+        isLoading={isCadastrando || isAtualizando}
       />
 
       {/* Confirmação de exclusão — AlertDialog e não senha, porque o BANCO é a rede: a FK

@@ -67,6 +67,7 @@ errada e o que cada decisão custou. Antes de reabrir qualquer tema abaixo, proc
 | ✅ 03/11 | Financeiro: **pagamento em reais inteiros** (centavos ignorados, com aviso) e o fim da célula numérica lida 10× — **v3.9.0** |
 | ✅ 03/11 | Financeiro: **nenhuma linha some calada** — recusadas listadas com motivo (valor estrito, chave PIX não reconhecida, CPF inválido), medido numa planilha real — **v3.9.1** e **v3.9.2**. Sobra o item de CPF/chave como número, prioridade baixa |
 | ✅ 03/11 | **logout por inatividade** para todo usuário logado (30 min gestão, 5 min colaborador, aviso 1 min antes, conta por navegador, saída só deste navegador) — **v3.10.0** |
+| ✅ 17/12 | Cargos: **renomear não apaga mais escolaridade e conselho**, as mensagens dizem "criado"/"atualizado", e **nome repetido é recusado** na tela de gestão (INSERT + índice único; a importação segue aceitando). Ver [`estrutura/modulos/cargos/00-modulo.md`](./estrutura/modulos/cargos/00-modulo.md) |
 
 ---
 

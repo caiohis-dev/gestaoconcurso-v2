@@ -26,7 +26,7 @@ O **catálogo global de cargos** — a lista canônica de nomes (`DOCENTE II`, `
 | Quem lê | Para quê | Doc |
 |---|---|---|
 | **Candidatos** | O passo "Cargos" do assistente associa cada texto da planilha a um cargo (e pode **criar** cargo); a listagem exibe `cargos.nome` | [`../candidatos/cargos.md`](../candidatos/cargos.md) |
-| **Editais** | O Quadro de Cargos do edital (`edital_cargos`) referencia o catálogo, e vários editores do edital (matriz, conteúdo programático, investidura, territorialidade, taxas) leem dele; escolaridade, conselho de classe, habilitação e carga horária são campos do **cargo**, editados no `CargoDialog` deste módulo | [`../editais/00-modulo.md`](../editais/00-modulo.md) |
+| **Editais** | O Quadro de Cargos do edital (`edital_cargos`) referencia o catálogo, e vários editores do edital (matriz, conteúdo programático, investidura, territorialidade, taxas) leem dele. **Escolaridade mínima e conselho de classe** são campos do **cargo**, editados no `CargoDialog` deste módulo; ⚠️ habilitação, carga horária, código e vencimento **não** — são de `edital_cargos`, por edital, e se editam no Quadro I do Editais | [`../editais/00-modulo.md`](../editais/00-modulo.md) |
 
 ⚠️ **A dependência é de mão única:** este módulo não sabe de edital nem de importação — ele só **informa** quantos inscritos usam cada cargo, porque é isso que tranca a edição (`CG001`).
 
@@ -49,7 +49,7 @@ O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros
 | Arquivo | Papel |
 |---|---|
 | `src/pages/Cargos.tsx` | A tela de gestão — ver "A página de gestão" |
-| `src/components/CargoDialog.tsx` + `CargoDialog.test.ts` | Criar e renomear, e os campos do cargo que o Editais lê |
+| `src/components/CargoDialog.tsx` + `CargoDialog.test.ts` | Criar e editar: nome, escolaridade mínima e conselho de classe |
 | `src/hooks/useCargos.tsx` + `useCargos.test.tsx` | Os hooks do catálogo — usados também pelo assistente de Candidatos e pelo Editais |
 | `src/pages/Cargos.ui.test.tsx` | O CRUD da tela |
 | `supabase/migrations/20260727210000_create_cargos.sql` | `cargos`, `cargo_apelidos` e `candidatos.cargo_id` |
@@ -156,13 +156,13 @@ O **embed** de `cargos` na listagem e o **recorte por cargo** são coisas que o 
 
 ## Os hooks — `src/hooks/useCargos.tsx`
 
-Quatro exportações, com bateria em `useCargos.test.tsx` (**38 testes**).
+Os hooks do catálogo usados pela importação, com bateria em `useCargos.test.tsx` (**41 testes** no arquivo). Os da tela de gestão estão em "A página de gestão".
 
 | | O que faz |
 |---|---|
 | `useCargos()` | O catálogo, ordenado por nome. Lista **tudo**, inclusive `ativo = false` |
 | `useCargoApelidos()` | O mapa `texto_chave → cargo_id`, pronto para o pré-preenchimento |
-| `useCriarCargo()` | Cria — ou devolve o que já existe com aquele nome |
+| `useCriarCargo()` | Cria — ou devolve o que já existe com aquele nome. ⚠️ **Só para a importação**: a tela de gestão usa `useCadastrarCargo()`, que recusa nome repetido (ver "Nome repetido é recusado") |
 | `useSalvarApelidos()` | Grava a memória ao fim do passo, em lote |
 
 Mais `mensagemErroCargo()`, que traduz `candidatos_cargo_id_fkey` ("em uso por candidatos", nomeando o obstáculo como `mensagemErroExclusaoFuncao` faz) e o bloqueio de RLS.
@@ -198,9 +198,9 @@ Mais `mensagemErroCargo()`, que traduz `candidatos_cargo_id_fkey` ("em uso por c
 | `src/pages/Cargos.tsx` | A tela: tabela com **nome · inscritos · textos memorizados · ações** |
 | `src/components/CargoDialog.tsx` | Um diálogo só, para criar E renomear — `isEditing = !!cargo` governa tudo |
 | `src/components/CargoDialog.test.ts` | O contrato do schema Zod |
-| `src/pages/Cargos.ui.test.tsx` | 14 testes do CRUD |
+| `src/pages/Cargos.ui.test.tsx` | 20 testes do CRUD |
 
-**Hooks novos em `useCargos.tsx`:** `useCargosComUso`, `useAtualizarCargo`, `useExcluirCargo`.
+**Hooks da tela em `useCargos.tsx`:** `useCargosComUso`, `useCadastrarCargo` (🔵 desde 2026-12-17), `useAtualizarCargo`, `useExcluirCargo`.
 
 ### ⭐ A contagem de uso vem numa requisição só
 
@@ -213,6 +213,35 @@ Mais `mensagemErroCargo()`, que traduz `candidatos_cargo_id_fkey` ("em uso por c
 ### 🔴 Renomear invalida DUAS queries
 
 `useAtualizarCargo` invalida `["cargos"]` **e** `["candidatos"]`. Desde a etapa 6 a listagem e a ficha exibem `cargos.nome` por join embutido — sem a segunda, o usuário renomeia, volta para a lista, vê o nome **antigo** e conclui que não funcionou. Mesmo motivo pelo qual `useEditais` invalida `provas`. **Há teste guardando, e ele foi falsificado.**
+
+### 🔴 Renomear APAGAVA escolaridade e conselho — corrigido em 2026-12-17
+
+**O defeito:** `useCargosComUso`, a query que alimenta esta tela, tinha a sua própria lista de colunas e **não trazia** `escolaridade_minima` nem `conselho_classe_obrigatorio`. O diálogo de editar abria com "Não declarada" / "Não declarado" para todo cargo e, ao salvar, mandava `null` nos dois — **o UPDATE apagava a declaração**, sem erro na tela. Valia desde a fatia 8 (2026-09-17), quando os dois campos entraram no diálogo.
+
+**As três camadas que o esconderam** (o mesmo padrão do lock de edição, §8 do `CLAUDE.md`):
+1. **Um cast:** o retorno era `as CargoComUso[]`, então o objeto sem os dois campos compilava. Hoje o tipo vai **anotado no `map`** (`(c): CargoComUso => …`) — falsificado: tirar um campo dá `TS2741`.
+2. **Uma lista de colunas duplicada:** as outras três leituras do catálogo traziam os campos; a quarta, escrita à parte, não. Hoje todas usam a constante `COLUNAS_CARGO`.
+3. **Um teste verde guardando o defeito** (armadilha 8): a fixture de `Cargos.ui.test.tsx` omitia os dois campos como o hook, e o teste de renomear afirmava `null` contra `null` com um comentário dizendo que *"o diálogo manda o que estava carregado"*. Hoje a fixture os traz, e dois testes cobrem o caso (abre com os valores salvos; renomear devolve os valores salvos). O cargo sem declaração continua como controle positivo.
+
+⚠️ **Em produção, cargo que tenha sido editado por esta tela entre 2026-09-17 e a release com o conserto pode ter perdido a declaração.** Não foi medido. Quem perdeu aparece no linter do edital como `cargo-sem-conselho-declarado`, e a correção é declarar de novo.
+
+### Quem dá a mensagem de sucesso é a TELA (2026-12-17)
+
+`useAtualizarCargo` dizia **"Cargo renomeado"** em todo sucesso — mas a criação com escolaridade ou conselho **era** feita em **dois passos** (até a recusa de nome repetido, logo abaixo, que a tornou uma gravação só) (`criarCargo` com o nome, depois `atualizarCargo` com os campos), e o usuário que acabava de criar lia que tinha renomeado. Sem 2º passo, não havia mensagem nenhuma: `criarCargo` é silencioso no sucesso **de propósito**, porque a importação o chama em lote.
+
+Hoje o hook só invalida as queries, e o erro tem título neutro (**"Erro ao salvar cargo"** — o diálogo grava mais que o nome). `Cargos.tsx`, que sabe o que aconteceu, diz **"Cargo criado"** ou **"Cargo atualizado"** — "atualizado" e não "renomeado", porque dá para salvar mexendo só na escolaridade. Há teste para os três casos, inclusive o de que "renomeado" não aparece na criação.
+
+### 🔴 Nome repetido é RECUSADO na tela (2026-12-17)
+
+**O defeito:** a tela criava pelo `criarCargo` da importação — `upsert` com `ignoreDuplicates`, que **devolve o cargo existente como sucesso** (D10). Certo na importação, onde "criar DOCENTE II" com ele já cadastrado quer dizer "use esse"; errado aqui, onde é engano do usuário. "Novo cargo" com um nome existente dizia "Cargo criado", e o 2º passo gravava a escolaridade e o conselho do formulário **por cima** dos do cargo existente (ou batia na `CG001`, se ele tivesse inscritos, com um erro que não dizia que o cargo já existia).
+
+**O conserto:** `useCadastrarCargo()`, um **`INSERT` simples com os três campos numa gravação só**. Quem recusa a duplicata é o índice único `cargos_nome_chave_key` — o banco, não um `if` —, e `mensagemErroCargo` já o traduzia ("Já existe um cargo com esse nome (a comparação ignora maiúsculas e espaços nas pontas)"). **Sem pré-checagem no cliente**, pelo mesmo motivo da exclusão: "leio e então decido" é uma corrida.
+
+- **Provado no banco local**, em transação com `ROLLBACK`: `'  enfermeiro teste dup '` depois de `'ENFERMEIRO TESTE DUP'` → recusado por `cargos_nome_chave_key`; **controle positivo**: nome inédito com `SUPERIOR`/`COREN` entra numa gravação só.
+- **Na tela**, a falha deixa o diálogo **aberto, com o que foi digitado**, para corrigir o nome; e não há UPDATE nem upsert. Há teste, e ele cai (com mais dois) se a tela voltar ao `criarCargo`.
+- **De brinde, a criação deixou de ter dois passos.** Antes, se o 2º falhasse, ficava um cargo criado sem a declaração que o usuário tinha preenchido.
+
+⚠️ **`useCriarCargo` NÃO mudou** e não deve mudar: a importação depende de "nome existente = use o existente". São dois hooks porque são dois gestos.
 
 ### Excluir leva os apelidos junto, e o diálogo TEM de dizer isso
 
