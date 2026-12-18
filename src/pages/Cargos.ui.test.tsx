@@ -30,6 +30,8 @@ import {
   erroPostgrest,
   builderQueChamou,
   buildersDaTabela,
+  setRpcResult,
+  supabaseMock,
 } from "@/test/supabase-mock";
 import { renderWithProviders } from "@/test/utils";
 
@@ -91,6 +93,7 @@ function linha(
   apelidos: number,
   id = nome.toLowerCase(),
   declaracao: { escolaridade?: string | null; conselho?: string | null } = {},
+  uso: { editais?: string[]; atribuicoes?: number } = {},
 ) {
   return {
     id,
@@ -103,6 +106,11 @@ function linha(
     updated_at: null,
     candidatos: [{ count: candidatos }],
     cargo_apelidos: [{ count: apelidos }],
+    cargo_atribuicoes: [{ count: uso.atribuicoes ?? 0 }],
+    edital_cargos: (uso.editais ?? []).map((edital_id) => ({ edital_id })),
+    conteudo_programatico: [],
+    criterios_desempate: [],
+    documentos_investidura: [],
   };
 }
 
@@ -116,6 +124,9 @@ const SEM_USO = linha("ARTE", 0, 0, "cargo-arte");
  * só inscrito. Entre 31/07 e 01/08 essa combinação travava, e era o defeito.
  */
 const SO_APELIDO = linha("DOCENTE I ¿ HISTÓRIA", 0, 3, "cargo-historia");
+
+/** Em edital e sem inscrito: renomeia, mas NÃO exclui (CA013). Tem 2 atribuições. */
+const EM_EDITAL = linha("ENGENHEIRO", 0, 0, "cargo-engenheiro", {}, { editais: ["ed-1"], atribuicoes: 2 });
 
 /** Cargo com escolaridade e conselho declarados, sem inscrito — editável. */
 const DECLARADO = linha("ENFERMEIRO", 0, 0, "cargo-enfermeiro", {
@@ -173,7 +184,7 @@ describe("Cargos (interação)", () => {
 
       const linhaEmUso = (await screen.findByText("DOCENTE II")).closest("tr") as HTMLElement;
       expect(within(linhaEmUso).getByText(/não editável/i)).toBeInTheDocument();
-      expect(within(linhaEmUso).queryByRole("button", { name: /Renomear/i })).not.toBeInTheDocument();
+      expect(within(linhaEmUso).queryByRole("button", { name: /^Editar/i })).not.toBeInTheDocument();
       expect(within(linhaEmUso).queryByRole("button", { name: /Excluir/i })).not.toBeInTheDocument();
     });
 
@@ -188,7 +199,7 @@ describe("Cargos (interação)", () => {
 
       const l = (await screen.findByText("DOCENTE I ¿ HISTÓRIA")).closest("tr") as HTMLElement;
       expect(within(l).queryByText(/não editável/i)).not.toBeInTheDocument();
-      expect(within(l).getByRole("button", { name: /Renomear/i })).toBeInTheDocument();
+      expect(within(l).getByRole("button", { name: /^Editar/i })).toBeInTheDocument();
       expect(within(l).getByRole("button", { name: /Excluir/i })).toBeInTheDocument();
       // A contagem continua VISÍVEL — ela informa, não decide.
       expect(within(l).getByText("3")).toBeInTheDocument();
@@ -211,7 +222,7 @@ describe("Cargos (interação)", () => {
       abrir();
 
       const l = (await screen.findByText("ARTE")).closest("tr") as HTMLElement;
-      expect(within(l).getByRole("button", { name: /Renomear/i })).toBeInTheDocument();
+      expect(within(l).getByRole("button", { name: /^Editar/i })).toBeInTheDocument();
       expect(within(l).getByRole("button", { name: /Excluir/i })).toBeInTheDocument();
     });
   });
@@ -243,7 +254,7 @@ describe("Cargos (interação)", () => {
       const user = abrir();
       await screen.findByText("DOCENTE II");
 
-      await user.click(screen.getByRole("button", { name: "Renomear ARTE" }));
+      await user.click(screen.getByRole("button", { name: "Editar ARTE" }));
       const campo = await screen.findByLabelText(/Nome do cargo/i);
       expect(campo).toHaveValue("ARTE");
 
@@ -273,7 +284,7 @@ describe("Cargos (interação)", () => {
       const user = abrir();
       await screen.findByText("DOCENTE II");
 
-      await user.click(screen.getByRole("button", { name: "Renomear ARTE" }));
+      await user.click(screen.getByRole("button", { name: "Editar ARTE" }));
       expect(await screen.findByLabelText(/Nome do cargo/i)).toHaveValue("ARTE");
       await user.click(screen.getByRole("button", { name: /Cancelar/i }));
 
@@ -290,7 +301,7 @@ describe("Cargos (interação)", () => {
       const user = abrir();
       await screen.findByText("ENFERMEIRO");
 
-      await user.click(screen.getByRole("button", { name: "Renomear ENFERMEIRO" }));
+      await user.click(screen.getByRole("button", { name: "Editar ENFERMEIRO" }));
       const dialogo = await screen.findByRole("dialog");
       expect(within(dialogo).getByLabelText(/Escolaridade mínima/i)).toHaveTextContent("Superior");
       expect(within(dialogo).getByLabelText(/Conselho de classe/i)).toHaveTextContent(
@@ -312,7 +323,7 @@ describe("Cargos (interação)", () => {
       const user = abrir();
       await screen.findByText("ARTE");
 
-      await user.click(screen.getByRole("button", { name: "Renomear ARTE" }));
+      await user.click(screen.getByRole("button", { name: "Editar ARTE" }));
       await user.click(await screen.findByLabelText(/Escolaridade mínima/i));
       await user.click(await screen.findByRole("option", { name: "Superior" }));
       await user.click(screen.getByLabelText(/Conselho de classe/i));
@@ -323,7 +334,7 @@ describe("Cargos (interação)", () => {
       // espera a listagem refeita chegar (3ª chamada) antes de reabrir
       await waitFor(() => expect(buildersDaTabela("cargos").length).toBeGreaterThanOrEqual(3));
 
-      await user.click(screen.getByRole("button", { name: "Renomear ARTE" }));
+      await user.click(screen.getByRole("button", { name: "Editar ARTE" }));
       const dialogo = await screen.findByRole("dialog");
       expect(within(dialogo).getByLabelText(/Escolaridade mínima/i)).toHaveTextContent("Superior");
       expect(within(dialogo).getByLabelText(/Conselho de classe/i)).toHaveTextContent(
@@ -358,7 +369,7 @@ describe("Cargos (interação)", () => {
       const user = abrir();
       await screen.findByText("ENFERMEIRO");
 
-      await user.click(screen.getByRole("button", { name: "Renomear ENFERMEIRO" }));
+      await user.click(screen.getByRole("button", { name: "Editar ENFERMEIRO" }));
       const campo = await screen.findByLabelText(/Nome do cargo/i);
       await user.clear(campo);
       await user.type(campo, "ENFERMEIRO PLANTONISTA");
@@ -456,7 +467,7 @@ describe("Cargos (interação)", () => {
       const user = abrir();
       await screen.findByText("DOCENTE II");
 
-      await user.click(screen.getByRole("button", { name: "Renomear ARTE" }));
+      await user.click(screen.getByRole("button", { name: "Editar ARTE" }));
       const campo = await screen.findByLabelText(/Nome do cargo/i);
       await user.clear(campo);
       await user.type(campo, "ARTES");
@@ -467,11 +478,11 @@ describe("Cargos (interação)", () => {
     });
   });
 
-  describe("exclusão", () => {
+  describe("exclusão — com SENHA, pela RPC (2026-12-17)", () => {
     // ⚠️ O RAMO "N INSCRITOS VÃO BARRAR" NÃO EXISTE, e não deve voltar: o botão Excluir
-    // não aparece para cargo com inscrito, então ele seria guarda que não pode disparar.
-    // Saiu em 31/07 e continua fora. O ramo dos apelidos é outra história — ele saiu junto
-    // e VOLTOU em 01/08, porque a FK voltou a ser CASCADE e a perda voltou a ser possível.
+    // não aparece para cargo com inscrito (nem em edital), então ele seria guarda que não pode
+    // disparar. O ramo dos apelidos é outra história — eles vão junto por CASCADE, e as
+    // atribuições também.
 
     it("⭐ o diálogo AVISA que os apelidos vão junto — eles somem por CASCADE", async () => {
       // Sem este teste o aviso some numa refatoração e a perda vira invisível: o usuário
@@ -485,9 +496,21 @@ describe("Cargos (interação)", () => {
       expect(within(dialogo).getByText(/texto\(s\) de planilha memorizado/i)).toBeInTheDocument();
       expect(within(dialogo).getByText(/sem associação/i)).toBeInTheDocument();
       expect(within(dialogo).getByText("3")).toBeInTheDocument();
+      // pede a senha
+      expect(within(dialogo).getByLabelText(/Digite sua senha/i)).toBeInTheDocument();
     });
 
-    it("não mostra o aviso de apelidos quando não há nenhum", async () => {
+    it("⭐ avisa que as atribuições vão junto", async () => {
+      setTableResult("cargos", { data: [linha("ARTE", 0, 0, "cargo-arte", {}, { atribuicoes: 5 })], error: null });
+      const user = abrir();
+      await screen.findByText("ARTE");
+      await user.click(screen.getByRole("button", { name: "Excluir ARTE" }));
+      const dialogo = await screen.findByRole("alertdialog");
+      expect(within(dialogo).getByText(/atribuição\(ões\) do cargo serão/i)).toBeInTheDocument();
+      expect(within(dialogo).getByText("5")).toBeInTheDocument();
+    });
+
+    it("não mostra avisos de perda quando não há nada a perder", async () => {
       // Aviso que sempre aparece vira ruído — e ruído é o que faz o usuário parar de ler.
       const user = abrir();
       await screen.findByText("ARTE");
@@ -496,7 +519,8 @@ describe("Cargos (interação)", () => {
 
       const dialogo = await screen.findByRole("alertdialog");
       expect(within(dialogo).queryByText(/texto\(s\) de planilha memorizado/i)).not.toBeInTheDocument();
-      expect(within(dialogo).getByText(/Nenhum inscrito usa este cargo/i)).toBeInTheDocument();
+      expect(within(dialogo).queryByText(/atribuição\(ões\)/i)).not.toBeInTheDocument();
+      expect(within(dialogo).getByText(/Nenhum inscrito nem edital usa este cargo/i)).toBeInTheDocument();
     });
 
     it("cancelar não chama exclusão nenhuma", async () => {
@@ -506,26 +530,147 @@ describe("Cargos (interação)", () => {
       await user.click(screen.getByRole("button", { name: "Excluir ARTE" }));
       await user.click(await screen.findByRole("button", { name: /Cancelar/i }));
 
-      expect(buildersDaTabela("cargos").some((b) => b.delete.mock.calls.length > 0)).toBe(false);
+      expect(supabaseMock.rpc).not.toHaveBeenCalledWith("excluir_cargo", expect.anything());
     });
 
-    it("confirmar exclui pelo id do cargo escolhido", async () => {
+    it("🔴 confirmar: confere a SENHA no GoTrue e SÓ ENTÃO chama a RPC com o id", async () => {
       const user = abrir();
       await screen.findByText("ARTE");
 
       await user.click(screen.getByRole("button", { name: "Excluir ARTE" }));
       const dialogo = await screen.findByRole("alertdialog");
+      await user.type(within(dialogo).getByLabelText(/Digite sua senha/i), "minha-senha");
       await user.click(within(dialogo).getByRole("button", { name: "Excluir" }));
 
       await waitFor(() =>
-        expect(builderQueChamou("cargos", "delete").eq).toHaveBeenCalledWith("id", "cargo-arte"),
+        expect(supabaseMock.rpc).toHaveBeenCalledWith("excluir_cargo", { p_cargo_id: "cargo-arte" }),
       );
+      expect(supabaseMock.auth.signInWithPassword).toHaveBeenCalledWith({
+        email: "teste@fevre.test", password: "minha-senha",
+      });
+      // o login (que renova o `amr`) vem ANTES da RPC
+      const ordemLogin = supabaseMock.auth.signInWithPassword.mock.invocationCallOrder[0];
+      const ordemRpc = supabaseMock.rpc.mock.invocationCallOrder[
+        supabaseMock.rpc.mock.calls.findIndex((c) => c[0] === "excluir_cargo")
+      ];
+      expect(ordemLogin).toBeLessThan(ordemRpc);
+      // e não tenta o DELETE direto, que foi revogado
+      expect(buildersDaTabela("cargos").some((b) => b.delete.mock.calls.length > 0)).toBe(false);
     });
 
-    // ⚠️ A tradução da recusa do banco (RESTRICT → "em uso por candidatos") é testada no
-    // HOOK, em `useCargos.test.tsx`. Aqui um `setTableResult` atingiria o SELECT junto com
-    // o DELETE, e o teste mediria a lista falhando em vez da exclusão — provaria outra
-    // coisa com o nome desta.
+    it("senha errada: não chama a RPC", async () => {
+      supabaseMock.auth.signInWithPassword.mockResolvedValueOnce({
+        data: { user: null, session: null },
+        error: { message: "Invalid login credentials" },
+      } as never);
+      const user = abrir();
+      await screen.findByText("ARTE");
+      await user.click(screen.getByRole("button", { name: "Excluir ARTE" }));
+      const dialogo = await screen.findByRole("alertdialog");
+      await user.type(within(dialogo).getByLabelText(/Digite sua senha/i), "errada");
+      await user.click(within(dialogo).getByRole("button", { name: "Excluir" }));
+
+      expect(await within(dialogo).findByText("Senha incorreta")).toBeInTheDocument();
+      expect(supabaseMock.rpc).not.toHaveBeenCalledWith("excluir_cargo", expect.anything());
+    });
+
+    it("🔴 recusa do banco (corrida: entrou num edital) aparece NO diálogo, que fica aberto", async () => {
+      const msg = 'O cargo "ARTE" está associado ao(s) edital(is) Edital 001/2026 SMA, e não pode ser excluído. Tire-o desses editais antes.';
+      setRpcResult("excluir_cargo", { data: null, error: erroPostgrest("CA013", msg) });
+      const user = abrir();
+      await screen.findByText("ARTE");
+      await user.click(screen.getByRole("button", { name: "Excluir ARTE" }));
+      const dialogo = await screen.findByRole("alertdialog");
+      await user.type(within(dialogo).getByLabelText(/Digite sua senha/i), "minha-senha");
+      await user.click(within(dialogo).getByRole("button", { name: "Excluir" }));
+
+      expect(await within(dialogo).findByText(msg)).toBeInTheDocument();
+      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    });
+  });
+
+  describe("cargo em edital", () => {
+    it("🔴 renomeia, mas NÃO oferece Excluir — e diz por quê", async () => {
+      setTableResult("cargos", { data: [EM_EDITAL], error: null });
+      abrir();
+      await screen.findByText("ENGENHEIRO");
+      expect(screen.getByRole("button", { name: "Editar ENGENHEIRO" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Excluir ENGENHEIRO" })).toBeNull();
+      expect(screen.getByText(/Em edital — não excluível/)).toBeInTheDocument();
+    });
+
+    it("controle positivo: o mesmo cargo FORA de edital oferece Excluir", async () => {
+      setTableResult("cargos", { data: [linha("ENGENHEIRO", 0, 0, "cargo-engenheiro")], error: null });
+      abrir();
+      await screen.findByText("ENGENHEIRO");
+      expect(screen.getByRole("button", { name: "Excluir ENGENHEIRO" })).toBeInTheDocument();
+    });
+  });
+
+  describe("ações por ÍCONE e o aviso da cópia no edital (2026-12-18)", () => {
+    it("as ações da linha são só ícones — o nome está no rótulo acessível, não à vista", async () => {
+      abrir();
+      const l = (await screen.findByText("ARTE")).closest("tr") as HTMLElement;
+      for (const nome of ["Atribuições de ARTE", "Editar ARTE", "Excluir ARTE"]) {
+        expect(within(l).getByRole("button", { name: nome })).toHaveTextContent(/^$/);
+      }
+      // "Renomear" era impreciso: o diálogo grava nome, escolaridade e conselho.
+      expect(within(l).queryByRole("button", { name: /Renomear/i })).toBeNull();
+    });
+
+    it("🔴 editar cargo EM EDITAL avisa que o edital NÃO muda, e diz em quantos está", async () => {
+      setTableResult("cargos", { data: [EM_EDITAL], error: null });
+      const user = abrir();
+      await screen.findByText("ENGENHEIRO");
+      await user.click(screen.getByRole("button", { name: "Editar ENGENHEIRO" }));
+      const dialogo = await screen.findByRole("dialog");
+      expect(within(dialogo).getByText("Editar cargo")).toBeInTheDocument();
+      const aviso = within(dialogo).getByText(/os editais existentes não mudam/i);
+      expect(aviso).toHaveTextContent(/1 edital\(is\)/);
+      expect(aviso).toHaveTextContent(/Puxar do cadastro/);
+    });
+
+    it("controle: cargo fora de edital também avisa a regra, sem contagem", async () => {
+      const user = abrir();
+      await screen.findByText("ARTE");
+      await user.click(screen.getByRole("button", { name: "Editar ARTE" }));
+      const aviso = within(await screen.findByRole("dialog")).getByText(/os editais existentes não mudam/i);
+      expect(aviso).not.toHaveTextContent(/edital\(is\)/);
+    });
+
+    it("o cabeçalho diz que mudar o cargo não altera editais existentes", async () => {
+      abrir();
+      expect(await screen.findByText(/O catálogo é global/i)).toHaveTextContent(/não altera editais existentes/i);
+    });
+  });
+
+  describe("atribuições", () => {
+    it("o botão existe para todo cargo — inclusive com inscritos (a CG001 só tranca o nome)", async () => {
+      abrir();
+      await screen.findByText("DOCENTE II");
+      expect(screen.getByRole("button", { name: "Atribuições de DOCENTE II" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Atribuições de ARTE" })).toBeInTheDocument();
+    });
+
+    it("abre o diálogo do cargo, com as atribuições dele em ordem", async () => {
+      setTableResult("cargos", { data: [EM_EDITAL], error: null });
+      setTableResult("cargo_atribuicoes", {
+        data: [
+          { id: "a1", cargo_id: "cargo-engenheiro", texto: "Projetar obras", ordem: 0 },
+          { id: "a2", cargo_id: "cargo-engenheiro", texto: "Fiscalizar obras", ordem: 1 },
+        ],
+        error: null,
+      });
+      const user = abrir();
+      await screen.findByText("ENGENHEIRO");
+      await user.click(screen.getByRole("button", { name: "Atribuições de ENGENHEIRO" }));
+
+      const dialogo = await screen.findByRole("dialog");
+      expect(within(dialogo).getByText("Atribuições — ENGENHEIRO")).toBeInTheDocument();
+      expect(await within(dialogo).findByLabelText("Atribuição 1")).toHaveValue("Projetar obras");
+      expect(within(dialogo).getByLabelText("Atribuição 2")).toHaveValue("Fiscalizar obras");
+      expect(builderQueChamou("cargo_atribuicoes", "select").eq).toHaveBeenCalledWith("cargo_id", "cargo-engenheiro");
+    });
   });
 
   it("não tem mais botão de voltar para Candidatos — é módulo próprio desde 2026-12-17", async () => {

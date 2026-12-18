@@ -69,6 +69,11 @@ interface CargoDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Presente = editando; ausente = criando. É o que governa título, texto e botão. */
   cargo?: Cargo | null;
+  /**
+   * Em quantos editais o cargo está. Só muda o AVISO: desde 2026-12-18 o edital guarda a
+   * própria cópia de nome, escolaridade e conselho, e editar aqui não o altera.
+   */
+  editaisDoCargo?: number;
   onSubmit: (dados: {
     nome: string;
     escolaridade_minima: string | null;
@@ -77,7 +82,7 @@ interface CargoDialogProps {
   isLoading?: boolean;
 }
 
-export function CargoDialog({ open, onOpenChange, cargo, isLoading, onSubmit }: CargoDialogProps) {
+export function CargoDialog({ open, onOpenChange, cargo, editaisDoCargo = 0, isLoading, onSubmit }: CargoDialogProps) {
   const isEditing = !!cargo;
   // 🔵 Desde 2026-12-17 as opções vêm do CADASTRO (`conselhos_classe`), não de uma
   // constante: conselho novo cadastrado em Cargos → Conselhos aparece aqui sem deploy.
@@ -103,7 +108,7 @@ export function CargoDialog({ open, onOpenChange, cargo, isLoading, onSubmit }: 
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Renomear cargo" : "Novo cargo"}</DialogTitle>
+          <DialogTitle>{isEditing ? "Editar cargo" : "Novo cargo"}</DialogTitle>
           <DialogDescription>
             {isEditing ? (
               <>
@@ -117,6 +122,21 @@ export function CargoDialog({ open, onOpenChange, cargo, isLoading, onSubmit }: 
             )}
           </DialogDescription>
         </DialogHeader>
+
+        {/* 🔴 O aviso da decisão de 2026-12-18: o edital guarda a própria cópia do cargo, e o
+            que se muda aqui vale só para os editais em que o cargo entrar daqui em diante. Até
+            então o edital lia o catálogo ao vivo e ESTA tela mudava editais já publicados. */}
+        {isEditing && (
+          <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            {editaisDoCargo > 0 ? (
+              <>Este cargo está em <strong>{editaisDoCargo} edital(is)</strong>. </>
+            ) : null}
+            Mudanças no nome, na escolaridade ou no conselho valem para os editais em que o
+            cargo entrar <strong>daqui em diante</strong> — os editais existentes não mudam.
+            Para levar a mudança a um edital, use <strong>Puxar do cadastro</strong> no Quadro
+            de Cargos dele.
+          </p>
+        )}
 
         <Form {...form}>
           <form

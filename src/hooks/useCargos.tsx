@@ -69,6 +69,16 @@ export interface CargoComUso extends Cargo {
    * não para decidir se dá para excluir. (Barraram entre 31/07 e 01/08.)
    */
   apelidos: number;
+  /**
+   * Editais DISTINTOS que usam o cargo, contados nas MESMAS quatro tabelas que a RPC
+   * `excluir_cargo` confere (`edital_cargos`, `conteudo_programatico`,
+   * `criterios_desempate`, `documentos_investidura`). Barra a EXCLUSÃO (CA013), não a
+   * renomeação. ⚠️ Contar só `edital_cargos` ofereceria Excluir para um cargo que o banco
+   * recusa — a tela que antecipa recusa reimplementa fielmente (CLAUDE.md §8).
+   */
+  editais: number;
+  /** Atribuições do cargo. Não barram nada: vão junto na exclusão (CASCADE). */
+  atribuicoes: number;
 }
 
 /**
@@ -360,15 +370,29 @@ export function useCargosComUso() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("cargos")
-        .select(`${COLUNAS_CARGO}, candidatos(count), cargo_apelidos(count)`)
+        .select(
+          `${COLUNAS_CARGO}, candidatos(count), cargo_apelidos(count), cargo_atribuicoes(count), edital_cargos(edital_id), conteudo_programatico(edital_id), criterios_desempate(edital_id), documentos_investidura(edital_id)`,
+        )
         .order("nome", { ascending: true });
 
       if (error) throw error;
 
+      type Ids = { edital_id: string }[] | null;
       type LinhaComContagem = Cargo & {
         candidatos: { count: number }[] | null;
         cargo_apelidos: { count: number }[] | null;
+        cargo_atribuicoes: { count: number }[] | null;
+        edital_cargos: Ids;
+        conteudo_programatico: Ids;
+        criterios_desempate: Ids;
+        documentos_investidura: Ids;
       };
+      const editaisDistintos = (c: LinhaComContagem) =>
+        new Set(
+          [c.edital_cargos, c.conteudo_programatico, c.criterios_desempate, c.documentos_investidura]
+            .flatMap((l) => l ?? [])
+            .map((x) => x.edital_id),
+        ).size;
 
       // ⚠️ O tipo de retorno vai ANOTADO no map, e não como `as CargoComUso[]` no fim: com o
       // cast, um campo esquecido aqui compilava — foi assim que escolaridade e conselho
@@ -384,6 +408,8 @@ export function useCargosComUso() {
         updated_at: c.updated_at,
         candidatos: c.candidatos?.[0]?.count ?? 0,
         apelidos: c.cargo_apelidos?.[0]?.count ?? 0,
+        editais: editaisDistintos(c),
+        atribuicoes: c.cargo_atribuicoes?.[0]?.count ?? 0,
       }));
     },
   });
@@ -477,23 +503,23 @@ export function useExcluirCargo() {
   const { toast } = useToast();
 
   const mutation = useMutation({
+    // 🔴 Desde 2026-12-17 é a RPC, e não `.from("cargos").delete()`: o DELETE direto foi
+    // revogado de `authenticated` (migration 20261218012129) para que a SENHA seja o único
+    // caminho. A RPC exige login por senha de no máximo 5 min (o `amr` do JWT) — quem chama
+    // tem de ter feito `signInWithPassword` logo antes; é o que o `PasswordConfirmDialog` faz.
     mutationFn: async (id: string): Promise<void> => {
-      const { error } = await supabase.from("cargos").delete().eq("id", id);
-      if (error) throw error;
+      const { error } = await supabase.rpc("excluir_cargo", { p_cargo_id: id });
+      if (error) throw new Error(mensagemErroCargo(error.message));
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cargos"] });
-      // Os apelidos foram junto por CASCADE — a query deles está velha.
+      // Apelidos e atribuições foram junto por CASCADE — as queries deles estão velhas.
       queryClient.invalidateQueries({ queryKey: ["cargo_apelidos"] });
+      queryClient.invalidateQueries({ queryKey: ["cargo_atribuicoes"] });
       toast({ title: "Cargo excluído" });
     },
-    onError: (error: { message: string }) => {
-      toast({
-        title: "Erro ao excluir cargo",
-        description: mensagemErroCargo(error.message),
-        variant: "destructive",
-      });
-    },
+    // ⚠️ SEM toast de erro: a recusa aparece DENTRO do diálogo de senha, que fica aberto
+    // (senha errada, cargo em edital, inscrito). Um toast em cima repetiria a mensagem.
   });
 
   return { excluirCargo: mutation.mutateAsync, isExcluindo: mutation.isPending };

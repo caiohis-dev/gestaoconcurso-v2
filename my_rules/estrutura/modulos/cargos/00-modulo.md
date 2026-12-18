@@ -32,7 +32,9 @@ O **catálogo global de cargos** — a lista canônica de nomes (`DOCENTE II`, `
 
 ### O que vale hoje
 
-🔴 **Cargo com INSCRITO em algum edital é IMUTÁVEL** — não se altera nem se exclui (migration `20260801103940`, SQLSTATE `CG001`). **Apelido NÃO tranca**: cargo com textos memorizados e nenhum inscrito é renomeável e excluível. A janela para corrigir um nome vai até a primeira importação que o use.
+🔴 **Cargo com INSCRITO em algum edital é IMUTÁVEL** — não se altera nem se exclui (migration `20260801103940`, SQLSTATE `CG001`). 🔵 **Desde 2026-12-17, cargo associado a EDITAL também não se exclui, e excluir pede SENHA** — ver "Excluir pede SENHA". **Apelido NÃO tranca**: cargo com textos memorizados e nenhum inscrito é renomeável e excluível. A janela para corrigir um nome vai até a primeira importação que o use.
+
+🔴 **Desde 2026-12-18, editar um cargo NÃO muda edital nenhum.** O edital guarda uma cópia do nome, da escolaridade e do conselho feita quando o cargo entra no Quadro I (`edital_cargos`, migration `20261218101146`); a mudança aqui vale para os editais em que o cargo entrar **daqui em diante**. Para levá-la a um edital existente, usa-se **"Puxar do cadastro"** no Quadro I dele. O diálogo de editar avisa isso, com a contagem de editais. Até então o edital lia o catálogo ao vivo e esta tela alterava editais já publicados — ver o doc do módulo Editais, "O edital guarda a PRÓPRIA cópia do cargo".
 
 O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros duplicados, por que a limpeza não pode ser automática) está em [`../candidatos/cargos.md`](../candidatos/cargos.md) — é a história do cargo **do candidato**, e continua lá.
 
@@ -60,10 +62,33 @@ O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros
 | `src/hooks/useConselhos.tsx` + `useConselhos.test.tsx` | `useConselhos`, `useSalvarConselho`, `useExcluirConselho`, `mensagemErroConselho` |
 | `supabase/migrations/20261218000002_conselhos_classe.sql` | `conselhos_classe`, a coluna gerada de `cargos` e as duas FKs |
 | `docs/bateria-conselhos-classe.sql` | 16 casos das regras de banco do cadastro, com controle positivo |
+| `src/components/AtribuicoesDialog.tsx` + `AtribuicoesDialog.ui.test.tsx` | As atribuições de um cargo — ver "Atribuições do cargo" |
+| `src/hooks/useCargoAtribuicoes.tsx` + `useCargoAtribuicoes.test.tsx` | `useCargoAtribuicoes`, `mensagemErroAtribuicao`, `idsComTroca` |
+| `supabase/migrations/20261218012129_cargo_atribuicoes_e_exclusao_com_senha.sql` | `cargo_atribuicoes` + 2 RPCs dela, e a exclusão de cargo pela RPC `excluir_cargo` (com senha) |
+| `docs/bateria-cargo-atribuicoes.sql` | 22 casos: atribuições (CHECK, UNIQUE, fim da lista, reordenação, RLS) e exclusão com senha |
 
 ## Ordem dos cards no hub
 
 🔵 **Decisão do usuário em 2026-12-17:** a ordem de `MODULOS` (que é a ordem dos cards) segue o fluxo do trabalho — **Cargos · Editais · Candidatos · Alocação de Candidatos · Aplicação de Provas · Financeiro**. Até essa data Aplicação de Provas vinha primeiro. `modulos.test.ts` crava a ordem. ⚠️ O número de cada card é a posição na lista **já filtrada por papel** (ver [`../../transversais/arquitetura-geral.md`](../../transversais/arquitetura-geral.md) §6): o coordenador continua vendo um card só, o "1".
+
+## Atribuições do cargo (2026-12-17)
+
+**Pedido do usuário:** *"Cada cargo precisa ter um CRUD para Atribuições. Cada atribuição é uma linha no banco e um cargo pode ter várias. O usuário pode alterar a ordem."*
+
+```sql
+cargo_atribuicoes                                    -- migration 20261218012129
+  id         uuid PK
+  cargo_id   uuid NOT NULL → cargos(id) ON DELETE CASCADE   -- ESCOLHA do usuário, como os apelidos
+  texto      text NOT NULL  CHECK chk_cargo_atribuicao_texto (btrim(texto) <> '')
+  ordem      integer NOT NULL CHECK chk_cargo_atribuicao_ordem (>= 0)
+  UNIQUE cargo_atribuicoes_cargo_ordem_key (cargo_id, ordem)   -- também é o índice de apoio à FK
+  created_by uuid DEFAULT auth.uid()  → auth.users ON DELETE SET NULL
+```
+
+- **Acrescentar põe no FIM, calculado no banco:** trigger BEFORE INSERT `cargo_atribuicao_ordem_no_fim` troca `ordem` NULL por máximo + 1, sob `pg_advisory_xact_lock` do cargo (duas abas não leem o mesmo máximo). O app acrescenta pela RPC **`acrescentar_atribuicao(p_cargo_id, p_texto)`** — `SECURITY INVOKER`, um INSERT sem `ordem`. ⚠️ Ela existe porque, com `ordem` NOT NULL sem default, o tipo gerado do INSERT exige `ordem`; um `DEFAULT NULL` explícito **não resolve** (o Postgres o descarta). Não use cast para contornar.
+- **Reordenar é a RPC `reordenar_atribuicoes(p_cargo_id, p_ids)`**, no molde de `reordenar_itens_do_capitulo`: lista INTEIRA, em transação, sob a mesma trava; recusa id de outro cargo ou repetido (`CA001`), lista incompleta (`CA002`) e não-admin (`42501` — sem isso a RLS zeraria as linhas e a função terminaria "com sucesso" sem fazer nada). Grava em dois passos (faixa livre, depois final) para não esbarrar na UNIQUE no meio da troca.
+- **Tela:** botão **"Atribuições"** em toda linha da listagem — inclusive cargo com inscritos, porque a `CG001` só tranca o nome — e coluna com a contagem. O `AtribuicoesDialog` mostra a lista numerada; o texto grava ao sair do campo e só se mudou (E13: só `texto`); esvaziar **não apaga** (o texto volta, com aviso de usar Excluir); subir/descer mandam a lista à RPC e **a tela não troca as linhas antes do banco**; excluir pede confirmação **na linha**, não um AlertDialog por cima do Dialog; falha de carga não é lista vazia.
+- **Nasce vazia:** sem seed e sem cirurgia no dump. As atribuições que existem hoje são texto dentro de editais (capítulo `atribuicoes_dos_cargos`), e **o edital ainda não lê desta tabela** — ligar os dois é outro tema.
 
 ## Conselhos de classe (2026-12-17) — `/cargos/conselhos`
 
@@ -167,6 +192,9 @@ O vocabulário colide — `funcoes_colaboradores` tem uma coluna chamada **`carg
 |---|---|---|---|
 | Ler | ❌ (sem GRANT) | ✅ | ✅ |
 | Escrever | ❌ | ❌ (RLS) | ✅ |
+| **Excluir cargo** | ❌ | ❌ | ✅ **só pela RPC `excluir_cargo`, com senha digitada há no máximo 5 min** |
+
+🔵 **Desde 2026-12-17 o DELETE em `cargos` não é mais da RLS**: a policy `"Admins can delete cargos"` caiu e o GRANT de DELETE saiu de `authenticated` (migration `20261218012129`). Com a policy de pé, a senha seria contornável por PostgREST direto. `service_role` e `postgres` (scripts, baterias) seguem apagando direto. As **atribuições** seguem o padrão de `cargos` nas 4 operações (SELECT para autenticado, escrita com `has_role(admin)`).
 
 **Leitura aberta a autenticado, e isto é escolha.** Nome de cargo não é dado de ninguém — é como `editais`, não como `candidatos` (fechada em admin nas 4 operações porque cada linha ali é CPF, endereço e telefone de um cidadão). O join da listagem roda com o papel de quem já pode ler candidatos, então não há vazamento por transitividade.
 
@@ -240,10 +268,10 @@ Mais `mensagemErroCargo()`, que traduz `candidatos_cargo_id_fkey` ("em uso por c
 
 | Arquivo | Papel |
 |---|---|
-| `src/pages/Cargos.tsx` | A tela: tabela com **nome · inscritos · textos memorizados · ações** |
-| `src/components/CargoDialog.tsx` | Um diálogo só, para criar E renomear — `isEditing = !!cargo` governa tudo |
+| `src/pages/Cargos.tsx` | A tela: tabela com **nome · inscritos · editais · textos memorizados · atribuições · ações**. 🔵 Desde 2026-12-18 as ações são **só ícones** (atribuições, editar, excluir), com o nome no `aria-label` e na dica ao passar o mouse — o padrão do módulo Aplicação de Provas, a pedido do usuário. Ação indisponível vira **cadeado com o motivo** na dica e em texto para leitor de tela (`Bloqueio`) |
+| `src/components/CargoDialog.tsx` | Um diálogo só, para criar E editar — `isEditing = !!cargo` governa tudo. 🔵 Até 2026-12-18 o botão e o título diziam **"Renomear"**, impreciso: o diálogo grava nome, escolaridade e conselho. Ao editar, mostra o aviso de que editais existentes não mudam (`editaisDoCargo` dá a contagem) |
 | `src/components/CargoDialog.test.ts` | O contrato do schema Zod |
-| `src/pages/Cargos.ui.test.tsx` | 20 testes do CRUD |
+| `src/pages/Cargos.ui.test.tsx` | 33 testes do CRUD |
 
 **Hooks da tela em `useCargos.tsx`:** `useCargosComUso`, `useCadastrarCargo` (🔵 desde 2026-12-17), `useAtualizarCargo`, `useExcluirCargo`.
 
@@ -288,19 +316,27 @@ Hoje o hook só invalida as queries, e o erro tem título neutro (**"Erro ao sal
 
 ⚠️ **`useCriarCargo` NÃO mudou** e não deve mudar: a importação depende de "nome existente = use o existente". São dois hooks porque são dois gestos.
 
-### Excluir leva os apelidos junto, e o diálogo TEM de dizer isso
+### Excluir leva apelidos e atribuições junto, e o diálogo TEM de dizer isso
 
-`candidatos.cargo_id` é **RESTRICT** (inscrito barra) e `cargo_apelidos.cargo_id` é **CASCADE** (apelido vai junto). O diálogo de exclusão só abre para cargo **sem inscrito** — mas ele pode ter apelidos, e é aí que mora o risco.
+`candidatos.cargo_id` é **RESTRICT** (inscrito barra), e `cargo_apelidos.cargo_id` e `cargo_atribuicoes.cargo_id` são **CASCADE** (vão junto). O diálogo de exclusão só abre para cargo **sem inscrito e fora de edital** — mas ele pode ter apelidos e atribuições, e é aí que mora o risco. Os dois avisos aparecem só quando a contagem é maior que zero.
 
-🔴 **O aviso no `AlertDialog` não pode sumir.** Excluir apaga em silêncio a memória de "texto sujo → cargo" que pré-preenche as próximas importações: nada dá erro, e o usuário reassocia tudo de novo sem saber por quê. **Há teste próprio para o aviso**, e ele foi falsificado — matar o bloco derruba exatamente 1 teste.
+🔴 **O aviso no diálogo de exclusão não pode sumir.** (Até 2026-12-17 o diálogo era um `AlertDialog`; hoje é o `PasswordConfirmDialog`, e o aviso foi junto.) Excluir apaga em silêncio a memória de "texto sujo → cargo" que pré-preenche as próximas importações: nada dá erro, e o usuário reassocia tudo de novo sem saber por quê. **Há teste próprio para o aviso**, e ele foi falsificado — matar o bloco derruba exatamente 1 teste.
 
 ⚠️ **Não existe ramo "N inscritos vão barrar"** neste diálogo, e não deve voltar: o botão Excluir não aparece para cargo com inscrito, então seria guarda que não pode disparar.
 
 > ⚠️ **Esta seção afirmou o oposto entre 31/07 e 01/08**, quando as duas FKs eram RESTRICT: ela se chamava *"Excluir cargo com QUALQUER menção é recusado"* e o aviso tinha sido removido do código por ser inalcançável. Com o estreitamento da `CG001`, o aviso e dois testes voltaram.
 
-**Não há pré-check de uso no cliente, de propósito.** "Leio e então decido" é uma corrida, e a recusa do banco (`candidatos_cargo_id_fkey`, RESTRICT) nomeia o obstáculo melhor. A contagem na tela **informa**; quem barra é a FK.
+### 🔴 Excluir pede SENHA, e cargo em edital não se exclui (2026-12-17)
 
-⚠️ **A confirmação NÃO pede senha**, ao contrário de "limpar edital". Lá não há rede nenhuma; aqui o banco é a rede. É o mesmo critério do módulo: excluir um inscrito usa `AlertDialog`.
+**Decisão do usuário:** *"exija senha para excluir. Se estiver associado a edital ou a candidato, não exclui."*
+
+- **Quem barra é a RPC `excluir_cargo(p_cargo_id)`**, `SECURITY DEFINER`, nesta ordem: sem sessão (`CA010`) · não é admin (`CA011`) · cargo inexistente (`P0002`) · **em edital** (`CA013`, nomeando os editais) · **com inscritos** (`CA014`, com a contagem) · **senha não recente** (`CA012`). Só então o `DELETE`.
+- **"Em edital" são quatro tabelas**, as que têm FK RESTRICT para `cargos`: `edital_cargos`, `conteudo_programatico`, `criterios_desempate`, `documentos_investidura`. As FKs recusariam sozinhas, mas com 23503 cru; a RPC confere antes para a mensagem dizer **quais editais**. As FKs ficam como rede.
+- **A senha é conferida pelo banco**, como em `encerrar_ocorrencias_unidade` (`20261128002649`): o JWT de login por senha traz `amr: [{"method":"password","timestamp":…}]`, e a RPC exige timestamp de no máximo 300 s. O `PasswordConfirmDialog` faz o `signInWithPassword` (é ele que renova o `amr`) e então chama a RPC. A senha nunca vai ao Postgres. ⚠️ Consequência aceita, a mesma de lá: quem entrou com senha há menos de 5 minutos exclui sem o diálogo, por chamada direta.
+- **A tela antecipa a `CA013` com fidelidade:** `CargoComUso.editais` conta editais **distintos** nas **mesmas quatro tabelas** (embed de `edital_id` na listagem). Cargo em edital mostra *"Em edital — não excluível"* no lugar do botão; renomear segue livre (a `CG001` só olha inscritos). Há teste com o caso que a contagem ingênua erraria (cargo só no desempate), e ele foi falsificado.
+- A recusa da RPC (corrida, senha errada) aparece **dentro** do diálogo, que fica aberto — `useExcluirCargo` não dá toast de erro para não repetir a mensagem.
+
+> ⚠️ **Até 2026-12-17 esta seção dizia o oposto**, e o texto era: *"A confirmação NÃO pede senha, ao contrário de 'limpar edital'. Lá não há rede nenhuma; aqui o banco é a rede."* E também: *"Não há pré-check de uso no cliente, de propósito"*. A decisão do usuário trocou as duas coisas: a senha virou barreira (no banco), e a tela passou a esconder o Excluir de cargo em edital — antecipando a regra fielmente, não por conta simplificada.
 
 ⚠️ **`mensagemErroCargo` NÃO traduz `cargo_apelidos_cargo_id_fkey`**, e a ausência é deliberada: com CASCADE aquela FK nunca recusa nada. Havia um ramo entre 31/07 e 01/08. Há teste guardando a ausência, para ninguém "restaurar" o que parece faltando.
 
@@ -315,7 +351,7 @@ Hoje o hook só invalida as queries, e o erro tem título neutro (**"Erro ao sal
 | Barreira | O quê |
 |---|---|
 | Trigger `check_cargo_nao_alteravel_com_inscritos` (`CG001`) | Recusa **qualquer UPDATE** em cargo com inscritos. É sobre a LINHA, não sobre a coluna — trocar `ativo` também é recusado |
-| `candidatos_cargo_id_fkey` RESTRICT | Inscrito barra a exclusão. É a **única** barreira |
+| `candidatos_cargo_id_fkey` RESTRICT | Inscrito barra a exclusão. ⚠️ Até 2026-12-17 era a **única** barreira; hoje a RPC `excluir_cargo` barra antes (CA014), e cargo em edital também não se exclui (CA013) |
 | `cargo_apelidos_cargo_id_fkey` CASCADE | **Não barra**: o apelido é apagado junto. A tela avisa antes |
 
 **Apelido não é menção para efeito de bloqueio.** Cargo com 5 textos memorizados e nenhum inscrito é renomeável e excluível.
@@ -332,7 +368,7 @@ Hoje o hook só invalida as queries, e o erro tem título neutro (**"Erro ao sal
 
 - **O aviso de CASCADE no diálogo de exclusão**, com 2 testes. Tinha saído em 31/07 por ser inalcançável; com a FK de volta a CASCADE, a perda voltou a ser possível.
 - **`cargoTemMencao` virou `cargoTemInscritos`.** O nome importa: uma função chamada "menção" que ignora apelidos é a próxima leitura errada — é a armadilha nº 1 deste repo.
-- A tela mostra **"Em uso por inscritos — não editável"** com cadeado. O rótulo genérico ficaria ambíguo agora que uma linha pode exibir "Textos memorizados: 5" **e** os dois botões.
+- A tela mostra **"Em uso por inscritos — não editável"** com cadeado (🔵 desde 2026-12-18, só o cadeado à vista; o texto, *"…não editável nem excluível"*, fica na dica e para o leitor de tela). O rótulo genérico ficaria ambíguo agora que uma linha pode exibir "Textos memorizados: 5" **e** os dois botões.
 
 ⚠️ **O ramo "N inscritos vão barrar" continua fora**, e deve continuar: o botão Excluir não aparece para cargo com inscrito.
 

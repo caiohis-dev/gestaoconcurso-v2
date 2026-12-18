@@ -28,6 +28,7 @@ import {
   erroPostgrest,
   builderQueChamou,
   buildersDaTabela,
+  setRpcResult,
 } from "@/test/supabase-mock";
 import { renderHookWithProviders, createTestQueryClient } from "@/test/utils";
 
@@ -468,6 +469,41 @@ describe("useCargosComUso", () => {
     expect(select).toContain("cargo_apelidos(count)");
   });
 
+  it("🔴 editais = DISTINTOS somando as MESMAS quatro tabelas da RPC excluir_cargo", async () => {
+    // A tela antecipa a CA013. Se contasse só `edital_cargos`, ofereceria Excluir para um cargo
+    // que só aparece no conteúdo programático de um edital — e o banco recusaria.
+    setTableResult("cargos", {
+      data: [
+        {
+          id: "c1", nome: "A", nome_chave: "a", ativo: true, escolaridade_minima: null,
+          conselho_classe_obrigatorio: null, created_at: null, updated_at: null,
+          candidatos: [{ count: 0 }], cargo_apelidos: [{ count: 0 }], cargo_atribuicoes: [{ count: 4 }],
+          edital_cargos: [{ edital_id: "e1" }],
+          conteudo_programatico: [{ edital_id: "e1" }, { edital_id: "e2" }],
+          criterios_desempate: [],
+          documentos_investidura: [{ edital_id: "e3" }],
+        },
+        {
+          id: "c2", nome: "B", nome_chave: "b", ativo: true, escolaridade_minima: null,
+          conselho_classe_obrigatorio: null, created_at: null, updated_at: null,
+          candidatos: [{ count: 0 }], cargo_apelidos: [{ count: 0 }], cargo_atribuicoes: [{ count: 0 }],
+          // ⭐ o caso que a contagem ingênua erraria: fora de edital_cargos, mas no desempate
+          edital_cargos: [], conteudo_programatico: [], criterios_desempate: [{ edital_id: "e9" }],
+          documentos_investidura: [],
+        },
+      ],
+      error: null,
+    });
+    const { result } = renderHookWithProviders(() => useCargosComUso());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(result.current.cargos.map((c) => [c.nome, c.editais, c.atribuicoes])).toEqual([["A", 3, 4], ["B", 1, 0]]);
+    const select = builderQueChamou("cargos", "select").select.mock.calls[0][0] as string;
+    for (const t of ["edital_cargos(edital_id)", "conteudo_programatico(edital_id)", "criterios_desempate(edital_id)", "documentos_investidura(edital_id)", "cargo_atribuicoes(count)"]) {
+      expect(select).toContain(t);
+    }
+  });
+
   it("🔴 traz escolaridade e conselho — sem eles, renomear apagava a declaração", async () => {
     // Defeito de 2026-12-17: este SELECT tinha lista própria, sem as duas colunas, e o
     // diálogo de renomear (que lê DESTA query) mandava `null` de volta ao salvar.
@@ -591,40 +627,51 @@ describe("useAtualizarCargo", () => {
 });
 
 describe("useExcluirCargo", () => {
-  it("exclui pelo id", async () => {
-    setTableResult("cargos", { data: null, error: null });
+  // 🔵 Desde 2026-12-17 exclui pela RPC `excluir_cargo` (senha conferida no banco pelo `amr`);
+  // o DELETE direto foi revogado. Até então era `.from("cargos").delete()`.
+  it("exclui pela RPC, com o id", async () => {
+    setRpcResult("excluir_cargo", { data: null, error: null });
     const { result } = renderHookWithProviders(() => useExcluirCargo());
 
     await act(async () => {
       await result.current.excluirCargo("c1");
     });
 
-    expect(builderQueChamou("cargos", "delete").eq).toHaveBeenCalledWith("id", "c1");
+    expect(supabaseMock.rpc).toHaveBeenCalledWith("excluir_cargo", { p_cargo_id: "c1" });
+    // e NÃO tenta o caminho fechado
+    expect(buildersDaTabela("cargos").some((b) => b.delete.mock.calls.length > 0)).toBe(false);
   });
 
-  it("⭐ o RESTRICT do banco vira mensagem que nomeia o obstáculo", async () => {
-    // Não há pré-check de uso no cliente, e é deliberado: "leio e então decido" é uma
-    // corrida. Quem barra é a FK, e a mensagem dela é o que o usuário lê.
-    setTableResult("cargos", {
-      data: null,
-      error: erroPostgrest(
-        "23503",
-        'update or delete on table "cargos" violates foreign key constraint "candidatos_cargo_id_fkey"',
-      ),
-    });
+  it("⭐ a recusa do banco vira Error com a mensagem dele — sem toast (o diálogo de senha a mostra)", async () => {
+    const msg = 'O cargo "ARTE" está associado ao(s) edital(is) Edital 001/2026 SMA, e não pode ser excluído. Tire-o desses editais antes.';
+    setRpcResult("excluir_cargo", { data: null, error: erroPostgrest("CA013", msg) });
     const { result } = renderHookWithProviders(() => useExcluirCargo());
 
+    let erro: unknown;
     await act(async () => {
-      await result.current.excluirCargo("c1").catch(() => undefined);
+      await result.current.excluirCargo("c1").catch((e) => { erro = e; });
     });
 
-    expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({ description: expect.stringMatching(/em uso por candidatos/i) }),
-    );
+    expect(erro).toBeInstanceOf(Error);
+    expect((erro as Error).message).toBe(msg);
+    expect(toastMock).not.toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
   });
 
-  it("invalida os apelidos junto — eles foram por CASCADE", async () => {
-    setTableResult("cargos", { data: null, error: null });
+  it("a FK de candidatos, se chegar crua (rede), ainda vira frase", async () => {
+    setRpcResult("excluir_cargo", {
+      data: null,
+      error: erroPostgrest("23503", 'update or delete on table "cargos" violates foreign key constraint "candidatos_cargo_id_fkey"'),
+    });
+    const { result } = renderHookWithProviders(() => useExcluirCargo());
+    let erro: unknown;
+    await act(async () => {
+      await result.current.excluirCargo("c1").catch((e) => { erro = e; });
+    });
+    expect((erro as Error).message).toMatch(/em uso por candidatos/i);
+  });
+
+  it("invalida apelidos e atribuições junto — os dois foram por CASCADE", async () => {
+    setRpcResult("excluir_cargo", { data: null, error: null });
     const queryClient = createTestQueryClient();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
     const { result } = renderHookWithProviders(() => useExcluirCargo(), { queryClient });
@@ -634,8 +681,10 @@ describe("useExcluirCargo", () => {
     });
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cargo_apelidos"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["cargo_atribuicoes"] });
   });
 });
+
 
 describe("mensagemErroCargo", () => {
   it("nomeia o obstáculo quando o cargo está em uso", () => {

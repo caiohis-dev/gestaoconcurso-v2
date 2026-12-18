@@ -19,6 +19,12 @@
 -- bateria roda agora em qualquer estado do catálogo. ⚠️ Ao acrescentar caso novo, mantenha
 -- o prefixo — sem ele a pré-condição volta, e ela se manifesta como falha falsa.
 --
+-- 🔴 CONSERTADO EM 2026-12-17 — os casos 4.2, 4b.1, 4b.3 e 4b.3b NÃO RODAVAM. Eles pegavam
+-- `SELECT id FROM public.editais LIMIT 1`, e desde o edital modelo (2026-09-18) essa linha
+-- pode ser o modelo, que recusa inscrito ("O edital modelo não recebe prova nem inscrito").
+-- Os quatro morriam nessa recusa antes de exercitar o que diziam. Agora filtram
+-- `eh_modelo IS NOT TRUE`.
+--
 -- 🔴 CONSERTADO EM 2026-09-16 — a bateria estava QUEBRADA e ninguém tinha visto.
 -- Os 3 `ON CONFLICT` do bloco 7 usavam a chave natural ANTIGA
 -- `(edital_id, cpf, cargo_id, n_inscricao)`. Ela mudou para `(edital_id, n_inscricao)`
@@ -94,7 +100,11 @@ WHERE table_schema = 'public' AND grantee = 'anon'
 ORDER BY 1, 2;
 
 \echo ''
-\echo '-- 2.2 authenticated tem SÓ o DML (esperado: DELETE, INSERT, SELECT, UPDATE — 4 cada)'
+\echo '-- 2.2 authenticated tem SÓ o DML (esperado: cargo_apelidos com DELETE, INSERT, SELECT, UPDATE;'
+\echo '--     cargos SEM DELETE: INSERT, SELECT, UPDATE).'
+\echo '--     🔵 Desde 2026-12-17 (migration 20261218012129) excluir cargo é só pela RPC'
+\echo '--     excluir_cargo, com senha — o DELETE direto sairia pela porta dos fundos.'
+\echo '--     Até essa data este caso esperava DELETE nas duas. Ver bateria-cargo-atribuicoes.sql.'
 SELECT table_name, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privilegios
 FROM information_schema.role_table_grants
 WHERE table_schema = 'public' AND grantee = 'authenticated'
@@ -226,7 +236,7 @@ BEGIN;
   INSERT INTO public.candidatos (edital_id, n_inscricao, nome, cargo, cargo_id)
     SELECT id, '999001', 'INSCRITO DE TESTE', 'BATERIA CARGO ¿ COM INSCRITO',
            '44444444-4444-4444-4444-444444444444'
-    FROM public.editais LIMIT 1;
+    FROM public.editais WHERE eh_modelo IS NOT TRUE LIMIT 1;
   DELETE FROM public.cargos WHERE id = '44444444-4444-4444-4444-444444444444';
 ROLLBACK;
 
@@ -264,7 +274,7 @@ BEGIN;
   INSERT INTO public.candidatos (edital_id, n_inscricao, nome, cargo, cargo_id)
     SELECT id, '999002', 'INSCRITO DE TESTE', 'BATERIA CARGO IMUTAVEL',
            '66666666-6666-6666-6666-666666666666'
-    FROM public.editais LIMIT 1;
+    FROM public.editais WHERE eh_modelo IS NOT TRUE LIMIT 1;
   UPDATE public.cargos SET nome = 'BATERIA NOME NOVO'
     WHERE id = '66666666-6666-6666-6666-666666666666';
 ROLLBACK;
@@ -318,7 +328,7 @@ BEGIN;
   INSERT INTO public.candidatos (edital_id, n_inscricao, nome, cargo, cargo_id)
     SELECT id, '999004', 'INSCRITO DE TESTE', 'BATERIA CARGO ATIVO',
            '66666666-6666-6666-6666-666666666668'
-    FROM public.editais LIMIT 1;
+    FROM public.editais WHERE eh_modelo IS NOT TRUE LIMIT 1;
   UPDATE public.cargos SET ativo = false
     WHERE id = '66666666-6666-6666-6666-666666666668';
 ROLLBACK;
@@ -334,7 +344,7 @@ BEGIN;
   INSERT INTO public.candidatos (edital_id, n_inscricao, nome, cargo, cargo_id)
     SELECT id, '999005', 'INSCRITO DE TESTE', 'BATERIA CARGO METADADO',
            '66666666-6666-6666-6666-666666666669'
-      FROM public.editais LIMIT 1;
+      FROM public.editais WHERE eh_modelo IS NOT TRUE LIMIT 1;
   UPDATE public.cargos
      SET escolaridade_minima = 'SUPERIOR', conselho_classe_obrigatorio = 'COREN'
    WHERE id = '66666666-6666-6666-6666-666666666669';

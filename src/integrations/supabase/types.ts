@@ -368,6 +368,44 @@ export type Database = {
           },
         ]
       }
+      cargo_atribuicoes: {
+        Row: {
+          cargo_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          ordem: number
+          texto: string
+          updated_at: string
+        }
+        Insert: {
+          cargo_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          ordem: number
+          texto: string
+          updated_at?: string
+        }
+        Update: {
+          cargo_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          ordem?: number
+          texto?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cargo_atribuicoes_cargo_id_fkey"
+            columns: ["cargo_id"]
+            isOneToOne: false
+            referencedRelation: "cargos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cargos: {
         Row: {
           ativo: boolean
@@ -1145,7 +1183,11 @@ export type Database = {
           cadastro_reserva: boolean | null
           carga_horaria_unidade: string | null
           carga_horaria_valor: number | null
+          cargo_conselho_classe_obrigatorio: string | null
+          cargo_conselho_classe_sigla: string | null
+          cargo_escolaridade_minima: string | null
           cargo_id: string
+          cargo_nome: string
           codigo_inscricao: string | null
           created_at: string
           created_by: string | null
@@ -1165,7 +1207,11 @@ export type Database = {
           cadastro_reserva?: boolean | null
           carga_horaria_unidade?: string | null
           carga_horaria_valor?: number | null
+          cargo_conselho_classe_obrigatorio?: string | null
+          cargo_conselho_classe_sigla?: string | null
+          cargo_escolaridade_minima?: string | null
           cargo_id: string
+          cargo_nome?: string
           codigo_inscricao?: string | null
           created_at?: string
           created_by?: string | null
@@ -1185,7 +1231,11 @@ export type Database = {
           cadastro_reserva?: boolean | null
           carga_horaria_unidade?: string | null
           carga_horaria_valor?: number | null
+          cargo_conselho_classe_obrigatorio?: string | null
+          cargo_conselho_classe_sigla?: string | null
+          cargo_escolaridade_minima?: string | null
           cargo_id?: string
+          cargo_nome?: string
           codigo_inscricao?: string | null
           created_at?: string
           created_by?: string | null
@@ -1202,6 +1252,13 @@ export type Database = {
           vencimento_base?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "edital_cargos_cargo_conselho_classe_sigla_fkey"
+            columns: ["cargo_conselho_classe_sigla"]
+            isOneToOne: false
+            referencedRelation: "conselhos_classe"
+            referencedColumns: ["sigla"]
+          },
           {
             foreignKeyName: "edital_cargos_cargo_id_fkey"
             columns: ["cargo_id"]
@@ -1224,6 +1281,7 @@ export type Database = {
           capitulo_chave: string
           created_at: string
           created_by: string | null
+          depende_da_regra: string | null
           depende_do_capitulo: string | null
           edital_id: string
           id: string
@@ -1239,6 +1297,7 @@ export type Database = {
           capitulo_chave: string
           created_at?: string
           created_by?: string | null
+          depende_da_regra?: string | null
           depende_do_capitulo?: string | null
           edital_id: string
           id?: string
@@ -1254,6 +1313,7 @@ export type Database = {
           capitulo_chave?: string
           created_at?: string
           created_by?: string | null
+          depende_da_regra?: string | null
           depende_do_capitulo?: string | null
           edital_id?: string
           id?: string
@@ -2573,6 +2633,10 @@ export type Database = {
           success: boolean
         }[]
       }
+      acrescentar_atribuicao: {
+        Args: { p_cargo_id: string; p_texto: string }
+        Returns: string
+      }
       aplicar_edital_modelo: {
         Args: { p_capitulos_alvo?: string[]; p_destino: string }
         Returns: number
@@ -2717,6 +2781,7 @@ export type Database = {
           sala_id: string
         }[]
       }
+      excluir_cargo: { Args: { p_cargo_id: string }; Returns: undefined }
       excluir_ocorrencia_colaborador: {
         Args: { p_ocorrencia_id: string }
         Returns: Json
@@ -2791,6 +2856,10 @@ export type Database = {
         Returns: boolean
       }
       meu_colaborador_id: { Args: never; Returns: string }
+      puxar_cargo_do_cadastro: {
+        Args: { p_edital_cargo_id: string }
+        Returns: undefined
+      }
       reabrir_prova: { Args: { p_prova_id: string }; Returns: boolean }
       reabrir_prova_unidade: {
         Args: { p_prova_unidade_id: string }
@@ -2870,6 +2939,10 @@ export type Database = {
       release_prova_unidade_lock: {
         Args: { p_prova_unidade_id: string }
         Returns: boolean
+      }
+      reordenar_atribuicoes: {
+        Args: { p_cargo_id: string; p_ids: string[] }
+        Returns: undefined
       }
       reordenar_itens_do_capitulo: {
         Args: { p_capitulo_chave: string; p_edital_id: string; p_ids: string[] }
