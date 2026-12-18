@@ -27,7 +27,8 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }), toas
 
 import { MatrizDaProva } from "@/components/MatrizDaProva";
 import { QuadroDeTitulos } from "@/components/QuadroDeTitulos";
-import { InscricaoTaxasEIsencao } from "@/components/InscricaoTaxasEIsencao";
+import { PainelInscricaoEPagamento } from "@/components/PainelInscricaoEPagamento";
+import { PainelIsencaoDaTaxa } from "@/components/PainelIsencaoDaTaxa";
 import { ConteudoProgramatico } from "@/components/ConteudoProgramatico";
 import { TerritorialidadeELotacao } from "@/components/TerritorialidadeELotacao";
 import { ChecklistDeInvestidura } from "@/components/ChecklistDeInvestidura";
@@ -141,7 +142,13 @@ describe("E13 — cada edição manda só o que mudou", () => {
       data: { edital_id: "ed-1", documentacao_isencao_vale_para_um_cargo: false, limite_envelopes_por_candidato: 2 },
       error: null,
     });
-    renderWithProviders(<InscricaoTaxasEIsencao editalId="ed-1" />);
+    // Os dois painéis juntos: desde 2026-12-17 a isenção e a inscrição são capítulos separados.
+    renderWithProviders(
+      <>
+        <PainelInscricaoEPagamento editalId="ed-1" />
+        <PainelIsencaoDaTaxa editalId="ed-1" />
+      </>,
+    );
 
     const lei = await screen.findByLabelText(/^Lei do critério .*sangue/i);
     await userEvent.clear(lei);
@@ -230,15 +237,16 @@ describe("E13 — cada edição manda só o que mudou", () => {
 
   it("Cronograma: o tipo não regrava as datas, e a edição não carimba `created_by`", async () => {
     setTableResult("cronograma_etapas", {
-      data: [{ id: "ce-1", chave: "retirada_atestado", nome_evento: "Retirada do atestado", tipo: "ALTERNATIVAS",
+      data: [{ id: "ce-1", chave: "retirada_atestado_pcd", nome_evento: "Retirada do atestado médico (PCD)", tipo: "ALTERNATIVAS",
         datas: ["2026-05-28", "2026-06-01"], ordem: 0 }],
       error: null,
     });
     renderWithProviders(<CronogramaEtapas editalId="ed-1" />);
-    const datas = await screen.findByLabelText("Datas de Retirada do atestado");
-    await userEvent.clear(datas);
-    await userEvent.type(datas, "2026-05-28, 2026-06-02");
-    await userEvent.click(screen.getByLabelText("Tipo de data de Retirada do atestado"));
+    const NOME = "Retirada do atestado médico (PCD)";
+    const dia2 = await screen.findByLabelText(`Dia 2 de ${NOME}`);
+    await userEvent.clear(dia2);
+    await userEvent.type(dia2, "2026-06-02");
+    await userEvent.click(screen.getByLabelText(`Forma da data de ${NOME}`));
     await userEvent.click(await screen.findByRole("option", { name: "Intervalo" }));
     expect(await escrita("cronograma_etapas", "update", 1)).toEqual({ id: "ce-1", datas: ["2026-05-28", "2026-06-02"] });
     expect(await escrita("cronograma_etapas", "update", 2)).toEqual({ id: "ce-1", tipo: "INTERVALO" });

@@ -81,10 +81,23 @@ describe("conferenciasDoEdital", () => {
     expect(regras(ligados("inscricao_e_pagamento"), d)).toEqual([["inscricao_e_pagamento", "email-da-vista-fora-dos-canais"]]);
   });
 
-  it("inscrição: os DOIS capítulos ligados conferem uma vez só; só a isenção ligada, confere nela", () => {
-    const d = dados({ inscricao: { criterios: [], canais: [{ id: "k", tipo_canal: "EMAIL", rotulo: "SAC", endereco: null }], emailDaVistaDeProva: null } });
-    expect(regras(ligados("inscricao_e_pagamento", "isencao_taxa"), d)).toEqual([["inscricao_e_pagamento", "canal-sem-endereco"]]);
-    expect(regras(ligados("isencao_taxa"), d)).toEqual([["isencao_taxa", "canal-sem-endereco"]]);
+  it("🔴 inscrição e isenção: cada capítulo confere o que ELE publica, e só ligado", () => {
+    // 🔵 Até 2026-12-17 um painel só servia aos dois e conferia TUDO "no primeiro ligado":
+    // com só a isenção ligada, o canal sem endereço acusava NA ISENÇÃO, que não publica canal.
+    const d = dados({
+      inscricao: {
+        criterios: [{ tipo_criterio: "CADUNICO", lei_referencia: null, minimo_doacoes_sangue_12m: null, redome_exige_ano_vigente: null }],
+        canais: [{ id: "k", tipo_canal: "EMAIL", rotulo: "SAC", endereco: null }],
+        emailDaVistaDeProva: null,
+      },
+    });
+    expect(regras(ligados("inscricao_e_pagamento", "isencao_taxa"), d)).toEqual([
+      ["inscricao_e_pagamento", "canal-sem-endereco"],
+      ["isencao_taxa", "criterio-sem-lei"],
+    ]);
+    // a isenção desligada não acusa critério; a inscrição desligada não acusa canal
+    expect(regras(ligados("inscricao_e_pagamento"), d)).toEqual([["inscricao_e_pagamento", "canal-sem-endereco"]]);
+    expect(regras(ligados("isencao_taxa"), d)).toEqual([["isencao_taxa", "criterio-sem-lei"]]);
     expect(regras(ligados(), d)).toEqual([]);
   });
 

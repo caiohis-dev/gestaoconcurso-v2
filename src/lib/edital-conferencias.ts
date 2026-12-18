@@ -25,7 +25,7 @@ import { conferirTitulos } from "@/lib/edital-titulos";
 import { conferirDistribuicao } from "@/lib/edital-territorialidade";
 import { conferirInvestidura, type CargoDoEdital } from "@/lib/edital-investidura";
 import { conferirDesempate } from "@/lib/edital-desempate";
-import { conferirInscricao, type CargoComTaxa } from "@/lib/edital-inscricao";
+import { conferirInscricao, conferirInscricaoEPagamento, conferirIsencao, type CargoComTaxa } from "@/lib/edital-inscricao";
 import { conferirCronograma, primeiraData, type EtapaCronograma } from "@/lib/edital-cronograma";
 import { conferirConteudo, type DisciplinaDaProva } from "@/lib/edital-conteudo";
 import { conferirAcoesAfirmativas } from "@/lib/edital-acoes-afirmativas";
@@ -231,7 +231,8 @@ export interface AvisoDePainel {
  * | `distribuicao_geografica` | vagas por unidade, por cargo |
  * | `investidura_e_posse` | checklist |
  * | `desempate_e_resultado` | critérios |
- * | `inscricao_e_pagamento` (ou `isencao_taxa`) | taxas, isenção, canais, e-mail da vista |
+ * | `inscricao_e_pagamento` | taxas, canais, e-mail da vista |
+ * | `isencao_taxa` | critérios de isenção |
  * | `anexos` | cronograma e conteúdo programático |
  * | `vagas_pcd` · `condicoes_especiais_prova` | ações afirmativas: o laudo é de PCD, a lactante é de condições especiais |
  *
@@ -308,10 +309,21 @@ function conferirDoEdital(incluido: (chave: string) => boolean, d: DadosDasConfe
     );
   }
 
-  // O mesmo painel serve aos dois capítulos: confere UMA vez, no primeiro que estiver ligado.
-  const capInscricao = ["inscricao_e_pagamento", "isencao_taxa"].find(incluido);
-  if (capInscricao) {
-    acusar(capInscricao, conferirInscricao({ ...d.inscricao, cargos: cargosComTaxa(d.cargosDoEdital, d.cargos) }));
+  // 🔵 Desde 2026-12-17 cada capítulo confere o que ELE publica, e só se estiver ligado.
+  // Até então um painel só servia aos dois e conferia tudo "no primeiro ligado" — com a
+  // isenção desligada, o edital ainda recebia aviso de critério de isenção.
+  if (incluido("inscricao_e_pagamento")) {
+    acusar(
+      "inscricao_e_pagamento",
+      conferirInscricaoEPagamento({
+        cargos: cargosComTaxa(d.cargosDoEdital, d.cargos),
+        canais: d.inscricao.canais,
+        emailDaVistaDeProva: d.inscricao.emailDaVistaDeProva,
+      }),
+    );
+  }
+  if (incluido("isencao_taxa")) {
+    acusar("isencao_taxa", conferirIsencao({ criterios: d.inscricao.criterios }));
   }
 
   if (incluido("anexos")) {

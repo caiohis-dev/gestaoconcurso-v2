@@ -62,7 +62,8 @@ import { MatrizDaProva } from "@/components/MatrizDaProva";
 import { QuadroDeTitulos } from "@/components/QuadroDeTitulos";
 import { TerritorialidadeELotacao } from "@/components/TerritorialidadeELotacao";
 import { ChecklistDeInvestidura } from "@/components/ChecklistDeInvestidura";
-import { InscricaoTaxasEIsencao } from "@/components/InscricaoTaxasEIsencao";
+import { PainelInscricaoEPagamento } from "@/components/PainelInscricaoEPagamento";
+import { PainelIsencaoDaTaxa } from "@/components/PainelIsencaoDaTaxa";
 import { ConteudoProgramatico } from "@/components/ConteudoProgramatico";
 import { CriteriosDeDesempate } from "@/components/CriteriosDeDesempate";
 import { DadosDoEdital } from "@/components/DadosDoEdital";
@@ -178,9 +179,10 @@ function EditorDoCapitulo({ chave, editalId }: { chave: string; editalId: string
   if (chave === "investidura_e_posse") return <ChecklistDeInvestidura editalId={editalId} />;
   if (chave === "desempate_e_resultado") return <CriteriosDeDesempate editalId={editalId} />;
   if (chave === "recursos_prova_objetiva") return <VistaDaFolha editalId={editalId} />;
-  if (["inscricao_e_pagamento", "isencao_taxa"].includes(chave)) {
-    return <InscricaoTaxasEIsencao editalId={editalId} />;
-  }
+  // 🔵 Um painel por capítulo desde 2026-12-17 — antes os dois mostravam o mesmo (a tabela
+  // do boleto aparecia também na isenção). Ver o cabeçalho de `PainelInscricaoEPagamento.tsx`.
+  if (chave === "inscricao_e_pagamento") return <PainelInscricaoEPagamento editalId={editalId} />;
+  if (chave === "isencao_taxa") return <PainelIsencaoDaTaxa editalId={editalId} />;
   // Os pós-textuais: o cronograma e o anexo de conteúdo programático saem juntos, que é
   // como os três editais os publicam — depois do corpo, sem número de capítulo.
   if (chave === "anexos") {
@@ -354,7 +356,9 @@ function BotaoDePendencias({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[28rem] p-0">
-        <ScrollArea className="max-h-[60vh]">
+        {/* 🔴 div com rolagem NATIVA, não <ScrollArea>: no Radix o max-h fica na raiz, mas quem rola é o
+            viewport (h-full, cresce com o conteúdo) — a lista longa era cortada sem barra. */}
+        <div className="max-h-[60vh] overflow-y-auto" data-testid="rolagem">
           <ul className="divide-y">
             {achados.map((a, i) => (
               <li key={`${a.regra}-${a.capitulo}-${i}`}>
@@ -371,7 +375,7 @@ function BotaoDePendencias({
               </li>
             ))}
           </ul>
-        </ScrollArea>
+        </div>
       </PopoverContent>
     </Popover>
   );

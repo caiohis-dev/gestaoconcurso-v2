@@ -224,16 +224,39 @@ function conferirCanais(
   return avisos;
 }
 
-export function conferirInscricao(entrada: {
+/**
+ * As conferências do capítulo `inscricao_e_pagamento`: a TAXA por cargo (o capítulo publica
+ * "O valor do boleto será:") e os CANAIS de atendimento (o posto presencial sai nele).
+ *
+ * 🔵 Desde 2026-12-17 cada capítulo confere o que ELE publica. Até então uma função só
+ * conferia taxas, isenção e canais, e o painel inteiro aparecia nos dois capítulos — a
+ * tabela "Valor do boleto, por cargo" se repetia no capítulo de isenção, que não publica
+ * taxa nenhuma, e cada aviso saía duas vezes.
+ */
+export function conferirInscricaoEPagamento(entrada: {
   cargos: readonly CargoComTaxa[];
-  criterios: readonly CriterioIsencao[];
   canais: readonly CanalAtendimento[];
   /** O e-mail que a fatia 5 guarda em `regras_vista_prova`. Ver a regra R1 acima. */
   emailDaVistaDeProva?: string | null;
 }): AvisoInscricao[] {
-  return [
-    ...conferirTaxas(entrada.cargos),
-    ...conferirCriterios(entrada.criterios),
-    ...conferirCanais(entrada.canais, entrada.emailDaVistaDeProva),
-  ];
+  return [...conferirTaxas(entrada.cargos), ...conferirCanais(entrada.canais, entrada.emailDaVistaDeProva)];
+}
+
+/** As conferências do capítulo `isencao_taxa`: os critérios de isenção. */
+export function conferirIsencao(entrada: { criterios: readonly CriterioIsencao[] }): AvisoInscricao[] {
+  return conferirCriterios(entrada.criterios);
+}
+
+/**
+ * As duas juntas. ⚠️ Nenhuma tela nem o portão a usam desde 2026-12-17 — eles chamam a do
+ * capítulo. Ela fica porque a bateria de regras deste arquivo (`edital-inscricao.test.ts`)
+ * exercita as três famílias numa entrada só.
+ */
+export function conferirInscricao(entrada: {
+  cargos: readonly CargoComTaxa[];
+  criterios: readonly CriterioIsencao[];
+  canais: readonly CanalAtendimento[];
+  emailDaVistaDeProva?: string | null;
+}): AvisoInscricao[] {
+  return [...conferirInscricaoEPagamento(entrada), ...conferirIsencao(entrada)];
 }

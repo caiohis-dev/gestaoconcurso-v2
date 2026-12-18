@@ -1,27 +1,40 @@
 /**
- * O cronograma do certame — segundo capítulo com parâmetro estruturado.
+ * As DATAS do edital — o cronograma do certame e a data de publicação, num formulário só.
  *
  * 🎯 **É aqui que o `"dia XX/xx/2026"` do Edital 004 deixa de ser possível.** Enquanto a
  * data é texto corrido, "vazio" não é estado. Vinda de um campo, etapa sem data aparece
  * no painel de pendências antes de alguém publicar.
  *
+ * 🔵 **Formulário desde 2026-12-17.** Até então se escolhia uma etapa num seletor, clicava
+ * "Acrescentar" e digitava `AAAA-MM-DD, AAAA-MM-DD` num campo de texto — 22 vezes, porque o
+ * texto padrão cita as 22 etapas sugeridas. Agora as 22 já vêm listadas, na ordem do
+ * certame, cada uma com seletor de data; preencher a primeira data INCLUI a etapa no
+ * cronograma. A data de publicação também aparece aqui (o input original segue no Preâmbulo;
+ * os dois gravam a mesma coluna).
+ *
  * 🔴 **Três formas de data, e isso foi medido no cronograma real:** data única, intervalo
  * ("29/06 a 27/07") e ALTERNATIVAS ("06/07, 09/07, 13/07, 16/07 ou 20/07"). Espremer as
  * alternativas num intervalo publicaria um edital falso — os dias do meio não são
  * oferecidos. Ver `src/lib/edital-cronograma.ts`.
+ *
+ * 🔴 **Só vai ao banco o que cabe na CHECK** — ver `src/lib/edital-cronograma-formulario.ts`.
+ * Intervalo com uma ponta só fica na tela como "incompleta, não salva".
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useCronograma, type EtapaGravada } from "@/hooks/useCronograma";
+import { useEdital } from "@/hooks/useEdital";
+import { conferirCronograma, type AvisoCronograma, type TipoDeData } from "@/lib/edital-cronograma";
 import {
-  conferirCronograma,
-  ETAPAS_SUGERIDAS,
-  type TipoDeData,
-} from "@/lib/edital-cronograma";
+  camposDaForma,
+  linhasDoFormulario,
+  situacaoDoRascunho,
+  type LinhaDoFormulario,
+} from "@/lib/edital-cronograma-formulario";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, AlertTriangle, CircleAlert } from "lucide-react";
+import { Plus, Trash2, X, AlertTriangle, CircleAlert } from "lucide-react";
 
 const ROTULO: Record<TipoDeData, string> = {
   DATA_UNICA: "Data única",
@@ -29,129 +42,234 @@ const ROTULO: Record<TipoDeData, string> = {
   ALTERNATIVAS: "Datas alternativas",
 };
 
-/** `2026-06-29, 2026-07-27` → `["2026-06-29","2026-07-27"]`. Vazio devolve lista vazia. */
-function lerDatas(texto: string): string[] {
-  return texto
-    .split(/[,;\s]+/)
-    .map((d) => d.trim())
-    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+type Salvar = ReturnType<typeof useCronograma>["salvar"];
+
+const iguais = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+function LinhaDaEtapa({
+  linha, salvar, remover, avisos,
+}: {
+  linha: LinhaDoFormulario<EtapaGravada>;
+  salvar: Salvar;
+  remover: (id: string) => void;
+  avisos: readonly AvisoCronograma[];
+}) {
+  const { gravada, nome } = linha;
+  // O rascunho é a verdade enquanto a linha está montada: o banco só recebe o que fecha.
+  const [tipo, setTipo] = useState<TipoDeData>(gravada?.tipo ?? linha.tipoSugerido);
+  const [campos, setCampos] = useState<string[]>(() => camposDaForma(gravada?.tipo ?? linha.tipoSugerido, gravada?.datas ?? []));
+  // ⚠️ Entre o INSERT e a releitura a linha ainda não tem id; um segundo blur nesse intervalo
+  // criaria a mesma etapa duas vezes — e nada no banco impede (não há UNIQUE por chave).
+  const [criando, setCriando] = useState(false);
+  // O que ESTA linha gravou por último. Comparar com `gravada` — a última LEITURA — reenviaria
+  // um campo já gravado enquanto a releitura não chega (E13: a releitura atrasada é o caso normal).
+  const ultimo = useRef<{ tipo: TipoDeData; datas: readonly string[] } | null>(
+    gravada ? { tipo: gravada.tipo, datas: gravada.datas } : null,
+  );
+
+  const situacao = situacaoDoRascunho(tipo, campos);
+
+  const gravar = (t: TipoDeData, c: string[]) => {
+    const s = situacaoDoRascunho(t, c);
+    if (s.tipo === "incompleto" || s.tipo === "invertido") return;
+    const datas = s.tipo === "completo" ? s.datas : [];
+    if (gravada) {
+      // E13: só o que mudou — a linha inteira regravaria o que outra edição acabou de mudar.
+      const base = ultimo.current ?? { tipo: gravada.tipo, datas: gravada.datas };
+      const mudou: { tipo?: TipoDeData; datas?: string[] } = {};
+      if (t !== base.tipo) mudou.tipo = t;
+      if (!iguais(datas, base.datas)) mudou.datas = datas;
+      if (Object.keys(mudou).length) {
+        ultimo.current = { tipo: t, datas };
+        // se falhar, o próximo blur tem de tentar de novo — não achar que já gravou
+        salvar({ id: gravada.id, ...mudou }, { onError: () => { ultimo.current = base; } });
+      }
+      return;
+    }
+    if (datas.length === 0 || criando) return; // etapa fora do cronograma, e continua fora
+    setCriando(true);
+    ultimo.current = { tipo: t, datas };
+    salvar(
+      { chave: linha.chave, nome_evento: nome, tipo: t, datas, ordem: linha.ordem },
+      { onSettled: () => setCriando(false) },
+    );
+  };
+
+  const mudarCampo = (i: number, v: string) => setCampos((c) => c.map((x, k) => (k === i ? v : x)));
+
+  const trocarTipo = (t: TipoDeData) => {
+    const novos = camposDaForma(t, campos);
+    setTipo(t);
+    setCampos(novos);
+    gravar(t, novos);
+  };
+
+  const campoDeData = (i: number, rotulo: string) => (
+    <Input
+      key={i}
+      type="date"
+      className="w-40"
+      value={campos[i] ?? ""}
+      disabled={criando}
+      aria-label={rotulo}
+      onChange={(e) => mudarCampo(i, e.target.value)}
+      onBlur={() => gravar(tipo, campos)}
+    />
+  );
+
+  return (
+    <TableRow className={gravada ? undefined : "bg-muted/30"}>
+      <TableCell className="align-top">
+        <div className="font-medium">{nome}</div>
+        {!gravada && <div className="text-xs text-muted-foreground">fora do cronograma — preencha para incluir</div>}
+      </TableCell>
+      <TableCell className="align-top">
+        <Select value={tipo} onValueChange={(t) => trocarTipo(t as TipoDeData)}>
+          <SelectTrigger aria-label={`Forma da data de ${nome}`}><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(Object.keys(ROTULO) as TipoDeData[]).map((t) => (
+              <SelectItem key={t} value={t}>{ROTULO[t]}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </TableCell>
+      <TableCell className="align-top">
+        <div className="flex flex-wrap items-center gap-2">
+          {tipo === "DATA_UNICA" && campoDeData(0, `Data de ${nome}`)}
+          {tipo === "INTERVALO" && (
+            <>
+              {campoDeData(0, `Início de ${nome}`)}
+              <span className="text-sm text-muted-foreground">a</span>
+              {campoDeData(1, `Fim de ${nome}`)}
+            </>
+          )}
+          {tipo === "ALTERNATIVAS" && (
+            <>
+              {campos.map((_, i) => (
+                <span key={i} className="flex items-center">
+                  {campoDeData(i, `Dia ${i + 1} de ${nome}`)}
+                  {campos.length > 1 && (
+                    <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`Tirar o dia ${i + 1} de ${nome}`}
+                      onClick={() => {
+                        const novos = campos.filter((__, k) => k !== i);
+                        setCampos(novos);
+                        gravar(tipo, novos);
+                      }}>
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
+                </span>
+              ))}
+              <Button variant="outline" size="sm" className="gap-1" aria-label={`Acrescentar dia em ${nome}`}
+                onClick={() => setCampos((c) => [...c, ""])}>
+                <Plus className="h-3 w-3" />
+                dia
+              </Button>
+            </>
+          )}
+        </div>
+        {(situacao.tipo === "incompleto" || situacao.tipo === "invertido") && (
+          <p className="mt-1 flex items-start gap-1 text-xs text-destructive">
+            <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" />
+            Não salva: {situacao.motivo}.
+          </p>
+        )}
+        {avisos.length > 0 && (
+          <ul className="mt-1 space-y-0.5 text-xs">
+            {avisos.map((p, i) => (
+              <li key={i} className={`flex items-start gap-1 ${p.severidade === "erro" ? "text-destructive" : "text-amber-700"}`}>
+                {p.severidade === "erro"
+                  ? <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" />
+                  : <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />}
+                {p.mensagem}
+              </li>
+            ))}
+          </ul>
+        )}
+      </TableCell>
+      <TableCell className="align-top">
+        {gravada && (
+          <Button variant="ghost" size="icon" aria-label={`Tirar ${nome} do cronograma`}
+            onClick={() => {
+              remover(gravada.id);
+              ultimo.current = null;
+              setCampos(camposDaForma(tipo, []));
+            }}>
+            <Trash2 className="h-4 w-4 text-destructive" />
+          </Button>
+        )}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+function DataDePublicacao({ editalId }: { editalId: string }) {
+  const { edital, isLoading, salvarMetadados } = useEdital(editalId);
+  if (isLoading || !edital) return null;
+  return (
+    <label className="flex flex-wrap items-center gap-3 text-sm">
+      <span className="font-medium">Data de publicação</span>
+      <Input
+        type="date"
+        className="w-40"
+        defaultValue={edital.data_publicacao ?? ""}
+        aria-label="Data de publicação"
+        onBlur={(e) => {
+          const v = e.target.value.trim() || null;
+          if (v !== edital.data_publicacao) salvarMetadados({ data_publicacao: v });
+        }}
+      />
+      <span className="text-xs text-muted-foreground">sai no fecho: “Volta Redonda, … de … de …”</span>
+    </label>
+  );
 }
 
 export function CronogramaEtapas({ editalId }: { editalId: string }) {
-  const { etapas, isLoading, salvar, isSalvando, remover } = useCronograma(editalId);
-  const [novaChave, setNovaChave] = useState("");
-
-  const avisos = conferirCronograma(etapas);
-  const avisosDa = (chave: string | null) => avisos.filter((a) => a.chave === chave);
-
-  const jaTem = new Set(etapas.map((e) => e.chave));
-  const disponiveis = ETAPAS_SUGERIDAS.filter((e) => !jaTem.has(e.chave));
+  const { etapas, isLoading, salvar, remover } = useCronograma(editalId);
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Carregando o cronograma…</p>;
 
+  const avisos = conferirCronograma(etapas);
+  const linhas = linhasDoFormulario(etapas);
+  const noCronograma = linhas.filter((l) => l.gravada).length;
+
   return (
     <div className="space-y-4">
-      <div className="flex items-end gap-2">
-        <div className="flex-1">
-          <label className="text-xs text-muted-foreground">Acrescentar etapa</label>
-          <Select value={novaChave} onValueChange={setNovaChave}>
-            <SelectTrigger>
-              <SelectValue placeholder={disponiveis.length ? "Selecione uma etapa" : "Todas as etapas sugeridas já estão no cronograma"} />
-            </SelectTrigger>
-            <SelectContent>
-              {disponiveis.map((e) => (
-                <SelectItem key={e.chave} value={e.chave}>{e.nome}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Button
-          className="gap-2"
-          disabled={!novaChave || isSalvando}
-          onClick={() => {
-            const s = ETAPAS_SUGERIDAS.find((e) => e.chave === novaChave)!;
-            salvar({ chave: s.chave, nome_evento: s.nome, tipo: s.tipo, datas: [], ordem: etapas.length });
-            setNovaChave("");
-          }}
-        >
-          <Plus className="h-4 w-4" />
-          Acrescentar
-        </Button>
+      <DataDePublicacao editalId={editalId} />
+
+      <p className="text-sm text-muted-foreground">
+        {noCronograma} de {linhas.length} etapas no cronograma. As etapas sugeridas vêm do cronograma real dos
+        editais da FEVRE; a que ficar em branco não entra no quadro — mas, se o texto do edital a citar, a
+        exportação a aponta como pendência.
+      </p>
+
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Etapa</TableHead>
+              <TableHead className="w-44">Forma</TableHead>
+              <TableHead>Datas</TableHead>
+              <TableHead className="w-10"></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {linhas.map((l) => (
+              <LinhaDaEtapa
+                key={l.chaveDaLinha}
+                linha={l}
+                salvar={salvar}
+                remover={remover}
+                avisos={l.gravada ? avisos.filter((a) => a.chave !== null && a.chave === l.gravada!.chave) : []}
+              />
+            ))}
+          </TableBody>
+        </Table>
       </div>
 
-      {etapas.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Cronograma vazio. As etapas sugeridas vêm do cronograma real dos editais da FEVRE —
-          e você pode acrescentar etapa própria depois.
-        </p>
-      ) : (
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Etapa</TableHead>
-                <TableHead className="w-44">Forma</TableHead>
-                <TableHead>Datas</TableHead>
-                <TableHead className="w-10"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {etapas.map((e: EtapaGravada) => {
-                const problemas = avisosDa(e.chave);
-                return (
-                  <TableRow key={e.id}>
-                    <TableCell className="font-medium">{e.nome_evento}</TableCell>
-                    <TableCell>
-                      <Select value={e.tipo} onValueChange={(tipo) => salvar({ id: e.id, tipo: tipo as TipoDeData })}>
-                        <SelectTrigger aria-label={`Tipo de data de ${e.nome_evento}`}><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {(Object.keys(ROTULO) as TipoDeData[]).map((t) => (
-                            <SelectItem key={t} value={t}>{ROTULO[t]}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell>
-                      <Input
-                        defaultValue={e.datas.join(", ")}
-                        placeholder={
-                          e.tipo === "INTERVALO" ? "2026-06-29, 2026-07-27"
-                          : e.tipo === "ALTERNATIVAS" ? "2026-07-06, 2026-07-09, 2026-07-13"
-                          : "2026-09-20"
-                        }
-                        onBlur={(ev) => salvar({ id: e.id, datas: lerDatas(ev.target.value) })}
-                        aria-label={`Datas de ${e.nome_evento}`}
-                      />
-                      {problemas.length > 0 && (
-                        <ul className="mt-1 space-y-0.5 text-xs">
-                          {problemas.map((p, i) => (
-                            <li key={i} className={`flex items-start gap-1 ${p.severidade === "erro" ? "text-destructive" : "text-amber-700"}`}>
-                              {p.severidade === "erro"
-                                ? <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" />
-                                : <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />}
-                              {p.mensagem}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Button variant="ghost" size="icon" aria-label={`Remover ${e.nome_evento}`} onClick={() => remover(e.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-
       <p className="text-xs text-muted-foreground">
-        Datas em <code>AAAA-MM-DD</code>, separadas por vírgula. <strong>Intervalo</strong> pede duas;{" "}
-        <strong>datas alternativas</strong> lista os dias específicos oferecidos — e não é a mesma coisa
-        que um intervalo, porque os dias do meio não valem.
+        <strong>Intervalo</strong> pede início e fim; <strong>datas alternativas</strong> lista os dias específicos
+        oferecidos — e não é a mesma coisa que um intervalo, porque os dias do meio não valem.
       </p>
     </div>
   );

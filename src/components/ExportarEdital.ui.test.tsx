@@ -72,6 +72,22 @@ describe("PainelDaExportacao", () => {
     expect(aoBaixar).toHaveBeenCalledTimes(1);
   });
 
+  it("🔴 lista longa ROLA: as 40 pendências ficam num contêiner com rolagem própria", () => {
+    // Relato de 2026-12-17: "como não há barra de rolagem, quando são muitos erros não é possível
+    // visualizar todos". Era <ScrollArea className="max-h-[50vh]">: no Radix o limite fica na
+    // raiz (overflow-hidden) e quem rola é o viewport, que crescia com o conteúdo — o excesso era
+    // cortado, sem barra. O jsdom não mede altura; o que se guarda é o desenho: toda caixa de
+    // marcar dentro de um contêiner com teto E overflow próprio.
+    const muitas = Array.from({ length: 40 }, (_, i) => pend(`p${i}`, `Pendência ${i}`));
+    render(<Harness pendencias={muitas} aoBaixar={vi.fn()} />);
+    const rolagem = screen.getByTestId("rolagem");
+    expect(rolagem.className).toMatch(/\bmax-h-\[/);
+    expect(rolagem.className).toMatch(/\boverflow-y-auto\b/);
+    const caixas = screen.getAllByRole("checkbox");
+    expect(caixas).toHaveLength(40);
+    for (const c of caixas) expect(rolagem).toContainElement(c);
+  });
+
   it("não existe atalho para confirmar todas", () => {
     render(<Harness pendencias={[pend("a", "A"), pend("b", "B")]} aoBaixar={vi.fn()} />);
     expect(screen.queryByRole("button", { name: /todas|tudo/i })).toBeNull();

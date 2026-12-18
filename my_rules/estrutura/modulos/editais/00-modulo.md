@@ -168,6 +168,7 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `src/hooks/useAcoesAfirmativas.tsx` · `src/components/AcoesAfirmativas.tsx` | 🔵 **v3 fatia 4** |
 | `supabase/migrations/20260916193309_editais_acoes_afirmativas.sql` | 🔵 **v3 fatia 4** — PCD, cotas e lactantes |
 | `src/hooks/useCronograma.tsx` · `src/components/CronogramaEtapas.tsx` | 🔵 **v3 fatia 3** |
+| `src/lib/edital-cronograma-formulario.ts` | 🔵 2026-12-17 — o formulário de datas: as 22 etapas em linhas, e o rascunho que só grava o que cabe na CHECK |
 | `src/lib/gravacao-parcial.ts` · `src/components/editores-do-edital.gravacao.ui.test.tsx` | 🔴 **E13** — `Edicao<T>`/`ehEdicao`: a edição grava só a coluna que mudou; o teste prova tela a tela |
 | `supabase/migrations/20260916191028_editais_cronograma_etapas.sql` | 🔵 **v3 fatia 3** — `cronograma_etapas` |
 | `src/hooks/useEditalCargos.tsx` | 🔵 **v3 fatia 2** — o Quadro I; escreve em `edital_cargos` |
@@ -376,7 +377,7 @@ de `avaliarExportacao` (`src/lib/edital-exportacao.ts`), nesta ordem:
 | **falha** | alguma consulta ATIVA da tela terminou em erro | ❌ recusa, nomeando a consulta. Não se confirma |
 | **carregando** | o documento ainda não está montado | spinner, sem botão |
 | **rascunho** | há artigo não salvo no capítulo aberto | ❌ recusa. Não se confirma. **Decisão de 16/11:** recusar, não avisar |
-| **pendente** | há pendência sem confirmação | lista com UMA caixa por pendência; botão desabilitado |
+| **pendente** | há pendência sem confirmação | lista com UMA caixa por pendência, numa caixa que rola sozinha (teto de 50vh); botão desabilitado. ⚠️ Até 2026-12-17 a lista ficava num `<ScrollArea className="max-h-…">`, que **corta sem barra** — com muitas pendências, as últimas não apareciam e não se confirmavam. Ver a armadilha em `testes.md` |
 | **livre** | sem pendência, ou todas confirmadas | baixa `edital-<número>.md` |
 
 🔴 **D-P1: confirmação NOMEADA.** Cada pendência tem a sua caixa, com o texto dela, e **não existe
@@ -416,7 +417,7 @@ delas.
 |---|---|
 | **as entradas saíram dos painéis** | o que cada painel montava no JSX antes de chamar a conferência (cargos com taxa, disciplinas do conteúdo, data da prova…) mora em `edital-conferencias.ts`, e os seis painéis chamam a mesma função. Uma cópia no portão divergiria do painel no dia em que um dos dois fosse corrigido |
 | **só capítulo incluído** | o painel só aparece no capítulo dele |
-| **inscrição: uma vez** | o painel serve a `inscricao_e_pagamento` e `isencao_taxa`; confere no primeiro ligado |
+| **inscrição e isenção: cada uma no seu capítulo** | 🔵 desde 2026-12-17: `inscricao_e_pagamento` confere taxas, canais e o e-mail da vista (`conferirInscricaoEPagamento`); `isencao_taxa` confere os critérios (`conferirIsencao`); cada um só se estiver ligado. ⚠️ Até essa data um painel só servia aos dois e conferia tudo "no primeiro ligado" — com só a isenção ligada, canal sem endereço acusava na isenção |
 | **ações afirmativas: por regra** | o laudo é de `vagas_pcd`, a lactante é de `condicoes_especiais_prova`; a parte do capítulo desligado vai como `null` |
 | **cotas e matriz ganham o nome do cargo** | no painel a mensagem fica dentro do cartão do cargo; no portão ela chega sozinha |
 | **ordem do documento** | o laço é por cargo, e sem ordenar a lista sairia intercalada |
@@ -1553,6 +1554,19 @@ O roadmap mandava conferir o teto de 1.000 linhas do PostgREST *"como na fatia 7
 
 ⚠️ **Ementa vazia é recusada pelo banco**, e isso difere da fatia 1 de propósito: lá o artigo em branco é aceito porque "Adicionar artigo" cria a linha. Aqui, uma disciplina no anexo sem ementa é uma seção com título e nada embaixo — o candidato não tem o que estudar.
 
+### 🔴 Inscrição e isenção: UM PAINEL POR CAPÍTULO (2026-12-17)
+
+**Defeito relatado pelo usuário:** a tabela *"Valor do boleto, por cargo"* aparecia nos dois capítulos. Um componente só (`InscricaoTaxasEIsencao`) servia às duas chaves e desenhava taxas, isenção e canais juntos — o capítulo de isenção pedia a taxa, que ele **não publica** (o valor sai só no item `valor_do_boleto` do capítulo de inscrição), o de inscrição mostrava os critérios de isenção, e cada aviso saía duas vezes. Não havia perda de dado: as duas tabelas gravavam a mesma coluna.
+
+| capítulo | componente | o que mostra | o que o texto do capítulo usa |
+|---|---|---|---|
+| `inscricao_e_pagamento` | `PainelInscricaoEPagamento.tsx` | valor do boleto por cargo + canais de atendimento | o valor do boleto; o posto presencial |
+| `isencao_taxa` | `PainelIsencaoDaTaxa.tsx` | critérios + "documentação vale para um cargo" + limite de envelopes | mínimo de doações e limite de envelopes (`edital-campos.ts`: `ondeSePreenche: "isencao_taxa"`) |
+
+- ⚠️ **Os canais são citados por vários capítulos, mas se cadastram num lugar só** — o de inscrição. O painel de isenção diz onde estão o boleto e os canais.
+- Os avisos dos dois usam `AvisosDoPainel.tsx`. O teste `PainelInscricaoEIsencao.ui.test.tsx` prova o recorte nos dois sentidos (foi falsificado devolvendo a tabela do boleto à isenção), e `edital-campos.test.ts` confirma por leitura de fonte que o editor de cada capítulo grava as colunas dos campos que o registro diz que se preenchem nele — foi ele que obrigou um arquivo por painel (o despacho do Studio é lido pelo nome do componente).
+- ⚠️ Os dois capítulos se desligam independentemente (`padrao: true` só diz que vêm incluídos). Com a inscrição desligada, taxas e canais não aparecem nem são conferidos.
+
 ### 🔵 A taxa é por CARGO, e a correlação com o nível é SUGESTÃO (fatia 9, 2026-09-17)
 
 Os 6 valores publicados, medidos:
@@ -1754,6 +1768,15 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 ⚠️ Os presets recomendados (compensação de 30 min, laudo indeterminado das Leis RJ) são **aviso**, nunca trava: o Edital 002 não compensa tempo e é válido. O modelo precisa reproduzir os três editais sem caso especial — e a bateria prova isso.
 
 ### 🔵 O cronograma, e as TRÊS formas de data (fatia 3, 2026-09-16)
+
+🔵 **Desde 2026-12-17 o editor é um FORMULÁRIO** (capítulo Anexos, `CronogramaEtapas`). Antes se escolhia uma etapa num seletor, clicava "Acrescentar" e digitava `AAAA-MM-DD, AAAA-MM-DD` num campo de texto — 22 vezes, porque o texto padrão cita as 22 etapas sugeridas. Agora:
+
+- **As 22 etapas vêm listadas**, na ordem de `ETAPAS_SUGERIDAS`, com seletor de data nativo: um campo para data única, início e fim para intervalo, e um campo por dia (com "+ dia") para alternativas. A **data de publicação** fica no topo (o input do Preâmbulo segue existindo; os dois gravam `editais.data_publicacao`).
+- **Preencher a primeira data INCLUI a etapa** (INSERT com `ordem` = posição na ordem do certame); a etapa não preenchida aparece como "fora do cronograma" e **não** entra no quadro. "Tirar do cronograma" apaga a linha.
+- 🔴 **Só vai ao banco o que cabe na `chk_cronograma_cardinalidade` e na `chk_cronograma_intervalo_ordenado`** (`situacaoDoRascunho`). Intervalo com uma ponta só, ou invertido, fica na tela como *"Não salva: falta a data de fim"* — mandar ao banco daria erro a cada Tab. Trocar a forma não apaga o gravado: o rascunho convertido só grava se ficar completo.
+- E13: a linha manda só o campo que mudou, comparando com **o que ela mesma gravou por último**, não com a última leitura (que chega atrasada).
+- Etapa gravada com chave fora das sugeridas, ou chave **duplicada**, aparece embaixo, como linha à parte — não some.
+- ⚠️ **Nada no banco impede duas linhas da mesma `chave` no mesmo edital** (não há UNIQUE). O formulário evita duplicar (desabilita a linha entre o INSERT e a releitura), mas isso é conveniência, não barreira.
 
 🔵 **Três etapas entraram com a fatia 6, em 2026-09-17:** `entrega_titulos`, `resultado_titulos` e `recurso_titulos`. Faltavam, e a falta era concreta — o Edital 002 publica as três, e sem o fim das inscrições ligado a elas o prazo do item 13.17 não tinha de onde ser derivado. ⚠️ A entrega é **ALTERNATIVAS**, não INTERVALO: *"no dia 22/07/2026 ou no dia 23/07/2026"* são dois dias à escolha do candidato; como intervalo, o documento passaria a dizer "de 22 a 23", que é outra coisa.
 

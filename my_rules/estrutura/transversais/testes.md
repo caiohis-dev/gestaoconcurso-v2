@@ -165,6 +165,12 @@ O preço veio em 10/09: o bloco foi lido de boa-fé numa varredura e virou um **
 
 ⚠️ **Texto curto é âncora ruim.** `getByText("1")` casou em vários pontos da tela. Prefira `aria-label` — ele é único, é legível e documenta a intenção: `"DOCENTE II — PCD, 1 a distribuir"`.
 
+### 🔵 Não é armadilha de teste, mas o teste não a pega sozinho: `<ScrollArea>` com `max-h` (2026-12-17)
+
+No Radix o `className` do `<ScrollArea>` vai para a raiz (`overflow-hidden`), e quem rola é o viewport interno, com `h-full`. Sob um **teto** (`max-h-*`) a raiz não tem altura definida: o viewport cresce com o conteúdo e o excesso é **cortado, sem barra**. Foi assim que a lista de pendências do diálogo Exportar e o popover de achados do Studio esconderam itens. Altura **fixa** (`h-[60vh]`) funciona; teto variável pede `<div className="max-h-… overflow-y-auto">`.
+
+⚠️ O jsdom não calcula layout, então nenhum teste de tela vê o corte. Por isso `src/components/ui/scroll-area.test.ts` lê a fonte e recusa qualquer `<ScrollArea … max-h-…>` em `src/`.
+
 ## O que está coberto (2026-07-27)
 
 **2.041 testes em 104 arquivos** (medido em 2026-09-23, com as Fases 1 e 2 do módulo Financeiro —

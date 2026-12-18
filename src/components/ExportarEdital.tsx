@@ -30,7 +30,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { CheckCircle2, CircleAlert, Download, Loader2 } from "lucide-react";
 
 function baixarTexto(nome: string, conteudo: string) {
@@ -118,7 +117,9 @@ export function PainelDaExportacao({
             {pendencias.length} pendência(s) aberta(s). Elas saem <strong>visíveis</strong> no arquivo. Para exportar
             mesmo assim, confirme cada uma:
           </p>
-          <ScrollArea className="max-h-[50vh] rounded-md border">
+          {/* 🔴 div com rolagem NATIVA, não <ScrollArea>: no Radix o max-h fica na raiz, mas quem rola é o
+              viewport (h-full, cresce com o conteúdo) — a lista longa era cortada sem barra. */}
+          <div className="max-h-[50vh] overflow-y-auto rounded-md border" data-testid="rolagem">
             <ul className="divide-y">
               {pendencias.map((p) => (
                 <li key={p.id} className="flex items-start gap-2 px-3 py-2">
@@ -137,7 +138,7 @@ export function PainelDaExportacao({
                 </li>
               ))}
             </ul>
-          </ScrollArea>
+          </div>
           {!livre && (
             <p className="text-xs text-muted-foreground">Falta(m) confirmar {estado.faltam.length}.</p>
           )}
