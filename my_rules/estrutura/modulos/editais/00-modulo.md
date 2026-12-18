@@ -1929,7 +1929,7 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 
 ⚠️ **Tabelas que citam cargo só pelo id** (`conteudo_programatico`, `criterios_desempate`, `documentos_investidura`) tiram o nome da cópia em `edital_cargos` **do mesmo edital**; um cargo citado ali e ausente do Quadro I aparece como *"(cargo fora do edital)"* (`CARGO_FORA_DO_EDITAL`). Até 2026-12-18 o marcador era *"(cargo removido)"* / *"(cargo fora do catálogo)"*.
 
-### ⏳ As atribuições do cargo entram no edital (contrato, 2026-12-18 — etapas 1 a 5 de 6 feitas; falta a release)
+### 🟢 As atribuições do cargo entram no edital (2026-12-18 — as 6 etapas feitas; no ar na v3.17.0)
 
 **Pedido do usuário:** *"Precisamos fazer com que, ao inserir os cargos, o sistema importe as atribuições no formato que o edital padrão prevê."*
 
@@ -1971,7 +1971,7 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 3. ✅ Banco do edital: ver "Etapa 3 — a cópia no banco" logo abaixo.
 4. ✅ Documento: ver "Etapa 4 — o documento gerado" logo abaixo.
 5. ✅ Telas do edital: ver "Etapa 5 — a tela" logo abaixo.
-6. Release.
+6. ✅ Release: **v3.17.0**, no ar em 2026-12-18 (ver `versionamento.md`).
 
 #### Etapa 3 — a cópia no banco (2026-12-18, migration `20261218155620`)
 

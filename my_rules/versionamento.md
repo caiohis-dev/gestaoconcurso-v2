@@ -98,6 +98,28 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.17.0` nasceu em 2026-12-18**, no commit `71ad25f` (cargos em `693eba6`). MINOR, **com banco**:
+  4 migrations (`20261218154653` descrição sumária do cargo; `20261218155620` a cópia da descrição e
+  das atribuições no edital; `20261218160843` o artigo `gerado`; `20261218160953` modelo 1.5),
+  nenhuma Edge Function. Ritual inteiro, a pedido ("git + deploy"): `git fetch . dev:main` → tag →
+  `link` → dry (as 4) → **impressão do capítulo no modelo de produção, só leitura, ANTES do push**
+  → `prod:push` → dry "up to date" → `prod:unlink` → `deploy.sh` → push de `main` + tag. Conferido:
+  - antes do push, o capítulo `atribuicoes_dos_cargos` do modelo de produção tinha **4 artigos e a
+    impressão `56206915…`**, a mesma que a migration exige para trocar. 🔴 A conferência existe
+    porque, se não batesse, a migration NÃO trocaria o capítulo e mesmo assim gravaria a versão
+    1.5 (defeito da migration, que só pesa nesse caso);
+  - depois: modelo **1.5, 387 artigos, 1 artigo gerado**; 0 cópias de atribuição e 0 cargos com
+    descrição (esperado: decisão C, sem preenchimento retroativo);
+  - ao `anon`, tabela `edital_cargo_atribuicoes`, as RPCs `acrescentar_atribuicao_do_edital` e
+    `reordenar_atribuicoes_do_edital` e a coluna `cargos.descricao_sumaria` dão **42501**
+    (controles: PGRST205, PGRST202, 42703);
+  - bundle `index-Dk-V6ZmK.js` = build (sha256), 0 de `127.0.0.1`, 8 da URL de produção, HTTPS 200,
+    HTTP 301, logo 200.
+
+  Antes: `db reset` local completo e 6 baterias (modelo, itens, regras, cópia, atribuições do edital
+  e do cargo) sem falha; o fluxo da etapa 5 conferido no navegador LOCAL. ⚠️ **Não verificado em
+  produção:** nada no navegador, nenhum login. **Subiu sem backup novo** (o mais recente é de 16/09).
+
 - **`v3.16.0` nasceu em 2026-12-18**, no commit `81d3fee`. MINOR, **com banco**: 4 migrations
   (`20261218012129` atribuições e exclusão de cargo com senha; `20261218101146` cópia do cargo em
   `edital_cargos`; `20261218104759` `edital_itens.depende_da_regra`; `20261218105216` modelo 1.4),
