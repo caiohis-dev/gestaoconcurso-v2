@@ -98,6 +98,24 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.16.0` nasceu em 2026-12-18**, no commit `81d3fee`. MINOR, **com banco**: 4 migrations
+  (`20261218012129` atribuições e exclusão de cargo com senha; `20261218101146` cópia do cargo em
+  `edital_cargos`; `20261218104759` `edital_itens.depende_da_regra`; `20261218105216` modelo 1.4),
+  nenhuma Edge Function. Ritual inteiro: `git fetch . dev:main` → tag → `link` (a pedido: "git e
+  deploy") → dry (as 4) → `prod:push` → dry "up to date" → `prod:unlink` → `deploy.sh` → push de
+  `main` + tag. Conferido em produção:
+  - o modelo ficou **1.4, 390 artigos, 40 marcas em 6 capítulos**, consultado com `db query`
+    somente leitura. Isso prova que a guarda por impressão digital **trocou** os 6 capítulos,
+    nenhum pulado;
+  - `edital_cargos`: **27 de 27** linhas com `cargo_nome` igual ao cadastro, 0 vazias;
+  - ao `anon`, coluna `depende_da_regra`, RPC `puxar_cargo_do_cadastro` e tabela
+    `cargo_atribuicoes` dão **42501** (controles: 42703, PGRST202, PGRST205);
+  - bundle `index-BGc1Tdc2.js` = build (sha256).
+
+  Antes: `db reset` local completo e as 17 baterias de edital e cargos sem falha.
+  ⚠️ **Não verificado:** nada num navegador, nenhum login. **Subiu sem backup novo** (o mais
+  recente é de 16/09).
+
 - **`v3.15.1` nasceu em 2026-12-17**, no commit `a75c08b`. PATCH — **só site**, sem migration
   nem Edge Function (`git diff v3.15.0 -- supabase/` vazio). Editais: **formulário de datas**
   no capítulo Anexos (as 22 etapas com seletor de data + a data de publicação; só grava o que
