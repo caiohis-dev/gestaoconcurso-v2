@@ -82,6 +82,8 @@ const TABELAS = [
   "cargo_apelidos",
   "colaboradores",
   "colaboradores_prova",
+  // 2026-12-17: a página /cargos/conselhos e o seletor do CargoDialog leem daqui.
+  "conselhos_classe",
   "coordenadores_prova",
   "editais",
   // ⚠️ Mesma razão de `cargos`: sem ela o EditalStudio recebe `undefined` do mock e
@@ -434,6 +436,15 @@ const PAGINAS: Pagina[] = [
     permitidos: ["admin", "superadmin"],
   },
   {
+    // 🔵 2026-12-17: cadastro de conselhos de classe, dentro do módulo Cargos.
+    nome: "ConselhosClasse",
+    path: "/cargos/conselhos",
+    rota: "/cargos/conselhos",
+    mod: () => import("./ConselhosClasse"),
+    exige: ["admin"],
+    permitidos: ["admin", "superadmin"],
+  },
+  {
     nome: "AlocacaoCandidatos",
     path: "/alocacao-candidatos",
     rota: "/alocacao-candidatos",
@@ -616,7 +627,8 @@ describe("guards de página — matriz papel × rota", () => {
     //    guardada por um papel que NÃO inclui admin (só superadmin + financeiro).
     // Segue 26 em 2026-12-17: /candidatos/cargos virou /cargos (módulo Cargos) — rota
     //    TROCADA, não somada.
-    expect(PAGINAS.length).toBe(26);
+    // 27 desde 2026-12-17, com o cadastro de conselhos de classe (/cargos/conselhos).
+    expect(PAGINAS.length).toBe(27);
     expect(new Set(PAGINAS.map((p) => p.nome)).size).toBe(PAGINAS.length);
   });
 

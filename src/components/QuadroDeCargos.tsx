@@ -47,9 +47,6 @@ const ROTULO_DA_UNIDADE: Record<keyof typeof UNIDADES_DE_CARGA_HORARIA, string> 
   HORAS_MENSAIS: "horas por mês",
 };
 
-/** Conselhos que a fatia 8 conhece. `NENHUM` é afirmação, diferente de não preenchido. */
-const CONSELHOS = ["NENHUM", "COREN", "CRM", "CREF", "OAB", "CRO", "CRF", "CRP", "CRN", "CREA", "CRC", "CRESS", "CRMV", "CRB", "CRFa"] as const;
-
 function numeroOuNulo(v: string): number | null {
   if (v.trim() === "") return null;
   const n = Number(v);
@@ -261,5 +258,3 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
     </div>
   );
 }
-
-export { CONSELHOS };

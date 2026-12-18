@@ -134,6 +134,14 @@ describe("Cargos (interação)", () => {
     toastMock.mockClear();
     navigateMock.mockClear();
     setTableResult("cargos", { data: [EM_USO, SEM_USO, SO_APELIDO], error: null });
+    // 🔵 Desde 2026-12-17 as opções de conselho do diálogo vêm do cadastro `conselhos_classe`.
+    setTableResult("conselhos_classe", {
+      data: [
+        { sigla: "COREN", nome: "Conselho Regional de Enfermagem" },
+        { sigla: "CRM", nome: "Conselho Regional de Medicina" },
+      ],
+      error: null,
+    });
   });
 
   describe("listagem", () => {
@@ -288,6 +296,26 @@ describe("Cargos (interação)", () => {
       expect(within(dialogo).getByLabelText(/Conselho de classe/i)).toHaveTextContent(
         "COREN — Conselho Regional de Enfermagem",
       );
+    });
+
+    it("🔵 o seletor de conselho é o CADASTRO: oferece o que está lá, e só isso", async () => {
+      // Até 2026-12-17 as opções eram uma constante de 14 siglas. Um conselho cadastrado
+      // depois (o CAU, do Arquiteto) não aparecia; e um que saísse do cadastro seguia
+      // oferecido — e o banco recusaria pela FK.
+      setTableResult("conselhos_classe", {
+        data: [{ sigla: "CAU", nome: "Conselho de Arquitetura e Urbanismo" }],
+        error: null,
+      });
+      const user = abrir();
+      await screen.findByText("ARTE");
+
+      await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
+      await user.click(await screen.findByLabelText(/Conselho de classe/i));
+      expect(await screen.findByRole("option", { name: "CAU — Conselho de Arquitetura e Urbanismo" })).toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: /^COREN/ })).not.toBeInTheDocument();
+      // ⭐ Os dois estados que não são conselho seguem lá.
+      expect(screen.getByRole("option", { name: "Não declarado" })).toBeInTheDocument();
+      expect(screen.getByRole("option", { name: "Não exige conselho" })).toBeInTheDocument();
     });
 
     it("🔴 renomear NÃO apaga a declaração — o UPDATE devolve o que estava salvo", async () => {

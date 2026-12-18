@@ -26,23 +26,21 @@
  * "melhorar" a UX. Aqui a opção não existe.
  */
 
-/** Os conselhos do domínio, com o que procurar no texto livre. */
-export const CONSELHOS: ReadonlyArray<{ sigla: string; nome: string }> = [
-  { sigla: "COREN", nome: "Conselho Regional de Enfermagem" },
-  { sigla: "CRM", nome: "Conselho Regional de Medicina" },
-  { sigla: "CREF", nome: "Conselho Regional de Educação Física" },
-  { sigla: "OAB", nome: "Ordem dos Advogados do Brasil" },
-  { sigla: "CRO", nome: "Conselho Regional de Odontologia" },
-  { sigla: "CRF", nome: "Conselho Regional de Farmácia" },
-  { sigla: "CRP", nome: "Conselho Regional de Psicologia" },
-  { sigla: "CRN", nome: "Conselho Regional de Nutrição" },
-  { sigla: "CREA", nome: "Conselho Regional de Engenharia e Agronomia" },
-  { sigla: "CRC", nome: "Conselho Regional de Contabilidade" },
-  { sigla: "CRESS", nome: "Conselho Regional de Serviço Social" },
-  { sigla: "CRMV", nome: "Conselho Regional de Medicina Veterinária" },
-  { sigla: "CRB", nome: "Conselho Regional de Biblioteconomia" },
-  { sigla: "CRFa", nome: "Conselho Regional de Fonoaudiologia" },
-];
+/**
+ * O que a heurística do texto livre precisa saber de um conselho.
+ *
+ * 🔵 Até 2026-12-17 havia aqui uma constante `CONSELHOS` com 14 siglas — e a mesma lista
+ * estava em duas CHECKs do banco e no `QuadroDeCargos`. Desde então a lista é a tabela
+ * `conselhos_classe` (cadastro em Cargos → Conselhos), e quem chama passa o que leu de
+ * lá. Conselho novo cadastrado passa a ser reconhecido no texto sem deploy.
+ *
+ * ⚠️ A sigla vira expressão regular abaixo. Ela é segura porque a CHECK
+ * `chk_conselho_sigla` só admite letras — se aquela CHECK afrouxar, isto precisa escapar.
+ */
+export interface ConselhoConhecido {
+  sigla: string;
+  nome: string;
+}
 
 /**
  * 🔵 O núcleo comum aos TRÊS editais, medido item a item.
@@ -117,10 +115,10 @@ export function conselhosDoEdital(cargos: readonly CargoDoEdital[]): string[] {
  * edital de Medicina Veterinária seria acusado de exigir o conselho de medicina — acusar
  * o certo é metade; a outra é não acusar o legítimo.
  */
-export function conselhoNoTexto(texto: string): string | null {
+export function conselhoNoTexto(texto: string, conselhos: readonly ConselhoConhecido[]): string | null {
   const t = texto.toUpperCase();
   // Da sigla mais longa para a mais curta: "CRMV" antes de "CRM", "CRESS" antes de "CRC".
-  const ordenadas = [...CONSELHOS].sort((a, b) => b.sigla.length - a.sigla.length);
+  const ordenadas = [...conselhos].sort((a, b) => b.sigla.length - a.sigla.length);
   for (const c of ordenadas) {
     if (new RegExp(`(^|[^A-Z])${c.sigla.toUpperCase()}([^A-Z]|$)`).test(t)) return c.sigla;
     if (t.includes(c.nome.toUpperCase())) return c.sigla;
@@ -131,8 +129,10 @@ export function conselhoNoTexto(texto: string): string | null {
 export function conferirInvestidura(entrada: {
   documentos: readonly DocumentoInvestidura[];
   cargos: readonly CargoDoEdital[];
+  /** O cadastro `conselhos_classe` — é contra ele que o texto livre é lido. */
+  conselhos: readonly ConselhoConhecido[];
 }): AvisoInvestidura[] {
-  const { documentos, cargos } = entrada;
+  const { documentos, cargos, conselhos } = entrada;
   const avisos: AvisoInvestidura[] = [];
   const permitidos = new Set(conselhosDoEdital(cargos));
 
@@ -152,7 +152,7 @@ export function conferirInvestidura(entrada: {
 
   for (const d of documentos) {
     // ── a brecha que o trigger não alcança: a sigla escrita no texto livre ──
-    const noTexto = conselhoNoTexto(d.nome_documento);
+    const noTexto = conselhoNoTexto(d.nome_documento, conselhos);
     if (noTexto && !permitidos.has(noTexto)) {
       avisos.push({
         severidade: "erro",
@@ -187,7 +187,7 @@ export function conferirInvestidura(entrada: {
   // aqui FALTA. Um edital de Enfermeiro sem a certidão do COREN é tão errado quanto.
   const cobertos = new Set(
     documentos
-      .map((d) => d.conselho_exigido ?? conselhoNoTexto(d.nome_documento))
+      .map((d) => d.conselho_exigido ?? conselhoNoTexto(d.nome_documento, conselhos))
       .filter((s): s is string => s !== null),
   );
   if (documentos.length > 0) {

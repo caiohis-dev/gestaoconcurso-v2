@@ -68,6 +68,7 @@ errada e o que cada decisão custou. Antes de reabrir qualquer tema abaixo, proc
 | ✅ 03/11 | Financeiro: **nenhuma linha some calada** — recusadas listadas com motivo (valor estrito, chave PIX não reconhecida, CPF inválido), medido numa planilha real — **v3.9.1** e **v3.9.2**. Sobra o item de CPF/chave como número, prioridade baixa |
 | ✅ 03/11 | **logout por inatividade** para todo usuário logado (30 min gestão, 5 min colaborador, aviso 1 min antes, conta por navegador, saída só deste navegador) — **v3.10.0** |
 | ✅ 17/12 | Cargos: **renomear não apaga mais escolaridade e conselho**, as mensagens dizem "criado"/"atualizado", e **nome repetido é recusado** na tela de gestão (INSERT + índice único; a importação segue aceitando). Ver [`estrutura/modulos/cargos/00-modulo.md`](./estrutura/modulos/cargos/00-modulo.md) |
+| ✅ 17/12 | **Conselhos de classe viram cadastro** (`/cargos/conselhos`): tabela `conselhos_classe` com endereço, telefone e e-mail da unidade que atende Volta Redonda; 18 conselhos (+CAU, CRBio, CRBM, CREFITO); FK RESTRICT no lugar das duas CHECKs de lista fechada. ⚠️ Dados de pesquisa na internet, os duvidosos marcados em `observacao`. Ver [`estrutura/modulos/cargos/00-modulo.md`](./estrutura/modulos/cargos/00-modulo.md) "Conselhos de classe" |
 
 ---
 

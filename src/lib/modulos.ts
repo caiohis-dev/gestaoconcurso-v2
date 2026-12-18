@@ -10,6 +10,7 @@ import {
   Briefcase,
   DoorOpen,
   Banknote,
+  Award,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -140,6 +141,9 @@ const cargos: Modulo = {
   prefixosRota: ['/cargos'],
   navLinks: [
     { href: '/cargos', label: 'Cargos', icon: Briefcase, showFor: ['admin', 'superadmin'] },
+    // 🔵 2026-12-17: o cadastro de conselhos de classe (tabela `conselhos_classe`) mora aqui —
+    // é o cargo que declara o conselho. Cabe no prefixo '/cargos', então o realce acompanha.
+    { href: '/cargos/conselhos', label: 'Conselhos', icon: Award, showFor: ['admin', 'superadmin'] },
   ],
 };
 

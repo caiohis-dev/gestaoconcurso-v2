@@ -16,6 +16,7 @@
 import { useMemo } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
 import { useCargos } from "@/hooks/useCargos";
+import { useConselhos } from "@/hooks/useConselhos";
 import { useCronograma } from "@/hooks/useCronograma";
 import { useProvaObjetiva } from "@/hooks/useProvaObjetiva";
 import { useTitulos } from "@/hooks/useTitulos";
@@ -31,6 +32,7 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
   const editalCargos = useEditalCargos(editalId);
   const ids = editalCargos.cargosDoEdital.map((c) => c.id);
   const catalogo = useCargos();
+  const cadastroDeConselhos = useConselhos();
   const cronograma = useCronograma(editalId);
   const prova = useProvaObjetiva(ids);
   const titulos = useTitulos(editalId, ids);
@@ -45,6 +47,7 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
     !editalId ||
     editalCargos.isLoading ||
     catalogo.isLoading ||
+    cadastroDeConselhos.isLoading ||
     cronograma.isLoading ||
     prova.isLoading ||
     titulos.isLoading ||
@@ -67,6 +70,7 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
             titulos: { config: titulos.config, itens: titulos.itens },
             distribuicao: territorio.distribuicao,
             documentosDeInvestidura: investidura.documentos,
+            conselhos: cadastroDeConselhos.conselhos,
             inscricao: {
               criterios: inscricao.criterios,
               canais: inscricao.canais,
@@ -87,6 +91,7 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
       titulos.itens,
       territorio.distribuicao,
       investidura.documentos,
+      cadastroDeConselhos.conselhos,
       inscricao.criterios,
       inscricao.canais,
       inscricao.emailDaVistaDeProva,

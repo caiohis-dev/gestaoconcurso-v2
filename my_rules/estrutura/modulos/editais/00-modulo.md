@@ -1954,7 +1954,7 @@ documentos_investidura                 -- 🔵 v3 fatia 8 (20260917093000)
   cargo_id          uuid → cargos(id) ON DELETE RESTRICT   -- NULL = todos os cargos
   aplica_a_todos_os_cargos  boolean NOT NULL
   nome_documento    text NOT NULL   -- CHECK não-vazio
-  conselho_exigido  text       -- CHECK: o domínio de cargos, SEM 'NENHUM'
+  conselho_exigido  text       -- FK RESTRICT → conselhos_classe(sigla) (era CHECK de lista fechada até 2026-12-17)
   obrigatorio       boolean NOT NULL DEFAULT true
   observacao        text
   ordem             integer    -- CHECK >= 0
@@ -2031,7 +2031,7 @@ Tipos de `GERAL`: `IDADE_60_MAIS` · `FUNCAO_JURADO` · `PONTUACAO_DISCIPLINA` �
 
 ⚠️ **Ele pergunta sobre o EDITAL, não sobre a linha.** Um edital com Enfermeiro e ACS pode exigir o COREN num documento que vale para todos — é o que o 003 faz, listando o registro uma vez para os dois cargos de enfermagem.
 
-⚠️ **`chk_doc_inv_conselho` é quase inalcançável, e não é redundante.** Para chegar nela, o valor precisa passar pelo trigger — isto é, algum cargo do edital tem de declará-lo — e `cargos` só admite o mesmo domínio mais `'NENHUM'`. O **único** valor que a exercita é `'NENHUM'`, e é ela que o segura. (É o §8 outra vez: regra nova ofusca regra antiga, e a primeira versão do CASO 6 da bateria afirmava o contrário.)
+⚠️ **A barreira de domínio de `conselho_exigido` é quase inalcançável, e não é redundante.** Para chegar nela, o valor precisa passar pelo trigger — isto é, algum cargo do edital tem de declará-lo — e `cargos` só admite siglas do cadastro mais `'NENHUM'`. O **único** valor que a exercita é `'NENHUM'`, e é ela que o segura. (É o §8 outra vez: regra nova ofusca regra antiga, e a primeira versão do CASO 6 da bateria afirmava o contrário.) 🔵 **Desde 2026-12-17 essa barreira é a FK `documentos_investidura_conselho_exigido_fkey`** para o cadastro `conselhos_classe` (módulo Cargos), e não mais a CHECK `chk_doc_inv_conselho`; o CASO 6b afirma a FK. A lista de siglas que a heurística do texto livre conhece também passou a ser o cadastro — `conselhoNoTexto` e `conferirInvestidura` a recebem. Ver [`../cargos/00-modulo.md`](../cargos/00-modulo.md) "Conselhos de classe".
 
 🔴 **`edital_cargo_unidades` é um nível ABAIXO do cargo, e TEM de ser:** `edital_cargos` tem `UNIQUE (edital_id, cargo_id)`, então o ACS só cabe uma vez lá — as 39 unidades não caberiam como 39 linhas de cargo.
 

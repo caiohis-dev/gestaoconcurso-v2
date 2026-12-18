@@ -24,7 +24,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Cargo } from "@/hooks/useCargos";
-import { CONSELHOS } from "@/lib/edital-investidura";
+import { useConselhos } from "@/hooks/useConselhos";
 
 /** Os quatro níveis do `chk_cargo_escolaridade_minima`. */
 const ESCOLARIDADES = [
@@ -79,6 +79,9 @@ interface CargoDialogProps {
 
 export function CargoDialog({ open, onOpenChange, cargo, isLoading, onSubmit }: CargoDialogProps) {
   const isEditing = !!cargo;
+  // 🔵 Desde 2026-12-17 as opções vêm do CADASTRO (`conselhos_classe`), não de uma
+  // constante: conselho novo cadastrado em Cargos → Conselhos aparece aqui sem deploy.
+  const { conselhos, isLoading: carregandoConselhos } = useConselhos();
 
   const form = useForm<FormData>({
     resolver: zodResolver(cargoFormSchema),
@@ -175,12 +178,18 @@ export function CargoDialog({ open, onOpenChange, cargo, isLoading, onSubmit }: 
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Conselho de classe</FormLabel>
+                  {/* ⚠️ DESABILITADO enquanto o cadastro carrega: sem as opções, o Radix
+                      mostraria vazio no lugar do conselho gravado — e "vazio" lê como
+                      "não declarado", o estado que a regra mais teme. */}
                   <Select
                     value={field.value ?? NAO_DECLARADO}
                     onValueChange={(v) => field.onChange(v === NAO_DECLARADO ? null : v)}
+                    disabled={carregandoConselhos}
                   >
                     <FormControl>
-                      <SelectTrigger><SelectValue placeholder="Não declarado" /></SelectTrigger>
+                      <SelectTrigger>
+                        <SelectValue placeholder={carregandoConselhos ? "Carregando conselhos…" : "Não declarado"} />
+                      </SelectTrigger>
                     </FormControl>
                     <SelectContent>
                       <SelectItem value={NAO_DECLARADO}>Não declarado</SelectItem>
@@ -188,7 +197,7 @@ export function CargoDialog({ open, onOpenChange, cargo, isLoading, onSubmit }: 
                           que impede a regra de degradar em silêncio: nulo significa que
                           ninguém disse, e o linter do edital acusa. */}
                       <SelectItem value="NENHUM">Não exige conselho</SelectItem>
-                      {CONSELHOS.map((c) => (
+                      {conselhos.map((c) => (
                         <SelectItem key={c.sigla} value={c.sigla}>
                           {c.sigla} — {c.nome}
                         </SelectItem>

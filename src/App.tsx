@@ -21,6 +21,7 @@ import Editais from "./pages/Editais";
 import EditalStudio from "./pages/EditalStudio";
 import Candidatos from "./pages/Candidatos";
 import Cargos from "./pages/Cargos";
+import ConselhosClasse from "./pages/ConselhosClasse";
 import CandidatosImportar from "./pages/CandidatosImportar";
 import AlocacaoCandidatos from "./pages/AlocacaoCandidatos";
 import AlocacaoCandidatosProva from "./pages/AlocacaoCandidatosProva";
@@ -70,6 +71,9 @@ const App = () => (
               {/* Cargos: módulo próprio desde 2026-12-17 (era /candidatos/cargos). Só admin,
                   que é o que a RLS de `cargos` exige para escrever. */}
               <Route path="/cargos" element={<RequireAcesso papeis={["admin"]}><Cargos /></RequireAcesso>} />
+              {/* Conselhos de classe: cadastro do módulo Cargos desde 2026-12-17. Escrita é
+                  `has_role(admin)` na RLS de `conselhos_classe` — o mesmo papel do guard. */}
+              <Route path="/cargos/conselhos" element={<RequireAcesso papeis={["admin"]}><ConselhosClasse /></RequireAcesso>} />
               <Route path="/editais" element={<RequireAcesso papeis={["admin"]}><Editais /></RequireAcesso>} />
               <Route path="/editais/:editalId" element={<RequireAcesso papeis={["admin"]}><EditalStudio /></RequireAcesso>} />
               {/* Candidatos: só admin, como Editais. O coordenador opera colaboradores,

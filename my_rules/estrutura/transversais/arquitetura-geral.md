@@ -76,7 +76,7 @@ Toda lógica de negócio sensível ou que exige elevação de privilégio vive e
 | `/unidades-prova`, `/salas-prova/:unidadeId` | Cadastro de unidades e salas (template) | [`provas-e-unidades.md`](../modulos/aplicacao-provas/provas-e-unidades.md) |
 | `/provas`, `/gerenciar-prova/:provaId` | CRUD de provas | [`provas-e-unidades.md`](../modulos/aplicacao-provas/provas-e-unidades.md) |
 | `/editais` | CRUD de editais (só admin); a prova referencia um edital | **Módulo próprio:** [`editais/00-modulo.md`](../modulos/editais/00-modulo.md) |
-| `/cargos` | O catálogo global de cargos (só admin) — 🔵 era `/candidatos/cargos` até 2026-12-17 | **Módulo próprio:** [`cargos/00-modulo.md`](../modulos/cargos/00-modulo.md) |
+| `/cargos`, `/cargos/conselhos` | O catálogo global de cargos e o cadastro de conselhos de classe (só admin) — 🔵 era `/candidatos/cargos` até 2026-12-17; conselhos desde a mesma data | **Módulo próprio:** [`cargos/00-modulo.md`](../modulos/cargos/00-modulo.md) |
 | `/candidatos`, `/candidatos/importar` | Os inscritos de cada edital e o assistente de importação de planilha (só admin) | **Módulo próprio:** [`candidatos/00-modulo.md`](../modulos/candidatos/00-modulo.md) |
 | `/alocacao-candidatos`, `/alocacao-candidatos/:provaId` | Distribuição dos inscritos nas salas de uma prova (só admin) | **Módulo próprio:** [`alocacao-candidatos/00-modulo.md`](../modulos/alocacao-candidatos/00-modulo.md) |
 | `/gerenciar-salas-distribuidas/:provaId/:unidadeId` | Distribuição de salas por prova/unidade | [`provas-e-unidades.md`](../modulos/aplicacao-provas/provas-e-unidades.md) |

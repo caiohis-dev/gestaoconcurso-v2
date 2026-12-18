@@ -48,6 +48,7 @@ const dados = (p: Partial<DadosDasConferencias> = {}): DadosDasConferencias => (
   titulos: { config: null, itens: [] },
   distribuicao: [],
   documentosDeInvestidura: [],
+  conselhos: [{ sigla: "COREN", nome: "Conselho Regional de Enfermagem" }],
   inscricao: { criterios: [], canais: [], emailDaVistaDeProva: null },
   criteriosDeDesempate: [],
   acoes: { pcd: null, cotas: null, lactantes: null },

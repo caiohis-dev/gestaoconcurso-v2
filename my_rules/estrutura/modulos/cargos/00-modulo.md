@@ -11,7 +11,7 @@
 | **Papéis com acesso** | `superadmin`, `admin` — **não** coordenador |
 | **Rota de entrada** | `/cargos` (fixa, sem variação por papel) |
 | **`prefixosRota`** | `['/cargos']` |
-| **`navLinks`** | Cargos → `/cargos` (`showFor: ['admin','superadmin']`) |
+| **`navLinks`** | Cargos → `/cargos` · Conselhos → `/cargos/conselhos` (os dois `showFor: ['admin','superadmin']`) |
 | **Ícone** | `Briefcase` (lucide) |
 | **Posição no hub** | 1º card — ver "Ordem dos cards no hub" |
 
@@ -41,6 +41,7 @@ O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros
 | Rota | Página | Guard |
 |---|---|---|
 | `/cargos` | `Cargos.tsx` | `["admin"]` |
+| `/cargos/conselhos` | `ConselhosClasse.tsx` | `["admin"]` |
 
 ⚠️ O guard `["admin"]` alcança o superadmin pela hierarquia do `RequireAcesso`. É o mesmo papel que a RLS de `cargos` exige para **escrever**; a leitura das tabelas é aberta a qualquer autenticado (ver "Permissões"), mas a **tela** não é.
 
@@ -54,10 +55,54 @@ O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros
 | `src/pages/Cargos.ui.test.tsx` | O CRUD da tela |
 | `supabase/migrations/20260727210000_create_cargos.sql` | `cargos`, `cargo_apelidos` e `candidatos.cargo_id` |
 | `docs/bateria-cargos.sql` | A verificação das regras de banco — ver "Verificação" |
+| `src/pages/ConselhosClasse.tsx` + `ConselhosClasse.ui.test.tsx` | O cadastro de conselhos de classe — ver "Conselhos de classe" |
+| `src/components/ConselhoDialog.tsx` | Criar e editar um conselho (sigla somente leitura na edição) |
+| `src/hooks/useConselhos.tsx` + `useConselhos.test.tsx` | `useConselhos`, `useSalvarConselho`, `useExcluirConselho`, `mensagemErroConselho` |
+| `supabase/migrations/20261218000002_conselhos_classe.sql` | `conselhos_classe`, a coluna gerada de `cargos` e as duas FKs |
+| `docs/bateria-conselhos-classe.sql` | 16 casos das regras de banco do cadastro, com controle positivo |
 
 ## Ordem dos cards no hub
 
 🔵 **Decisão do usuário em 2026-12-17:** a ordem de `MODULOS` (que é a ordem dos cards) segue o fluxo do trabalho — **Cargos · Editais · Candidatos · Alocação de Candidatos · Aplicação de Provas · Financeiro**. Até essa data Aplicação de Provas vinha primeiro. `modulos.test.ts` crava a ordem. ⚠️ O número de cada card é a posição na lista **já filtrada por papel** (ver [`../../transversais/arquitetura-geral.md`](../../transversais/arquitetura-geral.md) §6): o coordenador continua vendo um card só, o "1".
+
+## Conselhos de classe (2026-12-17) — `/cargos/conselhos`
+
+🔵 **Pedido do usuário:** o conselho de classe ganhou cadastro próprio, com endereço, telefone e e-mail. Até então era uma lista fechada de 14 siglas escrita em **quatro** lugares — `chk_cargo_conselho_classe`, `chk_doc_inv_conselho`, a constante `CONSELHOS` de `edital-investidura.ts` e outra `CONSELHOS` (morta) em `QuadroDeCargos.tsx`. As quatro saíram; a fonte única é a tabela.
+
+```
+conselhos_classe
+  sigla       text PK          -- CHECK chk_conselho_sigla: só letras, 2 a 10
+                               -- CHECK chk_conselho_sigla_nao_sentinela: upper(sigla) <> 'NENHUM'
+                               -- UNIQUE INDEX conselhos_classe_sigla_sem_caixa_key (upper(sigla))
+  nome        text NOT NULL    -- CHECK chk_conselho_nome; também procurado no texto livre
+  regional, unidade, endereco, telefone, email, site, observacao   -- texto livre, sem CHECK de formato
+  created_at / updated_at / created_by
+
+cargos (alterada)
+  conselho_classe_obrigatorio  text            -- inalterada: NULL · 'NENHUM' · sigla
+  + conselho_classe_sigla      text GENERATED  -- NULLIF(conselho_classe_obrigatorio,'NENHUM')
+                                               -- FK cargos_conselho_classe_sigla_fkey RESTRICT
+
+documentos_investidura (alterada)
+  conselho_exigido  text  -- FK documentos_investidura_conselho_exigido_fkey RESTRICT (era CHECK)
+```
+
+- 🔴 **Por que coluna GERADA e não FK direta:** `'NENHUM'` é **afirmação** ("declarado, não exige"), não conselho. FK direta obrigaria a cadastrar um conselho "NENHUM", que apareceria na tela, seria editável e excluível. A gerada tira o sentinela do caminho e a FK vale para todo o resto. Ninguém escreve nela, e quem lê os três estados continua lendo `conselho_classe_obrigatorio`.
+- 🔴 **As duas FKs são RESTRICT nos dois sentidos** (DELETE e UPDATE da sigla). Por isso a sigla é **somente leitura** no `ConselhoDialog`: para corrigir uma sigla sem uso, exclui-se e cadastra-se de novo. Editar o **contato** de um conselho em uso é livre (CASO 9 da bateria).
+- **A sigla só tem letras, e não é capricho:** ela vira expressão regular em `conselhoNoTexto` (palavra inteira no texto livre do documento). ⚠️ Se `chk_conselho_sigla` afrouxar, aquela função precisa escapar a sigla. A regional (`COREN-RJ`, `CRP-05`) tem campo próprio.
+- **A tela não pré-confere uso** — sem contagem e sem botão desabilitado. "Leio e decido" é corrida; a recusa da FK chega traduzida por `mensagemErroConselho`, que diz **onde** trocar (em Cargos, ou no checklist do edital). Zero linhas apagadas sem erro é tratado como **recusa** (a RLS esconde a linha de quem não é admin), nunca como "excluído".
+- **Quem lê o cadastro:** o seletor do `CargoDialog` (desabilitado enquanto carrega — opções ausentes fariam o conselho gravado parecer "não declarado"), o `ChecklistDeInvestidura` e o portão de exportação do edital (`useDadosDasConferencias`, que inclui o cadastro na espera). `conselhoNoTexto(texto, conselhos)` e `conferirInvestidura({…, conselhos})` recebem a lista — **não há mais lista embutida na lib**, e um teste prova isso (sem o CAU no cadastro, "CAU" no texto não é reconhecido).
+- **RLS e GRANTs iguais aos de `cargos`:** SELECT para `authenticated`; INSERT/UPDATE/DELETE com `has_role(admin)`; `anon` sem GRANT nenhum; `authenticated` sem TRUNCATE/REFERENCES/TRIGGER.
+
+### As 18 linhas iniciais — e por que estão na migration
+
+São as 14 siglas que as CHECKs aceitavam (nenhum valor existente pode ficar órfão quando a FK nasce — em produção `cargos` **não** está vazia no `db push`) mais as 4 que os cargos atuais pediam: **CAU** (Arquiteto), **CRBio** (Biólogo), **CRBM** (Biomédico) e **CREFITO** (Fisioterapeuta e Terapeuta Ocupacional). É exceção consciente ao §3 do CLAUDE.md: não é correção de dado, é o domínio que já estava escrito nas CHECKs.
+
+O endereço é o da **unidade que atende Volta Redonda** (decisão do usuário): a própria quando existe (COREN, CREMERJ, OAB 5ª Subseção, CRO, CRP, CREA, CRESS, CREFITO); senão a mais próxima (CRF → Barra Mansa) ou a sede no Rio (CREF1, CRN-4, CRC, CRMV, CRB-7, CRFa, CAU, CRBio-02, CRBM-7). ⚠️ **Os dados vieram de pesquisa na internet em 2026-12-17 e envelhecem** — os duvidosos (fonte antiga, unidade fora de VR, CEP não conferido) estão marcados em `observacao`, que a tela mostra em destaque.
+
+⚠️ **Profissões dos cargos atuais SEM conselho** (o cargo deve declarar "Não exige conselho"): Arteterapeuta e Psicopedagogo (não regulamentadas por conselho), Sanitarista (Lei 14.725/2023: registro no Ministério da Saúde, **sem** conselho) e Sociólogo (Lei 6.888/1980; não há conselho em funcionamento — não confirmado em fonte oficial).
+
+⚠️ **O cadastro não preenche a declaração dos cargos.** Qual conselho cada cargo exige continua sendo escolha no `CargoDialog`.
 
 ## Modelo de dados
 

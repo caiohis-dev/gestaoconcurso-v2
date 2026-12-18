@@ -204,6 +204,8 @@ export interface DadosDasConferencias {
   };
   distribuicao: readonly (Entrada<typeof conferirDistribuicao>["unidades"][number] & { edital_cargo_id: string })[];
   documentosDeInvestidura: Entrada<typeof conferirInvestidura>["documentos"];
+  /** O cadastro `conselhos_classe` (desde 2026-12-17) — a heurística do texto livre lê contra ele. */
+  conselhos: Entrada<typeof conferirInvestidura>["conselhos"];
   inscricao: Omit<Entrada<typeof conferirInscricao>, "cargos">;
   criteriosDeDesempate: Entrada<typeof conferirDesempate>["criterios"];
   acoes: { pcd: LinhaPcd | null; cotas: { percentual_reserva: number | null } | null; lactantes: LinhaLactantes | null };
@@ -289,7 +291,11 @@ function conferirDoEdital(incluido: (chave: string) => boolean, d: DadosDasConfe
   if (incluido("investidura_e_posse")) {
     acusar(
       "investidura_e_posse",
-      conferirInvestidura({ documentos: d.documentosDeInvestidura, cargos: cargosParaInvestidura(d.cargosDoEdital, d.cargos) }),
+      conferirInvestidura({
+        documentos: d.documentosDeInvestidura,
+        cargos: cargosParaInvestidura(d.cargosDoEdital, d.cargos),
+        conselhos: d.conselhos,
+      }),
     );
   }
 

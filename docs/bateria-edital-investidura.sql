@@ -189,11 +189,13 @@ BEGIN
   -- contrário. É o padrão do §8 do CLAUDE.md: regra nova OFUSCA regra antiga. O trigger é
   -- BEFORE, então roda antes das CHECKs de tabela, e nenhum cargo exige 'CONSELHO_X'.
   --
-  -- 🔴 A consequência vale registrar: `chk_doc_inv_conselho` é quase inalcançável. Para
+  -- 🔴 A consequência vale registrar: a barreira de domínio é quase inalcançável. Para
   -- chegar nela, o valor precisa passar pelo trigger — isto é, ALGUM cargo do edital tem
-  -- de declará-lo — e `cargos` só admite o mesmo domínio mais 'NENHUM'. Logo o único
-  -- valor que a exercita é 'NENHUM', que é o CASO 6b. A CHECK não é redundante: é ela que
-  -- segura exatamente esse caso.
+  -- de declará-lo — e `cargos` só admite siglas do cadastro mais 'NENHUM'. Logo o único
+  -- valor que a exercita é 'NENHUM', que é o CASO 6b.
+  --
+  -- 🔵 Desde 2026-12-17 essa barreira é a FK `documentos_investidura_conselho_exigido_fkey`
+  -- para `conselhos_classe`, no lugar da CHECK `chk_doc_inv_conselho` (lista fechada).
   BEGIN
     INSERT INTO public.documentos_investidura
       (edital_id, aplica_a_todos_os_cargos, nome_documento, conselho_exigido)
@@ -214,10 +216,13 @@ BEGIN
       (edital_id, aplica_a_todos_os_cargos, nome_documento, conselho_exigido)
     VALUES (v_ed_acs, true, 'Documento do conselho NENHUM', 'NENHUM');
     RAISE NOTICE 'CASO 6b 🔴 FALHOU — NENHUM foi aceito como conselho';
-  EXCEPTION WHEN check_violation THEN
+  -- 🔵 Desde 2026-12-17 quem barra é a FK (não existe conselho 'NENHUM' — a CHECK
+  -- `chk_conselho_sigla_nao_sentinela` o proíbe no cadastro). Até então era a CHECK
+  -- `chk_doc_inv_conselho`, e a exceção era `check_violation`.
+  EXCEPTION WHEN foreign_key_violation OR check_violation THEN
     GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
     RAISE NOTICE 'CASO 6b (NENHUM como conselho) RECUSADO por %  %', v_con,
-      CASE WHEN v_con='chk_doc_inv_conselho' THEN 'OK — o domínio daqui não o tem' ELSE '🔴 outra regra' END;
+      CASE WHEN v_con='documentos_investidura_conselho_exigido_fkey' THEN 'OK — não há conselho NENHUM no cadastro' ELSE '🔴 outra regra' END;
   END;
 
   -- ══ RLS ═══════════════════════════════════════════════════════════════════════════

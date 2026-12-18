@@ -13,6 +13,7 @@
 import { useState } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
 import { useCargos } from "@/hooks/useCargos";
+import { useConselhos } from "@/hooks/useConselhos";
 import { useInvestidura, type DocumentoGravado } from "@/hooks/useInvestidura";
 import {
   conferirInvestidura, conselhosDoEdital, documentosDoConselho, DOCUMENTOS_PADRAO,
@@ -100,16 +101,19 @@ function LinhaDeDocumento({
 export function ChecklistDeInvestidura({ editalId }: { editalId: string }) {
   const { cargosDoEdital } = useEditalCargos(editalId);
   const { cargos } = useCargos();
+  const { conselhos: cadastroDeConselhos, isLoading: carregandoConselhos } = useConselhos();
   const { documentos, isLoading, salvar, remover, acrescentarVarios, isSalvando } =
     useInvestidura(editalId);
   const [novo, setNovo] = useState("");
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Carregando o checklist…</p>;
+  // ⚠️ O cadastro de conselhos entra na espera: sem ele, `conselhoNoTexto` não reconhece
+  // sigla nenhuma e o checklist calaria o erro do COREN — vazio enquanto carrega.
+  if (isLoading || carregandoConselhos) return <p className="text-sm text-muted-foreground">Carregando o checklist…</p>;
 
   // A MESMA entrada que o portão da exportação monta — ver `edital-conferencias.ts`.
   const doEdital: CargoDoEdital[] = cargosParaInvestidura(cargosDoEdital, cargos);
   const conselhos = conselhosDoEdital(doEdital);
-  const avisos = conferirInvestidura({ documentos, cargos: doEdital });
+  const avisos = conferirInvestidura({ documentos, cargos: doEdital, conselhos: cadastroDeConselhos });
   const nomeDoCargo = (id: string) => doEdital.find((c) => c.cargo_id === id)?.nome ?? "(cargo)";
   const listaDeCargos = doEdital.map((c) => ({ id: c.cargo_id, nome: c.nome }));
 

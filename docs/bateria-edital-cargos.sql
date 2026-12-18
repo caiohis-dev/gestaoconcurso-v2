@@ -105,8 +105,13 @@ BEGIN
   BEGIN
     UPDATE public.cargos SET conselho_classe_obrigatorio = 'CONSELHO_INVENTADO' WHERE id = v_cargo;
     RAISE NOTICE 'CASO 5b (conselho inválido) 🔴 FALHOU';
-  EXCEPTION WHEN check_violation THEN
-    RAISE NOTICE 'CASO 5b (conselho inválido) RECUSADO  OK';
+  -- 🔵 Desde 2026-12-17 quem barra é a FK da coluna gerada `conselho_classe_sigla` para
+  -- `conselhos_classe` (antes, a CHECK de lista fechada `chk_cargo_conselho_classe`).
+  -- Os casos completos estão em `bateria-conselhos-classe.sql`.
+  EXCEPTION WHEN foreign_key_violation THEN
+    GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 5b (conselho inválido) RECUSADO por %  %', v_con,
+      CASE WHEN v_con='cargos_conselho_classe_sigla_fkey' THEN 'OK' ELSE '🔴 outra regra' END;
   END;
   UPDATE public.cargos SET escolaridade_minima='SUPERIOR', conselho_classe_obrigatorio='COREN' WHERE id = v_cargo;
   UPDATE public.cargos SET escolaridade_minima='MEDIO', conselho_classe_obrigatorio='NENHUM' WHERE id = v_cargo2;

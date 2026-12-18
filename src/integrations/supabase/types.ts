@@ -372,6 +372,7 @@ export type Database = {
         Row: {
           ativo: boolean
           conselho_classe_obrigatorio: string | null
+          conselho_classe_sigla: string | null
           created_at: string | null
           created_by: string | null
           escolaridade_minima: string | null
@@ -383,6 +384,7 @@ export type Database = {
         Insert: {
           ativo?: boolean
           conselho_classe_obrigatorio?: string | null
+          conselho_classe_sigla?: string | null
           created_at?: string | null
           created_by?: string | null
           escolaridade_minima?: string | null
@@ -394,6 +396,7 @@ export type Database = {
         Update: {
           ativo?: boolean
           conselho_classe_obrigatorio?: string | null
+          conselho_classe_sigla?: string | null
           created_at?: string | null
           created_by?: string | null
           escolaridade_minima?: string | null
@@ -402,7 +405,15 @@ export type Database = {
           nome_chave?: string | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cargos_conselho_classe_sigla_fkey"
+            columns: ["conselho_classe_sigla"]
+            isOneToOne: false
+            referencedRelation: "conselhos_classe"
+            referencedColumns: ["sigla"]
+          },
+        ]
       }
       colaboradores: {
         Row: {
@@ -572,6 +583,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      conselhos_classe: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          email: string | null
+          endereco: string | null
+          nome: string
+          observacao: string | null
+          regional: string | null
+          sigla: string
+          site: string | null
+          telefone: string | null
+          unidade: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          endereco?: string | null
+          nome: string
+          observacao?: string | null
+          regional?: string | null
+          sigla: string
+          site?: string | null
+          telefone?: string | null
+          unidade?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          endereco?: string | null
+          nome?: string
+          observacao?: string | null
+          regional?: string | null
+          sigla?: string
+          site?: string | null
+          telefone?: string | null
+          unidade?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       conteudo_programatico: {
         Row: {
@@ -826,6 +882,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cargos"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documentos_investidura_conselho_exigido_fkey"
+            columns: ["conselho_exigido"]
+            isOneToOne: false
+            referencedRelation: "conselhos_classe"
+            referencedColumns: ["sigla"]
           },
           {
             foreignKeyName: "documentos_investidura_edital_id_fkey"
@@ -1405,6 +1468,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "log_envio_link_acesso_colaborador_id_fkey"
+            columns: ["colaborador_id"]
+            isOneToOne: false
+            referencedRelation: "colaboradores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      log_reset_senha: {
+        Row: {
+          alvo_email: string | null
+          alvo_user_id: string | null
+          colab_nome: string
+          colaborador_id: string | null
+          criado_em: string
+          executado_por: string | null
+          executado_por_email: string | null
+          id: string
+        }
+        Insert: {
+          alvo_email?: string | null
+          alvo_user_id?: string | null
+          colab_nome: string
+          colaborador_id?: string | null
+          criado_em?: string
+          executado_por?: string | null
+          executado_por_email?: string | null
+          id?: string
+        }
+        Update: {
+          alvo_email?: string | null
+          alvo_user_id?: string | null
+          colab_nome?: string
+          colaborador_id?: string | null
+          criado_em?: string
+          executado_por?: string | null
+          executado_por_email?: string | null
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "log_reset_senha_colaborador_id_fkey"
             columns: ["colaborador_id"]
             isOneToOne: false
             referencedRelation: "colaboradores"
@@ -2696,6 +2800,10 @@ export type Database = {
         Args: { p_prova_id: string; p_unidade_id: string }
         Returns: undefined
       }
+      recusa_fiscal_de_sala_invalido: {
+        Args: { p_fiscal: string; p_sala_id: string }
+        Returns: undefined
+      }
       recusa_sala_se_finalizada: {
         Args: { p_prova_id: string; p_unidade_id: string }
         Returns: undefined
@@ -2735,6 +2843,8 @@ export type Database = {
           id: string
           prova_id: string
           prova_unidade_id: string
+          salas_fiscal_1_congeladas: string[]
+          salas_fiscal_2_congeladas: string[]
           substituido: number
           substituto_id: string | null
           tipo_ocorrencia: string | null
