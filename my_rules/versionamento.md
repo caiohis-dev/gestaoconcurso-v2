@@ -81,6 +81,23 @@ Versionamento semântico, com prefixo `v`:
   HTTP 301, logo 200, **0** de `127.0.0.1`, 8 do projeto de produção, e a frase nova presente.
   ⚠️ **Não verificado num navegador.**
 
+- **`v3.15.0` nasceu em 2026-12-17**, no commit `1a0b4b6`. MINOR — **banco + site, sem Edge
+  Function**. **Conselhos de classe viram cadastro próprio** em `/cargos/conselhos` (módulo
+  Cargos): tabela `conselhos_classe` com 18 conselhos (as 14 siglas antigas + CAU, CRBio, CRBM,
+  CREFITO), endereço da unidade que atende Volta Redonda; as CHECKs de lista fechada de `cargos`
+  e `documentos_investidura` viraram FK RESTRICT (a de `cargos` por coluna gerada que tira o
+  `'NENHUM'`). Banco: **1 migration** — `20261218000002_conselhos_classe` (traz as 18 linhas: a
+  FK só nasce com elas presentes, e `cargos` de produção não está vazia). Ritual: commit →
+  `git fetch . dev:main` → tag → `link` (desta vez rodado por mim, a pedido, e o CLI já estava na
+  conta certa) → `prod:push:dry` (só a 1) → `prod:push` → dry de novo (*"up to date"*) →
+  `prod:unlink` → `deploy.sh` → push (`main` + tag). **Verificado ao vivo:** bundle
+  `index-Cvu-VvIv.js` idêntico ao buildado (sha256), **0** de `127.0.0.1`, 8 do projeto de
+  produção, HTTPS 200, HTTP 301, logo 200, `/cargos/conselhos` no bundle; no banco,
+  `conselhos_classe` responde **42501** ao `anon` (controle: tabela inexistente → `PGRST205`) e
+  `cargos.conselho_classe_sigla` **42501** (controle: coluna inexistente → `42703`). ⚠️ **Não
+  verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
+  (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
+
 - **`v3.14.1` nasceu em 2026-12-17**, no commit `9b2b643`. PATCH — **só site** (nenhuma
   migration desde a v3.14.0, conferido por `git diff c4b1987 -- supabase`; sem `link`, sem
   `prod:push`). Consertos do cadastro de cargos: criar dizia *"Cargo renomeado com sucesso"* e
