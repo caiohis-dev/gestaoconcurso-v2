@@ -6,7 +6,7 @@
  * (ou deixaria de produzi-los) sobre um edital que não é este — "vazio enquanto carrega", o
  * padrão de defeito que mais se repetiu no repo.
  *
- * ⚠️ As consultas dependentes (`useProvaObjetiva`, `useTitulos`, `useTerritorialidade`)
+ * ⚠️ As consultas dependentes (`useTitulos`, `useTerritorialidade`)
  * recebem os ids dos cargos do edital; com a lista ainda vazia elas não buscam nada e dizem
  * "não carregando". Por isso a carga de `useEditalCargos` está na conta — é a guarda delas.
  *
@@ -17,7 +17,7 @@ import { useMemo } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
 import { useConselhos } from "@/hooks/useConselhos";
 import { useCronograma } from "@/hooks/useCronograma";
-import { useProvaObjetiva } from "@/hooks/useProvaObjetiva";
+import { useProvasDoEdital } from "@/hooks/useProvasDoEdital";
 import { useTitulos } from "@/hooks/useTitulos";
 import { useTerritorialidade } from "@/hooks/useTerritorialidade";
 import { useInvestidura } from "@/hooks/useInvestidura";
@@ -34,7 +34,8 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
   // `edital_cargos` (nome, escolaridade, conselho), nunca `cargos`. Ver `edital-conferencias.ts`.
   const cadastroDeConselhos = useConselhos();
   const cronograma = useCronograma(editalId);
-  const prova = useProvaObjetiva(ids);
+  // 🔵 1.6: o capítulo da prova é conferido pelas tabelas novas. `dados` undefined = carregando.
+  const provas = useProvasDoEdital(editalId);
   const titulos = useTitulos(editalId, ids);
   const territorio = useTerritorialidade(editalId, ids);
   const investidura = useInvestidura(editalId);
@@ -48,14 +49,14 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
     editalCargos.isLoading ||
     cadastroDeConselhos.isLoading ||
     cronograma.isLoading ||
-    prova.isLoading ||
     titulos.isLoading ||
     territorio.isLoading ||
     investidura.isLoading ||
     inscricao.isLoading ||
     desempate.isLoading ||
     acoes.isLoading ||
-    conteudo.isLoading;
+    conteudo.isLoading ||
+    provas.dados === undefined;
 
   return useMemo(
     () =>
@@ -64,7 +65,7 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
         : {
             cargosDoEdital: editalCargos.cargosDoEdital,
             etapas: cronograma.etapas,
-            prova: { configs: prova.configs, disciplinas: prova.disciplinas },
+            provas: provas.dados!,
             titulos: { config: titulos.config, itens: titulos.itens },
             distribuicao: territorio.distribuicao,
             documentosDeInvestidura: investidura.documentos,
@@ -82,8 +83,6 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
       carregando,
       editalCargos.cargosDoEdital,
       cronograma.etapas,
-      prova.configs,
-      prova.disciplinas,
       titulos.config,
       titulos.itens,
       territorio.distribuicao,
@@ -97,6 +96,7 @@ export function useDadosDasConferencias(editalId: string | undefined): DadosDasC
       acoes.cotas,
       acoes.lactantes,
       conteudo.ementas,
+      provas.dados,
     ],
   );
 }

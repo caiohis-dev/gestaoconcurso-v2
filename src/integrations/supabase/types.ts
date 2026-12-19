@@ -673,38 +673,42 @@ export type Database = {
       conteudo_programatico: {
         Row: {
           aplica_a_todos_os_cargos: boolean
+          area_id: string
           cargo_id: string | null
           created_at: string
           edital_id: string
           id: string
-          nome_disciplina: string
-          ordem: number
           texto_ementa: string
           updated_at: string
         }
         Insert: {
           aplica_a_todos_os_cargos?: boolean
+          area_id: string
           cargo_id?: string | null
           created_at?: string
           edital_id: string
           id?: string
-          nome_disciplina: string
-          ordem?: number
           texto_ementa: string
           updated_at?: string
         }
         Update: {
           aplica_a_todos_os_cargos?: boolean
+          area_id?: string
           cargo_id?: string | null
           created_at?: string
           edital_id?: string
           id?: string
-          nome_disciplina?: string
-          ordem?: number
           texto_ementa?: string
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "conteudo_programatico_area_fkey"
+            columns: ["area_id", "edital_id"]
+            isOneToOne: false
+            referencedRelation: "edital_areas_prova"
+            referencedColumns: ["id", "edital_id"]
+          },
           {
             foreignKeyName: "conteudo_programatico_cargo_id_fkey"
             columns: ["cargo_id"]
@@ -766,10 +770,10 @@ export type Database = {
       criterios_desempate: {
         Row: {
           aplica_a_todos_os_cargos: boolean
+          area_id: string | null
           cargo_id: string | null
           created_at: string
           criterio_tipo: string
-          disciplina_referencia: string | null
           edital_id: string
           id: string
           lista: string
@@ -779,10 +783,10 @@ export type Database = {
         }
         Insert: {
           aplica_a_todos_os_cargos?: boolean
+          area_id?: string | null
           cargo_id?: string | null
           created_at?: string
           criterio_tipo: string
-          disciplina_referencia?: string | null
           edital_id: string
           id?: string
           lista: string
@@ -792,10 +796,10 @@ export type Database = {
         }
         Update: {
           aplica_a_todos_os_cargos?: boolean
+          area_id?: string | null
           cargo_id?: string | null
           created_at?: string
           criterio_tipo?: string
-          disciplina_referencia?: string | null
           edital_id?: string
           id?: string
           lista?: string
@@ -804,6 +808,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "criterios_desempate_area_fkey"
+            columns: ["area_id", "edital_id"]
+            isOneToOne: false
+            referencedRelation: "edital_areas_prova"
+            referencedColumns: ["id", "edital_id"]
+          },
           {
             foreignKeyName: "criterios_desempate_cargo_id_fkey"
             columns: ["cargo_id"]
@@ -1038,6 +1049,44 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      edital_areas_prova: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          edital_id: string
+          id: string
+          nome: string
+          ordem: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          edital_id: string
+          id?: string
+          nome: string
+          ordem: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          edital_id?: string
+          id?: string
+          nome?: string
+          ordem?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edital_areas_prova_edital_id_fkey"
+            columns: ["edital_id"]
+            isOneToOne: false
+            referencedRelation: "editais"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       edital_canais_atendimento: {
         Row: {
@@ -1376,6 +1425,175 @@ export type Database = {
             foreignKeyName: "edital_itens_edital_id_fkey"
             columns: ["edital_id"]
             isOneToOne: false
+            referencedRelation: "editais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edital_prova_areas: {
+        Row: {
+          area_id: string
+          created_at: string
+          created_by: string | null
+          edital_id: string
+          id: string
+          prova_id: string
+          quantidade_questoes: number | null
+          updated_at: string
+        }
+        Insert: {
+          area_id: string
+          created_at?: string
+          created_by?: string | null
+          edital_id: string
+          id?: string
+          prova_id: string
+          quantidade_questoes?: number | null
+          updated_at?: string
+        }
+        Update: {
+          area_id?: string
+          created_at?: string
+          created_by?: string | null
+          edital_id?: string
+          id?: string
+          prova_id?: string
+          quantidade_questoes?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edital_prova_areas_area_fkey"
+            columns: ["area_id", "edital_id"]
+            isOneToOne: false
+            referencedRelation: "edital_areas_prova"
+            referencedColumns: ["id", "edital_id"]
+          },
+          {
+            foreignKeyName: "edital_prova_areas_prova_fkey"
+            columns: ["prova_id", "edital_id"]
+            isOneToOne: false
+            referencedRelation: "edital_provas"
+            referencedColumns: ["id", "edital_id"]
+          },
+        ]
+      }
+      edital_prova_cargos: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          edital_cargo_id: string
+          edital_id: string
+          id: string
+          prova_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          edital_cargo_id: string
+          edital_id: string
+          id?: string
+          prova_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          edital_cargo_id?: string
+          edital_id?: string
+          id?: string
+          prova_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edital_prova_cargos_cargo_fkey"
+            columns: ["edital_cargo_id", "edital_id"]
+            isOneToOne: false
+            referencedRelation: "edital_cargos"
+            referencedColumns: ["id", "edital_id"]
+          },
+          {
+            foreignKeyName: "edital_prova_cargos_prova_fkey"
+            columns: ["prova_id", "edital_id"]
+            isOneToOne: false
+            referencedRelation: "edital_provas"
+            referencedColumns: ["id", "edital_id"]
+          },
+        ]
+      }
+      edital_provas: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          edital_id: string
+          id: string
+          ordem: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          edital_id: string
+          id?: string
+          ordem: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          edital_id?: string
+          id?: string
+          ordem?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edital_provas_edital_id_fkey"
+            columns: ["edital_id"]
+            isOneToOne: false
+            referencedRelation: "editais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      edital_regra_prova_objetiva: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          duracao_minutos: number | null
+          edital_id: string
+          nota_corte_percentual: number | null
+          permite_zerar_area: boolean | null
+          tempo_minimo_levar_caderno_minutos: number | null
+          tempo_minimo_permanencia_minutos: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          duracao_minutos?: number | null
+          edital_id: string
+          nota_corte_percentual?: number | null
+          permite_zerar_area?: boolean | null
+          tempo_minimo_levar_caderno_minutos?: number | null
+          tempo_minimo_permanencia_minutos?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          duracao_minutos?: number | null
+          edital_id?: string
+          nota_corte_percentual?: number | null
+          permite_zerar_area?: boolean | null
+          tempo_minimo_levar_caderno_minutos?: number | null
+          tempo_minimo_permanencia_minutos?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "edital_regra_prova_objetiva_edital_id_fkey"
+            columns: ["edital_id"]
+            isOneToOne: true
             referencedRelation: "editais"
             referencedColumns: ["id"]
           },
@@ -1942,91 +2160,6 @@ export type Database = {
             columns: ["edital_id"]
             isOneToOne: false
             referencedRelation: "editais"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      provas_disciplinas: {
-        Row: {
-          created_at: string
-          edital_cargo_id: string
-          id: string
-          nome_disciplina: string
-          ordem: number
-          peso_por_questao: number
-          quantidade_questoes: number
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          edital_cargo_id: string
-          id?: string
-          nome_disciplina: string
-          ordem?: number
-          peso_por_questao?: number
-          quantidade_questoes: number
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          edital_cargo_id?: string
-          id?: string
-          nome_disciplina?: string
-          ordem?: number
-          peso_por_questao?: number
-          quantidade_questoes?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "provas_disciplinas_edital_cargo_id_fkey"
-            columns: ["edital_cargo_id"]
-            isOneToOne: false
-            referencedRelation: "edital_cargos"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      provas_objetivas_config: {
-        Row: {
-          created_at: string
-          duracao_minutos: number | null
-          edital_cargo_id: string
-          nota_corte_percentual: number | null
-          permite_zerar_disciplina: boolean | null
-          tempo_minimo_levar_caderno_minutos: number | null
-          tempo_minimo_permanencia_minutos: number | null
-          total_questoes: number | null
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          duracao_minutos?: number | null
-          edital_cargo_id: string
-          nota_corte_percentual?: number | null
-          permite_zerar_disciplina?: boolean | null
-          tempo_minimo_levar_caderno_minutos?: number | null
-          tempo_minimo_permanencia_minutos?: number | null
-          total_questoes?: number | null
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          duracao_minutos?: number | null
-          edital_cargo_id?: string
-          nota_corte_percentual?: number | null
-          permite_zerar_disciplina?: boolean | null
-          tempo_minimo_levar_caderno_minutos?: number | null
-          tempo_minimo_permanencia_minutos?: number | null
-          total_questoes?: number | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "provas_objetivas_config_edital_cargo_id_fkey"
-            columns: ["edital_cargo_id"]
-            isOneToOne: true
-            referencedRelation: "edital_cargos"
             referencedColumns: ["id"]
           },
         ]
@@ -2680,12 +2813,20 @@ export type Database = {
           success: boolean
         }[]
       }
+      acrescentar_area_prova_do_edital: {
+        Args: { p_edital_id: string; p_nome: string }
+        Returns: string
+      }
       acrescentar_atribuicao: {
         Args: { p_cargo_id: string; p_texto: string }
         Returns: string
       }
       acrescentar_atribuicao_do_edital: {
         Args: { p_edital_cargo_id: string; p_texto: string }
+        Returns: string
+      }
+      acrescentar_prova_do_edital: {
+        Args: { p_edital_id: string }
         Returns: string
       }
       aplicar_edital_modelo: {
@@ -2997,6 +3138,10 @@ export type Database = {
       }
       reordenar_atribuicoes_do_edital: {
         Args: { p_edital_cargo_id: string; p_ids: string[] }
+        Returns: undefined
+      }
+      reordenar_do_edital: {
+        Args: { p_edital_id: string; p_ids: string[]; p_tabela: string }
         Returns: undefined
       }
       reordenar_itens_do_capitulo: {

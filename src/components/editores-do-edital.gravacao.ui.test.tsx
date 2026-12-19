@@ -25,7 +25,6 @@ vi.mock("@/integrations/supabase/client", async () => {
 });
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }), toast: vi.fn() }));
 
-import { MatrizDaProva } from "@/components/MatrizDaProva";
 import { QuadroDeTitulos } from "@/components/QuadroDeTitulos";
 import { PainelInscricaoEPagamento } from "@/components/PainelInscricaoEPagamento";
 import { PainelIsencaoDaTaxa } from "@/components/PainelIsencaoDaTaxa";
@@ -53,7 +52,6 @@ beforeEach(() => {
     error: null,
   });
   setTableResult("cronograma_etapas", { data: [], error: null });
-  setTableResult("provas_disciplinas", { data: [], error: null });
   setTableResult("titulos_itens", { data: [], error: null });
 });
 
@@ -68,37 +66,8 @@ const escrita = async (tabela: string, metodo: "update" | "upsert", n: number) =
 };
 
 describe("E13 — cada edição manda só o que mudou", () => {
-  it("Matriz: a config manda só a chave do cargo e o número mexido", async () => {
-    setTableResult("provas_objetivas_config", {
-      data: [{ edital_cargo_id: "ec-1", total_questoes: 40, duracao_minutos: 240,
-        tempo_minimo_permanencia_minutos: 90, tempo_minimo_levar_caderno_minutos: 180, nota_corte_percentual: null }],
-      error: null,
-    });
-    renderWithProviders(<MatrizDaProva editalId="ed-1" />);
-    const total = await screen.findByLabelText("Total de questões");
-    await userEvent.clear(total);
-    await userEvent.type(total, "50");
-    await userEvent.tab(); // grava o total e cai na duração
-    await userEvent.tab(); // grava a duração — com a linha antiga, que ainda diz 40 questões
-    expect(await escrita("provas_objetivas_config", "upsert", 1)).toEqual({ edital_cargo_id: "ec-1", total_questoes: 50 });
-    expect(await escrita("provas_objetivas_config", "upsert", 2)).toEqual({ edital_cargo_id: "ec-1", duracao_minutos: 240 });
-  });
-
-  it("Matriz: a disciplina manda só id e o campo mexido", async () => {
-    setTableResult("provas_objetivas_config", { data: [], error: null });
-    setTableResult("provas_disciplinas", {
-      data: [{ id: "d-1", edital_cargo_id: "ec-1", nome_disciplina: "Língua Portuguesa", quantidade_questoes: 10, ordem: 0 }],
-      error: null,
-    });
-    renderWithProviders(<MatrizDaProva editalId="ed-1" />);
-    const nome = await screen.findByDisplayValue("Língua Portuguesa");
-    await userEvent.clear(nome);
-    await userEvent.type(nome, "Português");
-    await userEvent.tab();
-    await userEvent.tab();
-    expect(await escrita("provas_disciplinas", "update", 1)).toEqual({ id: "d-1", nome_disciplina: "Português" });
-    expect(await escrita("provas_disciplinas", "update", 2)).toEqual({ id: "d-1", quantidade_questoes: 10 });
-  });
+  // 🔵 Os dois casos da `MatrizDaProva` saíram com ela (etapa 6 da Prova Objetiva nova,
+  // 2026-12-18). O "só o campo" da regra geral nova está em `ProvaObjetiva.ui.test.tsx`.
 
   it("Títulos: a config e o item mandam só o campo mexido", async () => {
     setTableResult("titulos_config", {
@@ -188,10 +157,10 @@ describe("E13 — cada edição manda só o que mudou", () => {
   });
 
   it("Conteúdo programático: o escopo não regrava a ementa", async () => {
-    setTableResult("provas_objetivas_config", { data: [], error: null });
+    setTableResult("edital_areas_prova", { data: [{ id: "ar-1", nome: "Língua Portuguesa", ordem: 0 }], error: null });
     setTableResult("conteudo_programatico", {
-      data: [{ id: "cp-1", nome_disciplina: "Língua Portuguesa", texto_ementa: "Ementa velha.",
-        aplica_a_todos_os_cargos: true, cargo_id: null, ordem: 0 }],
+      data: [{ id: "cp-1", area_id: "ar-1", texto_ementa: "Ementa velha.",
+        aplica_a_todos_os_cargos: true, cargo_id: null }],
       error: null,
     });
     renderWithProviders(<ConteudoProgramatico editalId="ed-1" />);
@@ -256,27 +225,23 @@ describe("E13 — cada edição manda só o que mudou", () => {
     expect(await escrita("cronograma_etapas", "update", 2)).toEqual({ id: "ce-1", tipo: "INTERVALO" });
   });
 
-  it("Desempate: a disciplina não regrava a posição", async () => {
-    setTableResult("provas_objetivas_config", { data: [], error: null });
+  it("Desempate: a área não regrava a posição", async () => {
     setTableResult("titulos_config", { data: null, error: null });
-    setTableResult("provas_disciplinas", {
-      data: [
-        { id: "d-1", edital_cargo_id: "ec-1", nome_disciplina: "Língua Portuguesa", quantidade_questoes: 10, ordem: 0 },
-        { id: "d-2", edital_cargo_id: "ec-1", nome_disciplina: "Matemática", quantidade_questoes: 10, ordem: 1 },
-      ],
+    setTableResult("edital_areas_prova", {
+      data: [{ id: "ar-1", nome: "Língua Portuguesa", ordem: 0 }, { id: "ar-2", nome: "Matemática", ordem: 1 }],
       error: null,
     });
     setTableResult("criterios_desempate", {
       data: [{ id: "cd-1", lista: "GERAL", criterio_tipo: "PONTUACAO_DISCIPLINA", ordem_prioridade: 1,
-        disciplina_referencia: "Língua Portuguesa", aplica_a_todos_os_cargos: true, cargo_id: null }],
+        area_id: "ar-1", aplica_a_todos_os_cargos: true, cargo_id: null }],
       error: null,
     });
     renderWithProviders(<CriteriosDeDesempate editalId="ed-1" />);
-    await userEvent.click(await screen.findByLabelText("Disciplina do 1º critério"));
+    await userEvent.click(await screen.findByLabelText("Área do 1º critério"));
     await userEvent.click(await screen.findByRole("option", { name: "Matemática" }));
     // Com a linha inteira, a `ordem_prioridade` lida antes voltaria ao banco — no meio de um
     // "subir", desfazia o passo temporário e a troca morria no índice único.
-    expect(await escrita("criterios_desempate", "update", 1)).toEqual({ id: "cd-1", disciplina_referencia: "Matemática" });
+    expect(await escrita("criterios_desempate", "update", 1)).toEqual({ id: "cd-1", area_id: "ar-2" });
   });
 
   it("Ações afirmativas: o campo seguinte não regrava as leis da reserva PcD", async () => {

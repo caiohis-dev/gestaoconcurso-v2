@@ -44,13 +44,15 @@ BEGIN
   VALUES (v_edital, 'disposicoes_gerais', 3, 0, 'item', 'BATERIA sem regra');
   RAISE NOTICE 'CASO 7 (sem regra entra) OK';
 
-  -- CASO 8 — o modelo está na 1.4 ou depois, e os 6 capítulos têm as marcas.
+  -- CASO 8 — o modelo está na 1.6 ou depois, e os 7 capítulos têm as marcas.
   -- 🔵 Até 2026-12-18 exigia `= '1.4'`, e a 1.5 (atribuições geradas, que não toca as marcas)
   -- o derrubou: a versão sobe a cada rodada, e o que este caso guarda são as marcas.
   SELECT count(DISTINCT capitulo_chave), count(*) INTO v_n, v_con
     FROM public.edital_itens WHERE edital_id = v_modelo AND depende_da_regra IS NOT NULL;
   RAISE NOTICE 'CASO 8 (modelo %; % capítulos com marca, % marcas)  %', v_versao, v_n, v_con,
-    CASE WHEN v_versao::numeric >= 1.4 AND v_n = 6 AND v_con::int = 40 THEN 'OK' ELSE '🔴' END;
+    -- 🔵 6 capítulos / 40 marcas até a 1.5; a 1.6 pôs as duas variantes da aprovação na prova
+    -- objetiva (prova_permite_zerar_area): 7 / 42.
+    CASE WHEN v_versao::numeric >= 1.6 AND v_n = 7 AND v_con::int = 42 THEN 'OK' ELSE '🔴' END;
 
   -- CASO 9 — 🔴 a âncora citada nunca mora num artigo alternativo: toda âncora do modelo que
   -- é citada por `{{item:}}` fica num artigo SEM regra, ou num cujas citações têm a MESMA regra.

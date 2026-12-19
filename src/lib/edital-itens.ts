@@ -56,7 +56,7 @@ export type QuadroFonte = "cargos" | "disciplinas" | "titulos" | "vagas_por_area
 // desconhecida é `QuadroDoArtigo`, que a nomeia em vez de devolver espaço em branco.
 export const QUADRO_FONTES: ReadonlyArray<{ fonte: QuadroFonte; rotulo: string }> = [
   { fonte: "cargos", rotulo: "Quadro de cargos, vagas e vencimentos" },
-  { fonte: "disciplinas", rotulo: "Matriz da prova objetiva" },
+  { fonte: "disciplinas", rotulo: "Quadro das provas objetivas" },
   { fonte: "cronograma", rotulo: "Cronograma do certame" },
   { fonte: "titulos", rotulo: "Quadro de títulos por cargo" },
   { fonte: "vagas_por_area", rotulo: "Vagas por área de abrangência" },

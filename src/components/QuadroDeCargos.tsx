@@ -37,6 +37,8 @@ import { useState } from "react";
 import { useCargos } from "@/hooks/useCargos";
 import { useEditalCargos, type EditalCargo } from "@/hooks/useEditalCargos";
 import { useAtribuicoesDoEdital } from "@/hooks/useAtribuicoesDoEdital";
+import { useProvasDoEdital } from "@/hooks/useProvasDoEdital";
+import { numeroDaProva } from "@/lib/edital-provas";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -82,6 +84,14 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
    */
   const [removendo, setRemovendo] = useState<EditalCargo | null>(null);
   const { atribuicoes } = useAtribuicoesDoEdital(editalId);
+  // Decisão P da Prova Objetiva nova: remover o cargo o tira da prova (CASCADE, decisão H),
+  // e o aviso diz de qual. Enquanto as provas carregam, o aviso não afirma que não há prova.
+  const { dados: dadosDasProvas } = useProvasDoEdital(editalId);
+  const provaDe = (linha: EditalCargo): "carregando" | number | null => {
+    if (!dadosDasProvas) return "carregando";
+    const v = dadosDasProvas.cargosNasProvas.find((c) => c.edital_cargo_id === linha.id);
+    return v ? numeroDaProva(dadosDasProvas.provas, v.prova_id) : null;
+  };
   /** `null` enquanto não se sabe (carregando ou falha): aí o diálogo não diz número — nunca "0". */
   const atribuicoesDe = (linha: EditalCargo): number | null =>
     atribuicoes === undefined ? null : atribuicoes.filter((a) => a.edital_cargo_id === linha.id).length;
@@ -311,6 +321,11 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
                   <>
                     Vão junto as vagas, a descrição e {quais} deste cargo neste edital, inclusive o que
                     foi editado aqui. Incluir o cargo de novo importa o que o cadastro tiver agora.
+                    {(() => {
+                      const prova = provaDe(removendo);
+                      if (prova === "carregando") return " Se ele estiver numa prova objetiva, sai dela também.";
+                      return prova === null ? null : ` Ele sai também da Prova ${prova}.`;
+                    })()}
                   </>
                 );
               })()}

@@ -88,6 +88,7 @@ DECLARE
   v_con       TEXT;
   v_aplicado  TIMESTAMPTZ;
   v_versao    TEXT;
+  v_total     INTEGER;
   v_aplicado_n INTEGER;
   -- 🔴 CONTADO, nunca cravado. O modelo cresce uma rodada de capítulo por vez (19 delas):
   -- um número fixo aqui faria esta bateria quebrar em toda rodada, e o conserto fácil seria
@@ -480,18 +481,18 @@ BEGIN
   RAISE NOTICE 'CASO 12 (modelo sem "peso por questão") % artigo(s)  %', v_n,
     CASE WHEN v_n = 0 THEN 'OK' ELSE '🔴 FALHOU — a migration 1.3 não trocou o texto' END;
 
-  -- CASO 12b — ⭐ CONTROLE POSITIVO: os três textos novos chegaram, cada um uma vez, e a versão
-  -- gravada é a 1.3. Sem este caso, o 12 passaria também com o capítulo inteiro apagado.
+  -- CASO 12b — ⭐ CONTROLE POSITIVO: o capítulo da prova existe e tem os textos que vieram
+  -- DEPOIS da 1.3. Sem este caso, o 12 passaria também com o capítulo inteiro apagado.
+  -- 🔵 Até 2026-12-18 conferia os três textos da 1.3 ("disciplina", "por cargo"); a 1.6 (Prova
+  -- Objetiva nova) os trocou, e o caso passou a conferir os dela — ver CASO 15.
   SELECT count(*) INTO v_n FROM public.edital_itens
    WHERE edital_id = v_modelo AND capitulo_chave = 'prova_objetiva'
-     AND (texto LIKE '%valendo 1 (um) ponto cada uma.'
-       OR texto LIKE 'Número de questões por disciplina, total de questões e mínimo para aprovação, por cargo.%'
-       OR texto LIKE '%o mínimo de questões indicado para o seu cargo no quadro deste capítulo%');
+     AND (texto LIKE '%valendo 1 (um) ponto cada questão.'
+       OR texto LIKE 'Provas objetivas: cargos, número de questões por área, total de questões e mínimo para aprovação.%'
+       OR texto LIKE '%o mínimo de questões indicado para a prova do seu cargo no quadro deste capítulo%');
   SELECT modelo_versao INTO v_msg FROM public.editais WHERE eh_modelo;
-  RAISE NOTICE 'CASO 12b (os 3 textos da 1.3) % de 3, versão [%]  %', v_n, v_msg,
-    -- 🔵 `>= 1.3` desde 2026-12-18: a 1.4 (regras Sim/Não) não toca o capítulo da prova objetiva,
-    -- e a igualdade estrita reprovava o modelo por ter avançado, não por ter perdido a 1.3.
-    CASE WHEN v_n = 3 AND v_msg::numeric >= 1.3 THEN 'OK' ELSE '🔴 FALHOU — texto ou versão da 1.3 não chegou' END;
+  RAISE NOTICE 'CASO 12b (os textos da prova depois da 1.3) % de 4, versão [%]  %', v_n, v_msg,
+    CASE WHEN v_n = 4 AND v_msg::numeric >= 1.6 THEN 'OK' ELSE '🔴 FALHOU — texto da 1.6 não chegou' END;
 
   -- ══ A VERSÃO 1.5 (2026-12-18) — o capítulo de atribuições é GERADO ═══════════════════
   -- CASO 13 — o capítulo do modelo é UM artigo gerado, e o molde de 4 artigos saiu.
@@ -539,6 +540,37 @@ BEGIN
   EXCEPTION WHEN others THEN
     RAISE NOTICE 'CASO 13e 🔴 FALHOU — recusou o caso legítimo: % %', SQLSTATE, left(SQLERRM, 80);
   END;
+  -- ══ A VERSÃO 1.6 (2026-12-18) — a Prova Objetiva nova ═══════════════════════════════
+  -- CASO 15 — os três tempos são CAMPO (a regra é uma por edital), nenhuma instrução aponta
+  -- para a tabela antiga, e a aprovação tem as duas variantes de "Pode zerar uma área?".
+  SELECT count(*) FILTER (WHERE texto ~ '\{\{campo:prova_(duracao|permanencia_minima|tempo_caderno)\}\}'),
+         count(*) FILTER (WHERE texto LIKE '%provas_objetivas_config%' OR texto ILIKE '%disciplina%'),
+         string_agg(depende_da_regra, ',' ORDER BY ordem) FILTER (WHERE texto LIKE 'Será considerado aprovado%'),
+         count(*)
+    INTO v_n, v_con, v_msg, v_total
+    FROM public.edital_itens WHERE edital_id = v_modelo AND capitulo_chave = 'prova_objetiva';
+  RAISE NOTICE 'CASO 15 (1.6: % campos de tempo, % resto antigo, aprovação [%], % artigos)  %', v_n, v_con, v_msg, v_total,
+    CASE WHEN v_n = 3 AND v_con::int = 0 AND v_msg = '!prova_permite_zerar_area,prova_permite_zerar_area' AND v_total = 43
+         THEN 'OK' ELSE '🔴 FALHOU — o capítulo da 1.6 não chegou inteiro' END;
+
+  -- ══ A VERSÃO 1.7 (2026-12-18) — anexo e desempate falam em ÁREA DE PROVA ═══════════
+  -- CASO 16 — a ementa e o critério de desempate apontam para a área desde a etapa 6; o texto
+  -- dos dois capítulos acompanhou. Os capítulos foram TROCADOS inteiros (guardados por md5),
+  -- então as contagens também se conferem: 6 artigos no anexo, 19 no desempate.
+  SELECT count(*) FILTER (WHERE capitulo_chave = 'anexos' AND texto LIKE '%por cargo e por área de prova.%')
+       + count(*) FILTER (WHERE capitulo_chave = 'desempate_e_resultado'
+                            AND texto LIKE '%{{redigir:a ordem de desempate por área de prova deste certame%'),
+         count(*) FILTER (WHERE texto ILIKE '%disciplina%'),
+         count(*) FILTER (WHERE capitulo_chave = 'anexos'),
+         count(*) FILTER (WHERE capitulo_chave = 'desempate_e_resultado')
+    INTO v_n, v_con, v_aplicado_n, v_total
+    FROM public.edital_itens
+   WHERE edital_id = v_modelo AND capitulo_chave IN ('anexos', 'desempate_e_resultado');
+  SELECT modelo_versao INTO v_msg FROM public.editais WHERE eh_modelo;
+  RAISE NOTICE 'CASO 16 (1.7: % de 2 textos novos, % com "disciplina", anexos % / desempate %, versão [%])  %',
+    v_n, v_con, v_aplicado_n, v_total, v_msg,
+    CASE WHEN v_n = 2 AND v_con::int = 0 AND v_aplicado_n = 6 AND v_total = 19 AND v_msg::numeric >= 1.7
+         THEN 'OK' ELSE '🔴 FALHOU — a 1.7 não chegou' END;
 END $$;
 
 ROLLBACK;

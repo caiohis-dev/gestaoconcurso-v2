@@ -38,7 +38,7 @@ O **edital** é o **documento normativo do certame**, montado por capítulos den
 | | estado |
 |---|---|
 | **v3 (12 fatias)** | fatias 1 a 11 entregues e **no ar** desde a v3.0.0. Fatia 12 (exportação): etapas 1 a 4 (`b5b507d`, `97427e0`) e o cabeçalho/número da E2+M11 (`14e2641`) **no ar desde a v3.12.0**. 🔵 Até 2026-12-16 esta linha dizia *"fora de `main` e de produção"* — conferido por `git tag --contains`. 🟢 **Fatia 12 FECHADA em 2026-12-17**: a etapa 5 foi a E3. **A v3 está completa, 12 de 12.** ⚠️ Os consertos E4–E13 e a M5 estão em `dev`, não em produção, até a próxima release |
-| **Edital modelo** | completo: 19 capítulos, 387 artigos, versão `1.5` (🔵 2026-12-18: a 1.5 troca o molde de 4 artigos de `atribuicoes_dos_cargos` por UM artigo gerado, ver "As atribuições do cargo entram no edital"; a 1.4 marca 40 artigos com regra Sim/Não e acrescenta 13 variantes, ver "Artigo que só sai com uma resposta Sim/Não"; 🔵 2026-12-17: a 1.3 é a M13, 3 artigos da prova objetiva, ver "O Quadro II"; 🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
+| **Edital modelo** | completo: 19 capítulos, 388 artigos, versão `1.7` (🔵 2026-12-18: a 1.7 troca os capítulos `anexos` e `desempate_e_resultado` — "disciplina" virou "área de prova", ver "Etapa 6"; 🔵 2026-12-18: a 1.6 troca o capítulo `prova_objetiva` — Quadro II por prova e área, tempos como campo, aprovação com variante "pode zerar", ver "Etapa 5 — o documento"; 🔵 2026-12-18: a 1.5 troca o molde de 4 artigos de `atribuicoes_dos_cargos` por UM artigo gerado, ver "As atribuições do cargo entram no edital"; a 1.4 marca 40 artigos com regra Sim/Não e acrescenta 13 variantes, ver "Artigo que só sai com uma resposta Sim/Não"; 🔵 2026-12-17: a 1.3 é a M13, 3 artigos da prova objetiva, ver "O Quadro II"; 🔵 2026-12-16: a 1.1 é a M5, 4 artigos dos capítulos 15 e 16, ver "O local de atendimento"; a 1.2 é a E12, 4 artigos territoriais marcados, ver "Artigo que só sai com outro capítulo") |
 | **Exportação** | só Markdown, atrás do portão de confirmação nomeada. JSON e PDF adiados por decisão |
 | **Verificado** | `npm test` 2468/130 (2026-12-17) · `tsc` · `lint:baseline` 51/51 · `build` · `docs:conferir`. 🟢 fatia 12 **conferida no navegador em 2026-11-20** (E1); 🟢 as **13** baterias SQL `edital-*` **rodadas em 2026-12-16** (E6): 142 vereditos `OK`, nenhum `ERROR`, nenhum vermelho, contra o banco local com as 183 migrations; 🟢 as **14** de novo em **2026-12-17** (M13), nenhum `FALHOU` nem `ERROR`, com as 189 |
 
@@ -123,11 +123,11 @@ primeiro campo e o desfazia. O PostgREST só escreve as colunas presentes no cor
 `upsert` igualmente —, então o corpo parcial basta.
 
 - **O tipo:** `Edicao<T>` e `ehEdicao` em `src/lib/gravacao-parcial.ts`. Os `salvar` dos hooks
-  (`useInscricao`, `useTitulos`, `useProvaObjetiva`, `useConteudoProgramatico`,
+  (`useInscricao`, `useTitulos`, `useConteudoProgramatico` (🔵 o `useProvaObjetiva` saiu na etapa 6),
   `useTerritorialidade`, `useInvestidura`, `useCronograma`, `useDesempate`) recebem
   `Edicao<Linha> | Criação`: com `id` é edição e aceita parcial; sem `id` é criação e exige as
   colunas que o banco pede. Os `upsert` de config (`titulos_config`, `inscricao_config`,
-  `provas_objetivas_config`, `regras_pcd`/`_cotas_raciais`/`_lactantes`, `edital_cargos`) já
+  `regras_pcd`/`_cotas_raciais`/`_lactantes`, `edital_cargos`; `provas_objetivas_config` até a etapa 6) já
   aceitavam parcial — ali o conserto foi só na tela.
 - **A taxa de inscrição** grava em `edital_cargos`: mandava a linha inteira do cargo, que
   regravaria vagas e carga horária com o que o cache tivesse. Hoje manda `{ cargo_id, taxa_inscricao }`.
@@ -162,9 +162,9 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `src/lib/edital-cotas.ts` | 🔵 **v3 fatia 2** — função pura: a reserva de PCD e cotas raciais |
 | `src/lib/edital-cronograma.ts` | 🔵 **v3 fatia 3** — função pura: etapas, precedência e fim de semana |
 | `src/lib/edital-acoes-afirmativas.ts` | 🔵 **v3 fatia 4** — função pura: a data de corte DERIVADA |
-| `src/lib/edital-prova.ts` | 🔵 **v3 fatia 5** — função pura: soma das questões e nota de corte |
-| `src/hooks/useProvaObjetiva.tsx` · `src/components/MatrizDaProva.tsx` | 🔵 **v3 fatia 5** |
-| `supabase/migrations/20260916194709_editais_prova_objetiva.sql` | 🔵 **v3 fatia 5** — matriz, disciplinas e vista |
+| `src/components/ProvaObjetiva.tsx` · `src/hooks/useProvasDoEdital.tsx` · `src/lib/edital-provas.ts` + testes | 🔵 **2026-12-18 (Prova Objetiva nova, etapa 3)** — o painel do capítulo `prova_objetiva`: áreas, provas e regra geral. Ver "Etapa 3 — a tela, sem arrasto" |
+| `src/components/QuadroDasProvas.tsx` · `src/components/CamposDaProvaObjetiva.tsx` | 🔵 **2026-12-18 (etapa 4)** — o quadro de arrasto (peças × cartões "Prova N") e os dois controles compartilhados. Ver "Etapa 4 — o arrasto" |
+| `supabase/migrations/20260916194709_editais_prova_objetiva.sql` | 🔵 **v3 fatia 5** — matriz, disciplinas e vista. 🔵 `provas_objetivas_config` e `provas_disciplinas` **saíram** na etapa 6 (`20261218232939`); `regras_vista_prova` fica (bateria `docs/bateria-edital-vista-prova.sql`) |
 | `src/hooks/useAcoesAfirmativas.tsx` · `src/components/AcoesAfirmativas.tsx` | 🔵 **v3 fatia 4** |
 | `supabase/migrations/20260916193309_editais_acoes_afirmativas.sql` | 🔵 **v3 fatia 4** — PCD, cotas e lactantes |
 | `src/hooks/useCronograma.tsx` · `src/components/CronogramaEtapas.tsx` | 🔵 **v3 fatia 3** |
@@ -181,6 +181,11 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `supabase/migrations/20261218155620_edital_cargo_descricao_e_atribuicoes.sql` | **2026-12-18** — a cópia EDITÁVEL da descrição (`edital_cargos.descricao_sumaria`) e das atribuições (`edital_cargo_atribuicoes`), importadas na inclusão. Bateria: `docs/bateria-edital-cargo-atribuicoes.sql` (26 casos). Ver "As atribuições do cargo entram no edital" |
 | `supabase/migrations/20261218160843_edital_itens_artigo_gerado.sql` | **2026-12-18** — `tipo = 'gerado'` + `edital_itens.gerado_de` (CHECKs `chk_edital_item_gerado`, bicondicional, e `chk_edital_item_gerado_de`, domínio fechado), e `aplicar_edital_modelo` copiando a coluna. Bateria: `bateria-edital-modelo.sql` CASOS 2h, 13–13e |
 | `supabase/migrations/20261218160953_modelo_edital_versao_1_5_atribuicoes_geradas.sql` | **2026-12-18** — modelo 1.5: troca o capítulo `atribuicoes_dos_cargos` (guardada pelo md5 da 1.4, `56206915…`) |
+| `supabase/migrations/20261218224813_modelo_edital_versao_1_6_prova_por_area.sql` | **2026-12-18 (Prova Objetiva nova, etapa 5)** — modelo 1.6: troca o capítulo `prova_objetiva` (guardada pelo md5 da 1.5, `abaabb16…`), 43 artigos. Bateria: `bateria-edital-modelo.sql` CASOS 12b e 15, `bateria-edital-regras.sql` CASO 8 |
+| `supabase/migrations/20261218232939_editais_conteudo_e_desempate_por_area.sql` | **2026-12-18 (Prova Objetiva nova, etapa 6)** — ementa e critério de desempate apontam para a ÁREA (`area_id`, FK composta RESTRICT); apaga as ementas e os critérios por disciplina existentes (decisão U); dropa `provas_disciplinas` e `provas_objetivas_config`. Baterias: `bateria-edital-conteudo.sql`, `bateria-edital-desempate.sql`, `bateria-edital-vista-prova.sql` |
+| `supabase/migrations/20261218232942_modelo_edital_versao_1_7_area_de_prova.sql` | **2026-12-18 (etapa 6)** — modelo 1.7: troca `anexos` (md5 `1b5eef36…`, 6 artigos) e `desempate_e_resultado` (md5 `8ca3da80…`, 19 artigos); a versão só sobe se as **duas** trocas acontecerem. Bateria: `bateria-edital-modelo.sql` CASO 16 |
+| `src/components/ConteudoProgramatico.tsx` · `src/hooks/useConteudoProgramatico.tsx` · `src/lib/edital-conteudo.ts` + testes | 🔵 **v3 fatia 10; reescritos na etapa 6** — a ementa por área. Ver "Etapa 6" |
+| `src/components/CriteriosDeDesempate.tsx` · `src/hooks/useDesempate.tsx` · `src/lib/edital-desempate.ts` + teste | 🔵 **v3 fatia 11; a área desde a etapa 6** |
 | `src/hooks/edital-nao-le-catalogo-de-cargos.test.ts` | 🔴 2026-12-18 — teste de estrutura: quem usa `useEditalCargos` não chama `useCargos` (exceção: `QuadroDeCargos`) |
 | `supabase/migrations/20260916184254_editais_cargos_vagas_e_cg001_por_nome.sql` | 🔵 **v3 fatia 2** — `edital_cargos`, as colunas de `cargos`, e a CG001 estreitada |
 | `src/lib/edital-linter.ts` | 🔵 **v3** — função pura: as regras determinísticas, sem LLM |
@@ -188,7 +193,7 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `src/hooks/useDocumentoDoEdital.tsx` | 🔵 **fatia 12** — junta todas as consultas (quadros **e anexos**) e devolve o documento montado; `undefined` até TUDO chegar |
 | `src/lib/edital-anexos.ts` | 🔵 **fatia 12, etapa 2** — função pura: numeração de ANEXO e de QUADRO, e os marcadores `{{anexo:}}`/`{{quadro:}}` |
 | `src/components/AnexoDoEdital.tsx` | 🔵 **fatia 12, etapa 2** — desenha um anexo (conteúdo programático ou abrangência) na prévia |
-| `src/lib/edital-markdown.ts` | 🔵 **fatia 12, etapa 3** — função pura: o documento montado em Markdown, com a numeração como TEXTO escapado |
+| `src/lib/edital-markdown.ts` | 🔵 **fatia 12, etapa 3** — função pura: o documento montado em Markdown, com a numeração como TEXTO escapado. 🔵 Desde a etapa 5 da Prova Objetiva nova, quadro com `quebraNaCelula` sai em **tabela em grade** (`tabelaEmGrade`) |
 | `src/lib/edital-exportacao.ts` | 🔵 **fatia 12, etapa 4** — função pura: o PORTÃO (`pendenciasDaExportacao`, `avaliarExportacao`) e o nome do arquivo |
 | `src/lib/edital-conferencias.ts` | 🔵 **fatia 12, etapa 4** — função pura: as DEZ conferências de painel juntas (`conferenciasDoEdital`), e as entradas que os painéis montavam no JSX (`cargosComTaxa`, `entradaDasAcoes`…), que hoje os painéis e o portão chamam |
 | `src/hooks/useConferenciasDoEdital.tsx` | 🔵 **fatia 12, etapa 4** — o dado dos dez painéis; `undefined` até tudo chegar |
@@ -714,8 +719,8 @@ O quadro gerado (`disciplinas`) rendia só cargo × disciplina × questões × p
 | valor | no modelo |
 |---|---|
 | composição por disciplina | **o quadro**, e os itens 12.1/12.2 viram **um** (é a divergência) |
-| nota de corte | *"a pontuação mínima indicada para o seu cargo"* — sem número. 🔵 **Desde a 1.3 (M13, 2026-12-17)** o quadro traz o mínimo, e o texto é *"o mínimo de questões indicado para o seu cargo no quadro deste capítulo"* |
-| duração · permanência · caderno | `{{redigir:}}`, **nomeando a tabela** de onde o número sai |
+| nota de corte | *"a pontuação mínima indicada para o seu cargo"* — sem número. 🔵 **Desde a 1.3 (M13, 2026-12-17)** o quadro traz o mínimo, e o texto é *"o mínimo de questões indicado para o seu cargo no quadro deste capítulo"*; 🔵 **desde a 1.6** *"…para a prova do seu cargo…"* |
+| duração · permanência · caderno | `{{redigir:}}`, **nomeando a tabela** de onde o número sai. 🔵 **Desde a 1.6 (2026-12-18) são `{{campo:}}`**: a Prova Objetiva nova tem UMA regra geral por edital, e o limite abaixo deixou de valer para eles |
 
 ⚠️ **E sem exemplo numérico dentro da instrução** — um *"ex.: 3 horas"* ali é o número de um cargo
 convidando a ser copiado para todos. O primeiro caso de teste da rodada reprovou exatamente por
@@ -1489,7 +1494,7 @@ Levantadas **todas** as tabelas dos três editais de referência em 2026-09-16:
 | Tabela | Onde | Dono estruturado |
 |---|---|---|
 | **Quadro I** — cargos, vagas, habilitação, CH, vencimento | 002, 003, 004 | `edital_cargos` (fatia 2) |
-| **Quadro II** de provas — composição da prova | 002, 004 | `provas_disciplinas` (fatia 5) |
+| **Quadro II** de provas — composição da prova | 002, 004 | `provas_disciplinas` (fatia 5); 🔵 desde a etapa 5 da Prova Objetiva nova, as provas e áreas (`edital_provas`, `edital_prova_areas`) |
 | **Quadros III/IV** — títulos por cargo | 002 | `titulos_itens` (fatia 6) |
 | **Quadro II** — vagas de ACS por UBSF | 004 | `edital_cargo_unidades` (fatia 7) |
 | **Anexo I do 004** — 843 logradouros por unidade | 004 | `territorialidade_abrangencia` (fatia 7) |
@@ -1545,7 +1550,162 @@ As 4 unidades de 3 vagas concordam **entre si**, então é regra da FEVRE, não 
 
 **As vagas são GRAVADAS, não recalculadas na leitura.** Um edital publica números; recalcular faria um edital antigo mudar sozinho se a regra mudasse. A `CHECK chk_edital_cargo_vagas_somam` garante que o total é a soma das partes — no banco, não só na tela.
 
+### ⏳ A Prova Objetiva nova: áreas, provas e arrasto (2026-12-18 — etapas 1 a 6 de 7: contrato, banco, tela, arrasto, documento e consumidores; falta a release)
+
+**Pedido do usuário:** *"A UI tem que ser totalmente diferente."* Na primeira parte, cadastrar as **Áreas de Prova** (ex.: Língua Portuguesa, Matemática, Específica). Abaixo, um quadro onde se criam **Prova 1, Prova 2…** — *"essa numeração aparecerá no Edital numa coluna com o número da linha da tabela de provas"*. Em cada prova se **arrastam** os cargos e as áreas, e para cada área se define a quantidade de questões.
+
+**Decisões do usuário (18/12):**
+
+| | Pergunta | Decisão |
+|---|---|---|
+| A | Um cargo pode estar em mais de uma prova? | *"Não!"* — um cargo, uma prova |
+| B | Duração, tempos, nota de corte e "não zerar" são de quem? | *"Regra geral do concurso"*: **uma por edital**, valendo para todas as provas |
+| C | O total de questões é a soma das áreas? | *"Sim"* — não há campo de total |
+| D | Como sai no edital? | *"Uma linha por prova com cargos em célula única mas com quebra de linha a cada cargo"*; as colunas são **todas as áreas do edital, na ordem do cadastro**, e a prova que não usa uma área mostra **"—"** nela |
+| E | Áreas por edital ou cadastro geral? | *"Por edital"* |
+| F | O número da prova | *"Reordenar renumera"*: é a **posição** na lista, nunca digitado |
+| G | As tabelas antigas | *"Concordo"*: saem **sem migrar dado** (os editais antigos vão ser apagados pelo usuário) |
+
+**O Quadro II que sai no edital:**
+
+```
+Prova | Cargos                  | Língua Portuguesa | Matemática | Específica | Total | Mínimo para aprovação
+  1   | Docente I – Matemática  |        10         |     —      |     25     |  35   | 18 (50%)
+      | Docente I – Português   |                   |            |            |       |
+  2   | Enfermeiro              |        10         |     10     |     50     |  70   | 35 (50%)
+```
+
+- **Prova** = posição da linha (decisão F). **Cargos** = os cargos da prova numa célula, um por linha (decisão D), na ordem do Quadro I (alfabética).
+- **Uma coluna por área do edital**, na ordem do cadastro; a prova que não usa a área mostra "—".
+- **Total** = soma das áreas da prova (decisão C). **Mínimo** = o total vezes a nota de corte **geral**, arredondado **para cima**, com o percentual entre parênteses — a regra que a M13 já fixou ("O Quadro II: total e mínimo"), agora por prova.
+- 🔵 **Absorve a M8** (agrupar cargos numa linha do quadro, fora de escopo desde 2026-09): a prova é o agrupamento, declarado pelo usuário e nunca inferido — a condição que a M8 punha. É também a forma que o 002 publica (2 linhas para 9 cargos).
+
+**O modelo de dados** (🔵 proposto na etapa 1; o que existe de fato está em "Etapa 2 — o banco", logo abaixo da lista de etapas):
+
+| Tabela | O quê | Regra no banco |
+|---|---|---|
+| `edital_areas_prova` | as áreas do edital: `edital_id`, `nome`, `ordem` (a das colunas) | nome não vazio; **único no edital** sem caixa e espaços (mesmo critério do antigo `provas_disciplinas_cargo_nome_key`, que NÃO dobrava acento); `ordem` única no edital |
+| `edital_provas` | as provas: `edital_id`, `ordem` | `ordem` única no edital; reordenar por RPC, em transação |
+| `edital_prova_cargos` | o cargo na prova: `prova_id`, `edital_cargo_id` | **UNIQUE(`edital_cargo_id`)** — é a decisão A no banco |
+| `edital_prova_areas` | a área na prova: `prova_id`, `area_id`, `quantidade_questoes` | questões > 0; UNIQUE(prova, área) |
+| `edital_regra_prova_objetiva` | a regra geral, **uma linha por edital** (PK `edital_id`): duração, permanência, caderno, nota de corte, zerar | as CHECKs de hoje (`chk_prova_duracao`, `chk_prova_corte`, os tempos dentro da duração) mudam de tabela |
+
+- 🔴 **"O cargo e a área são do MESMO edital da prova"** — sem isso, um PostgREST direto põe o cargo do edital X na prova do edital Y. 🔵 O contrato previa trigger; a etapa 2 fez **FK composta**, que expressa a regra e pega mais um caminho (ver "Etapa 2 — o banco").
+- **CASCADE só deliberado, a confirmar na etapa 2:** excluir a **prova** leva os vínculos dela (são da prova); remover o **cargo do Quadro I** o tira da prova (a confirmação de remoção diz isso). Excluir **área em uso** é **RESTRICT**, com mensagem nomeando as provas — senão a coluna sumiria do quadro calada.
+- **A soma não é persistida** (decisão C e "o que é derivado não se persiste"). Some `provas_objetivas_config.total_questoes` e a regra `soma-diferente-do-total` de `conferirProva`, que deixam de ter o que comparar.
+- **Peso** some (a M13 já fixou 1 ponto por questão; não há mais coluna de peso).
+
+**O que o portão vai acusar (etapa 5):** cargo do Quadro I **sem prova**; prova **sem cargo**; prova **sem área**; **regra geral incompleta** (duração ou nota de corte vazias — o mínimo sairia "—"); área **sem ementa** no Anexo I. Área cadastrada que nenhuma prova usa é **aviso** (a coluna sairia toda em "—").
+
+**A tela (etapas 3 e 4):** primeiro o cadastro de áreas, depois o quadro de provas; em cada prova, arrastar cargos e áreas para dentro e digitar as questões de cada área. 🔵 **O arrasto se ESCREVE DE NOVO em Editais.** Não há regra no repo proibindo usar código de outro módulo — a regra é de documentação, cada módulo com a sua —, mas os componentes da Alocação de Candidatos são do domínio dela (blocos de cargo, unidades, empacotamento de salas). Reaproveita-se a biblioteca (`@dnd-kit/core` 6.3.1) e **as quatro armadilhas** documentadas em [`../alocacao-candidatos/00-modulo.md`](../alocacao-candidatos/00-modulo.md), "O arrasto": `useDroppable` só dentro do `DndContext`; o clone do overlay não chama `useDraggable`; `pointerWithin` com aninhamento; sem `transform` na origem quando há overlay. ⚠️ O usuário chamou o módulo de "Enturmação"; não existe módulo com esse nome, e o arrasto que existe é o da Alocação de Candidatos. A Alocação não muda.
+
+**Medido no modelo 1.5 (o tamanho da etapa 5):** no capítulo `prova_objetiva` (42 artigos), **3** falam da composição "por cargo" e "disciplinas" (os índices 0, 1 — o artigo de quadro — e 3), e **3** pedem `{{redigir:}}` da duração, da permanência e do caderno "como configurado para este cargo em `provas_objetivas_config`" (índices 35 a 37) — com a regra geral, esses três podem virar `{{campo:}}` preenchidos sozinhos. Fora do capítulo: o artigo 2 de `anexos` ("por cargo e por disciplina") e o 7 de `desempate_e_resultado` (a ordem de desempate por disciplina).
+
+🔵 **Medido no contrato (etapa 1); tudo isto saiu ou mudou nas etapas 3 a 6 — o arquivo de matriz, o hook e a bateria antigos foram apagados.** **Quem lia o desenho antigo (o tamanho das etapas 3 e 6):** `MatrizDaProva` (removido) + `useProvaObjetiva` (removido) (a tela); `edital-prova` (removido; `conferirProva`, e `minimoParaAprovacao`, que mudou para `edital-provas.ts`); `edital-documento.ts` (o Quadro II); `edital-conteudo.ts` (o cruzamento disciplina × ementa do Anexo I); `edital-desempate.ts`; e as baterias `bateria-edital-prova-objetiva` (removida; virou `bateria-edital-vista-prova.sql`), `bateria-edital-conteudo.sql` e `bateria-edital-desempate.sql`, que citam as tabelas antigas e terão de mudar no mesmo passe em que elas saírem.
+
+🔴 **Achado para a etapa 6 — a ementa NÃO pode pender só da área.** "Conhecimentos Específicos" é UMA área numa prova com vários cargos, mas a ementa muda por cargo: no 002, Docente I – Matemática e Docente I – Português fazem a mesma prova e estudam conteúdos diferentes. `conteudo_programatico` já tem o par `cargo_id` / `aplica_a_todos_os_cargos`; o que muda é `nome_disciplina` (texto) virar a **área** (FK), mantendo o escopo por cargo. O mesmo raciocínio vale para o desempate (`criterios_desempate.lista`, texto).
+
+**O dado de hoje:** **0** linhas em `provas_disciplinas` no banco local; produção só tem editais de teste, que o usuário vai apagar (decisão G). Não há o que migrar.
+
+**As 7 etapas (um plano por etapa):**
+
+1. ✅ Contrato: esta seção, o backlog e `invariantes.md`.
+2. ✅ Banco: ver "Etapa 2 — o banco" logo abaixo.
+3. ✅ Tela, parte 1: ver "Etapa 3 — a tela, sem arrasto" logo abaixo.
+4. ✅ Tela, parte 2: ver "Etapa 4 — o arrasto" logo abaixo.
+5. ✅ Documento: ver "Etapa 5 — o documento" logo abaixo.
+6. ✅ Consumidores e limpeza: ver "Etapa 6 — o Anexo I e o desempate pela área" logo abaixo.
+7. Release.
+
+#### Etapa 2 — o banco (2026-12-18, migration `20261218215319`)
+
+**Decisões do usuário no plano:** **H** — remover o cargo do Quadro I o tira da prova. **I** — *"Remover uma prova não pode excluir um cargo do Edital, mas exclui tudo da prova"*. **J** — área em uso não se exclui.
+
+| Peça | O quê |
+|---|---|
+| `edital_areas_prova` | `edital_id`, `nome`, `ordem`. CHECK `chk_edital_area_prova_nome`; índice único `edital_areas_prova_nome_key` (`lower(btrim(nome))`, NÃO dobra acento); UNIQUE `edital_areas_prova_edital_ordem_key` |
+| `edital_provas` | `edital_id`, `ordem`. UNIQUE `edital_provas_edital_ordem_key`. O número publicado é a posição |
+| `edital_prova_cargos` | `edital_id`, `prova_id`, `edital_cargo_id`. **UNIQUE `edital_prova_cargos_cargo_key`** (decisão A). FK composta `edital_prova_cargos_prova_fkey` → `edital_provas(id, edital_id)` **CASCADE** (I) e `edital_prova_cargos_cargo_fkey` → `edital_cargos(id, edital_id)` **CASCADE** (H) |
+| `edital_prova_areas` | `edital_id`, `prova_id`, `area_id`, `quantidade_questoes` (**pode ser NULA**: no arrasto a área entra antes do número; o portão cobra). CHECK `chk_edital_prova_area_questoes` (> 0); UNIQUE `edital_prova_areas_prova_area_key`; FK composta da prova **CASCADE** (I) e `edital_prova_areas_area_fkey` → `edital_areas_prova(id, edital_id)` **RESTRICT** (J) |
+| `edital_regra_prova_objetiva` | PK `edital_id`; duração, permanência, caderno, `nota_corte_percentual`, `permite_zerar_area`. CHECKs `chk_regra_prova_*` (as de `provas_objetivas_config`, que mudaram de tabela). Tudo pode ser nulo enquanto se preenche |
+| trigger `edital_area_prova_recusa_exclusao_em_uso` | **PO003**, nomeando as provas pela posição: *"A área "X" está nas Provas 1 e 3. Tire-a das provas antes de excluí-la."* (no singular, "na Prova 2"). Roda antes da FK RESTRICT, que daria um 23503 cru |
+| trigger `edital_prova_ou_area_ordem_no_fim` | acrescentar vai para o fim, sob trava por edital e tabela |
+| RPCs | `acrescentar_prova_do_edital(edital)`, `acrescentar_area_prova_do_edital(edital, nome)` (sem `ordem`), e `reordenar_do_edital(tabela, edital, ids)` para provas e áreas: domínio fechado de tabela, **PO004** intruso/repetido, **PO005** incompleta, **42501** não-admin |
+| permissão | autenticado lê, admin escreve (superadmin pela hierarquia do `has_role`), anon sem GRANT; `created_by` = `auth.uid()` |
+
+- 🔵 **"Mesmo edital" virou FK COMPOSTA, não trigger** como o contrato previa: cada vínculo carrega `edital_id` e as FKs vão a `(id, edital_id)` dos pais (`edital_cargos` ganhou `edital_cargos_id_edital_key` para ser alvo). É declarativo e pega também **trocar o edital de uma prova já vinculada** (CASO 9b), caminho que um trigger só nos vínculos não veria. ⚠️ Por isso o cliente manda `edital_id` ao vincular.
+- **Excluir a prova** apaga só os vínculos dela; o cargo continua no Quadro I e a área no cadastro (CASO 8), e o cargo liberado entra em outra prova (CASO 8b).
+- Bateria: [`docs/bateria-edital-provas.sql`](../../../../docs/bateria-edital-provas.sql), 38 casos, cada recusa nomeando quem barrou, com controle positivo. **Falsificada:** sem o UNIQUE do cargo, as FKs compostas de cargo e área e o trigger da área em uso, os CASOS 3b, 4, 5d, 6 e 7 acusam.
+- 🔵 ~~As tabelas antigas seguem até a etapa 6~~ — saíram nela (2026-12-18).
+
+#### Etapa 3 — a tela, sem arrasto (2026-12-18)
+
+**Decisão do usuário no plano:** **L** — a regra geral fica **embaixo**, depois das provas.
+
+- **O painel** (`ProvaObjetiva.tsx`, a linha `prova_objetiva` de `EditorDoCapitulo`) tem três seções, nesta ordem: **Áreas de prova**, **Provas**, **Regra geral do concurso**.
+- **Áreas:** lista numerada na ordem do cadastro (a das colunas do Quadro II). Renomear grava ao sair, só o nome. Subir/descer manda a lista inteira a `reordenar_do_edital`. Excluir pede confirmação na própria linha. "Nova área" + Acrescentar chama `acrescentar_area_prova_do_edital` (sem `ordem`).
+- **Provas:** um cartão por prova, título "Prova N" = posição (`role="region"` com esse nome). "Nova prova", subir/descer e excluir com `AlertDialog` (*"Os cargos e as áreas saem desta prova; os cargos continuam no Quadro I e as áreas no cadastro. As provas seguintes são renumeradas."*). O cartão mostra, **só leitura**, os cargos (alfabético), as áreas (na ordem do cadastro, "a definir" em âmbar quando sem número), o total = soma, quantas áreas estão sem número e, só com a soma fechada, *"aprovação a partir de N acertos"* (`minimoParaAprovacao`, a conta de sempre). Prova vazia: *"Nenhum cargo · nenhuma área"*. Pôr cargo e área na prova é a **etapa 4** (arrasto).
+- **Regra geral:** duração, permanência, caderno e corte gravam ao sair, **só o campo** (upsert de `{edital_id, campo}` com `onConflict: edital_id` — o PostgREST só atualiza as colunas do corpo). "Pode zerar uma área?" é `SimNao` (coluna nula = "não respondido").
+- **O que a tela NÃO faz:** nenhuma regra do banco vira `if`. Nome repetido, área em uso (PO003), tempo maior que a duração, corte fora de (0, 100] — o banco recusa e `mensagemErroProva` traduz pelo nome da constraint; as mensagens com código próprio passam como vieram. A ordem nova só aparece depois que o banco a confirma.
+- `CampoQueGravaAoSair`: grava só se mudou e, se o banco recusar, **volta ao valor gravado** — o campo não fica mostrando o que não existe.
+- `useProvasDoEdital` lê as 5 tabelas numa consulta só (`["edital_provas", editalId]`): `undefined` enquanto carrega, e falha em **qualquer** das cinco derruba a leitura inteira (meia leitura pareceria prova sem área ou regra em branco). Escritas de UPDATE/DELETE pedem `.select()` e tratam 0 linha como recusa.
+- `useEditalCargos` passou a invalidar `["edital_provas", editalId]` ao salvar/remover cargo: remover do Quadro I tira da prova (H), e o cartão tem de reler.
+- **Testes:** `edital-provas.test.ts` (8) e `ProvaObjetiva.ui.test.tsx` (21). Falsificados: sem a volta do campo, com "carregando" virando listas vazias, com UPDATE e upsert mandando mais que o campo e sem o "0 linha = recusa", **7** testes caem.
+- **Conferido no navegador local:** áreas criadas, repetida recusada com a mensagem traduzida, reordenação, três provas, cartões com total e "a definir", área em uso recusada nomeando *"nas Provas 1 e 3"*, permanência 200 com duração 180 recusada e o campo de volta ao vazio, e excluir a Prova 1 renumerando a 3 para 2 com os 2 cargos ainda no Quadro I.
+- 🔵 ~~O portão (o selo de erros do Studio) e a prévia ainda leem as tabelas antigas~~ — mudaram na etapa 5 (2026-12-18).
+
+#### Etapa 4 — o arrasto (2026-12-18)
+
+**Decisões do usuário no plano:** **M** — cada soltura grava NA HORA (sem rascunho, ao contrário da Alocação). **N** — tirar da prova: o X do item **e** arrastar de volta para a coluna da esquerda. **O** — cargo arrastado de uma prova para outra muda direto. **P** — o aviso de remover cargo do Quadro I diz de qual prova ele sai.
+
+- **O quadro** (`QuadroDasProvas.tsx`, a seção "Provas" do painel): à esquerda a região "Peças" — **"Cargos sem prova"** (`cargosSemProva`, alfabético; *"Todos os cargos estão em uma prova."* quando não sobra nenhum) e **todas as "Áreas"** (uma área vai a várias provas, então nunca sai da lista); à direita os cartões "Prova N". Dentro do cartão, os cargos (alfabético) e as áreas (ordem do cadastro), cada um arrastável e com X; cada área tem o campo de questões (grava ao sair, só `quantidade_questoes`; vazio = NULL, "a definir").
+- **O que cada arrasto faz** é `resultadoDoArrasto(peça, destino, áreasNasProvas)` em `edital-provas.ts`, função pura: solto na prova → `vincularCargo`/`acrescentarArea`; de uma prova para outra → `moverCargo`/`moverArea` (UPDATE só do `prova_id`; as questões vão junto); na coluna das peças → `tirarCargo`/`tirarArea`; mesmo lugar → `nada`. O cartão só acende quando a ação não é `nada`.
+- 🔴 **Área que já está na prova de destino → `nada`.** É a `edital_prova_areas_prova_area_key` traduzida fielmente (mesma chave, mesma condição), só para não acender nem gerar recusa à toa; quem garante segue sendo o banco.
+- **Gravação:** `aplicarArrasto` é UMA mutação para todas as ações — o INSERT manda `edital_id` (a FK composta confere o mesmo edital), UPDATE/DELETE pedem `.select()` e tratam 0 linha como recusa. Enquanto ela corre, os arrastáveis e os X ficam travados e aparece "Gravando…"; a peça só muda de lugar quando o banco confirma (o quadro desenha o que foi lido).
+- **dnd-kit 6.3.1**, escrito do zero em Editais (não importa os componentes da Alocação), com as quatro armadilhas de `alocacao-candidatos/00-modulo.md`: `useDroppable` em `ColunaDasPecas` e `CartaoDaProva`, nunca no componente que renderiza o `DndContext`; o clone do `DragOverlay` é `VisualDaPeca`, sem `useDraggable`; nada de `transform` na origem. Colisão: `pointerWithin` → `rectIntersection` → `closestCenter` (o teclado não tem ponteiro). Sensores de mouse (distância 5, para o clique no X e no campo não virar arrasto), toque e **teclado**; anúncios e instruções em português.
+- **Decisão P:** `QuadroDeCargos` lê `useProvasDoEdital` e o diálogo de remoção acrescenta *"Ele sai também da Prova N."* (N pela posição). Sem prova, não fala de prova; **enquanto as provas não foram lidas** (ou falharam), diz *"Se ele estiver numa prova objetiva, sai dela também."* — nunca afirma que não há prova.
+- **Testes:** `resultadoDoArrasto` e `cargosSemProva` em `edital-provas.test.ts` (16 no arquivo), `ProvaObjetiva.ui.test.tsx` (27: coluna das peças, X de cargo e de área, questões só da quantidade, zero recusado e campo de volta) e 3 novos em `QuadroDeCargos.ui.test.tsx`. O arrasto em si não roda no jsdom (sem geometria) — por isso a decisão é função pura. Falsificados: sem a regra da área repetida, sem o "muda direto", com o X apagando pelo id errado, com a questão mandando mais campos e com o aviso afirmando "sem prova" antes de ler — **5** testes caem.
+- **Conferido no navegador local, com mouse de verdade:** cargo para a Prova 1, outro para a 2, a coluna dizendo "Todos os cargos estão em uma prova", cargo mudando da 1 para a 2, a mesma área em duas provas, soltar de novo onde já está sem gravar nada, questões 20, zero recusado com o campo voltando a 20, cargo arrastado de volta para a coluna, X tirando cargo, e o aviso do Quadro I com *"Ele sai também da Prova 1."*. Pelo teclado, a peça caiu na prova que o anúncio dizia.
+
+#### Etapa 5 — o documento (2026-12-18, modelo 1.6)
+
+**Decisões do usuário no plano:** **Q** — os tempos saem por extenso, *"3 horas e 30 minutos"*. **R** — no Markdown, o Quadro II sai em **tabela em grade** (a de pipe não aceita quebra de linha na célula). **S** — área que nenhuma prova usa é **erro** do portão.
+
+- **O Quadro II** (`matrizDaProva` em `edital-documento.ts`, fonte `disciplinas` mantida): **Prova · Cargos · uma coluna por área** (ordem do cadastro) **· Total de questões · Mínimo para aprovação**, uma linha por prova. "Prova" é a posição (1, 2…); os cargos, alfabéticos, um por linha na mesma célula (`\n`); área que a prova não usa sai **"—"**; total = soma; mínimo = `minimoParaAprovacao(soma, corte)` com o percentual em pt-BR, `11 (42,5%)`.
+- 🔴 **Pendente, nomeando tudo o que falta** (uma frase, `; `): nenhuma prova; "Prova N sem cargo"; "Prova N sem área"; "Prova N: questões a definir em X"; sem nota de corte na regra geral. Cargo do Quadro I **sem prova** e área sem uso **não** deixam o quadro pendente — o quadro sairia certo para o que tem; quem acusa é o portão.
+- **A quebra é marcada, não adivinhada:** o quadro traz `quebraNaCelula: true`. Só com ela a prévia usa `whitespace-pre-line` (`QuadroDoArtigo`) e o Markdown sai em grade (`tabelaEmGrade` em `edital-markdown.ts`): cada linha da célula vira um parágrafo (linha em branco entre elas), larguras por ponto de código em NFC, separador do cabeçalho com `=` e `:` à direita nas colunas numéricas. Sem a marca, uma quebra perdida segue virando espaço numa tabela de pipe, como sempre. **Conferido com o pandoc 3.6.1**: no Word, cada cargo é um parágrafo dentro da célula e as colunas numéricas saem alinhadas à direita.
+- **O texto (modelo 1.6, `edital-modelo/prova-objetiva.ts`, 43 artigos):** o artigo 0 diz que a prova de cada cargo é a do quadro, *"com as áreas e o número de questões de cada uma, valendo 1 (um) ponto cada questão"*; a legenda do quadro fala de provas e áreas; a aprovação tem **duas variantes** por `prova_permite_zerar_area` — a do Não com *"sem zerar em qualquer uma das áreas"*, a do Sim sem a ressalva; e os três tempos (antes `{{redigir:}}` apontando para `provas_objetivas_config`) viraram `{{campo:prova_duracao}}`, `{{campo:prova_permanencia_minima}}` e `{{campo:prova_tempo_caderno}}`, preenchidos pela regra geral via `formatarDuracao` (`edital-campos.ts`, formato novo `duracao`; zero é "0 minutos", nulo/negativo/fração não entram).
+- **A migration** `20261218224813_modelo_edital_versao_1_6_prova_por_area.sql` foi gerada por `sqlDaTrocaDoCapitulo("prova_objetiva", <md5 da 1.5>, "1.6")` — troca o capítulo inteiro do modelo, guardada pela impressão digital, e o `UPDATE … modelo_versao = '1.6'` mora **dentro** do ramo que troca (a versão só sobe se a troca acontecer). Medido depois do `db reset`: o md5 do capítulo no banco é o do TS, 43 artigos, marcas nas ordens 3 e 4, **388** artigos no modelo.
+- **A regra Sim/Não nova:** `prova_permite_zerar_area` em `edital-regras.ts` (*"Pode zerar uma área"*, respondida em *Da Prova Objetiva → Regra geral do concurso*), lida de `edital_regra_prova_objetiva.permite_zerar_area`. Sem resposta, as duas variantes saem e é pendência, como toda regra.
+- **O portão:** `conferirProvas(dados, cargos)` em `edital-provas.ts`, rodando **uma vez por edital** (não mais por cargo — `conferirProva` deixou de ser chamada por `conferirDoEdital`). Todas são **erro**: sem áreas, sem provas, cargo sem prova (nomeando), prova sem cargo, prova sem área, questões a definir, **área sem prova** (S) e regra geral incompleta (nomeando os campos; permanência ou caderno **zero** não é falta). "Pode zerar" sem resposta não está aqui: é do linter de regras.
+- **Vazio enquanto carrega:** `useQuadrosDoEdital` e `useConferenciasDoEdital` esperam `dados !== undefined` das provas; `useCamposDoEdital` põe a carga das provas no `isLoading` (convenção do arquivo — ⚠️ **com erro de consulta `isLoading` é `false`** e os valores saem sem a regra; quem avisa é a faixa de consulta com erro).
+- **Testes:** Quadro II (6 em `edital-documento.test.ts`), portão (5 em `edital-provas.test.ts` + 2 em `edital-conferencias.test.ts`), `formatarDuracao`, a regra nova, a grade e o controle da pipe, o modelo 1.6 (tempos como campo, as duas variantes), e três de carga — quadros, conferências e campos (este com uma promessa que nunca resolve como resultado do mock: erro **não** simula "carregando" ali). ⚠️ O teste de carga dos quadros **passava verde com a guarda arrancada**: o render quebrado deixava `current` no `undefined` anterior, e só o `Errors 1` do Vitest acusava; hoje ele captura a exceção e afirma `{ linhas: undefined }`. Falsificados: sem a marca de quebra, sem a regra da área sem uso, singular do minuto, negativo aceito, "—" trocado, regra "zerar" ignorando o dado, portão desligado, ressalva tirada da variante, um tempo trocado por outro e as três guardas de carga — **cada um derruba teste**.
+- **Baterias:** `bateria-edital-modelo.sql` — o CASO 12b passou a conferir os textos da 1.6 (até aqui eram os da 1.3, que a 1.6 trocou) e o **CASO 15** novo afirma os 3 campos de tempo, nenhum resto de `provas_objetivas_config`/"disciplina" e as duas variantes; `bateria-edital-regras.sql` CASO 8: **7 capítulos, 42 marcas**, versão ≥ 1.6.
+- **Conferido no navegador local** (edital de conferência, 3 cargos, 3 áreas, 2 provas): com defeitos de propósito, o portão acusou *"Cargo sem prova: Médico PO."*, *"Prova 1: questões a definir em Matemática."*, *"Prova 2 sem cargo."* e *"A área Específica não está em nenhuma prova…"*, e o Quadro II saiu pendente nomeando os dois primeiros; os tempos saíram *"3 horas e 30 minutos"*, *"1 hora"*, *"2 horas"*, e com "Não" só a variante com a ressalva. Corrigido, o quadro saiu com *"Agente PO / Vigia PO"* numa célula, "—" nas áreas não usadas e `11 (42,5%)`/`15 (42,5%)`; com "Sim", a aprovação sem ressalva; o Markdown baixado saiu em grade e o pandoc o converteu para Word com os cargos em parágrafos. Nenhum erro no console.
+- 🔵 ~~O que ainda lê as tabelas antigas (etapa 6)~~ — nada: a etapa 6 tirou os quatro leitores e as tabelas.
+
+#### Etapa 6 — o Anexo I e o desempate pela área (2026-12-18, modelo 1.7)
+
+**Decisões do usuário no plano:** **T** — o texto do modelo troca "disciplina" por "área de prova" no anexo e no desempate (modelo 1.7). **U** — a migration **apaga** as ementas e os critérios por disciplina que existirem, com um `NOTICE` contando (medido antes: **0** linhas no banco local; produção só tem editais de teste). **V** — as ementas do Anexo I saem na **ordem das áreas no cadastro**, e a coluna `conteudo_programatico.ordem` saiu.
+
+- **O banco** (`20261218232939`): `conteudo_programatico.area_id` **NOT NULL** com FK composta `conteudo_programatico_area_fkey` → `edital_areas_prova(id, edital_id)` **RESTRICT**; os índices únicos viraram `conteudo_programatico_comum_key (edital_id, area_id) WHERE cargo_id IS NULL` e `conteudo_programatico_por_cargo_key (edital_id, cargo_id, area_id) WHERE cargo_id IS NOT NULL`; saíram `nome_disciplina`, `ordem` e as CHECKs `chk_conteudo_disciplina`/`chk_conteudo_ordem`. `criterios_desempate.area_id` (nulo) com `criterios_desempate_area_fkey` (composta, RESTRICT) e `chk_desempate_area`: `(criterio_tipo = 'PONTUACAO_DISCIPLINA') = (area_id IS NOT NULL)` — a bicondicional que era de `disciplina_referencia`. O nome interno do tipo segue `PONTUACAO_DISCIPLINA`; o rótulo é *"Maior pontuação na área de prova"*. `provas_disciplinas` e `provas_objetivas_config` **dropadas** (nada as referenciava além dos gatilhos de `updated_at`; o dump e os seeds não as citam — medido).
+- 🔴 **O achado da etapa 1 se manteve: a ementa NÃO pende só da área.** "Conhecimentos Específicos" é UMA área numa prova de vários cargos e a ementa muda por cargo, então a ementa é `(área, escopo)` — comum ou de um cargo. O índice por cargo deixa a mesma área ter uma ementa por cargo (CASO 1 da bateria).
+- 🔵 **O `LESGISLAÇÃO DO SUS` ficou impossível.** Com o nome digitado, o erro do Edital 003 entrava e o linter o pegava pelo par "disciplina sem ementa / ementa sem disciplina". Com a FK composta o nome vem da área, e área de outro edital é recusada pelo banco (CASO 5 do conteúdo, CASO 6 do desempate). `chaveDeDisciplina` (a normalização de acento) saiu com o problema.
+- **Área em uso não se exclui (decisão J estendida):** com ementa ou critério, a FK RESTRICT recusa e `mensagemErroProva` traduz — *"Essa área tem ementa no Conteúdo Programático (Anexo I). Apague ou troque a área da ementa antes de excluí-la."* / *"Essa área é critério de desempate. Tire o critério ou troque a área dele antes de excluí-la."*. ⚠️ Se a área estiver numa prova, o gatilho **PO003** fala antes (roda em `BEFORE DELETE`).
+- **O que segue no linter** (cruza com as provas, não cabe em CHECK; a prova pode ser montada depois):
+  - `conferirConteudo` (`edital-conteudo.ts`), entrada `{ ementas, provas, cargosDoEdital }`: **`area-sem-ementa`** (por cargo: área da prova dele sem ementa comum nem do cargo), **`ementa-comum-sem-prova`**, **`ementa-fora-da-prova`** (três frases: cargo fora do Quadro I, cargo sem prova, prova do cargo sem a área) — todos **erro** —, e **`ementa-repetida-identica`** (aviso). Anexo vazio não acusa; **nenhuma prova com área** também não (quem acusa a prova vazia é `conferirProvas`).
+  - `conferirDesempate`: **`area-sem-prova`** — critério por área que nenhuma prova usa, inaplicável como publicado; pulada enquanto nenhuma prova tem área.
+  - `cargosNasProvas(provas, cargosDoEdital)` dá, por cargo do Quadro I, as áreas da prova dele **na ordem do cadastro**; `coberturaPorCargo` a usa (cargo sem prova fica de fora da cobertura).
+- **O documento:** `ordenarEmentas(ementas, áreas, nomeDoCargo)` em `edital-documento.ts` — área (ordem do cadastro), comum antes da específica, nome do cargo, id. A tela e o Anexo I usam a mesma função. Os blocos do anexo (`BlocoDeConteudo.areas`) levam o **nome da área**; `DadosDosQuadros.disciplinas` saiu.
+- **As telas:** `ConteudoProgramatico` e `CriteriosDeDesempate` leem `useProvasDoEdital` e **esperam as provas** (`!provas` faz parte da espera — sem isso a cobertura diria "monte as provas" e o painel acusaria toda ementa). Seletor de área em cada ementa e em cada critério (ordem do cadastro); sem área nenhuma, a instrução aponta para *Da Prova Objetiva*. A ementa nova nasce com *"Descreva aqui o programa desta área."* (o banco recusa ementa vazia); o critério novo por área nasce com a primeira área do cadastro (o banco recusa sem área).
+- **Saíram:** `MatrizDaProva.tsx`, `useProvaObjetiva.tsx`, `edital-prova.ts` (+ teste; `minimoParaAprovacao` mudou para `edital-provas.ts`, com os testes), `disciplinasParaConteudo` e `DadosDasConferencias.prova`, e `docs/bateria-edital-prova-objetiva.sql` — o que valia dela (a vista de prova) virou `docs/bateria-edital-vista-prova.sql`.
+- **Testes:** `edital-conteudo.test.ts` reescrito (15), `edital-desempate.test.ts` (`area-sem-prova` + 2 controles), `ConteudoProgramatico.ui.test.tsx` novo (3: não diz "cadastre as áreas" enquanto as provas chegam, a instrução sem área, a ementa nova grava `area_id` com o seletor na ordem do cadastro), a ordem do Anexo I pela área em `edital-documento.test.ts`, as duas mensagens das FKs, o portão com anexo e desempate em `edital-conferencias.test.ts`, e o modelo 1.7. **Falsificados** (8): sem a instrução, sem esperar as provas, sem os dois atalhos de "nenhuma prova com área", sem `area-sem-prova`, ordem do anexo sem a área, o texto 1.7 voltando a "disciplina" e a tradução da FK — cada um derruba o seu teste.
+- **Baterias** (rodadas depois do `db reset`, todas as `bateria-edital-*.sql` verdes): `bateria-edital-conteudo.sql` reescrita (19 casos: índices parciais por área, ementa sem área, **área de outro edital recusada pela FK composta**, área com ementa recusada pela FK da ementa, controle de área sem uso saindo); `bateria-edital-desempate.sql` (CASOS 4/4b pela `chk_desempate_area`, 6 área de outro edital, **6b área sem prova ACEITA** — prova de ausência, regra de linter —, 6c área de critério não sai); `bateria-edital-vista-prova.sql` (a vista + CASO 6: as tabelas velhas não existem); `bateria-edital-modelo.sql` CASO 16 (1.7).
+- **Conferido no navegador local** (edital de conferência; ementas criadas na ordem Específica, Matemática, Português): a cobertura por cargo nomeou as áreas; uma ementa comum em Inglês (área sem prova) gerou *"\"Inglês\" tem ementa comum a todos os cargos e não está em nenhuma prova…"*; o critério por área nasceu com Língua Portuguesa e, trocado para Inglês, acusou *"…que não está em nenhuma prova. O critério é inaplicável como publicado."*; excluir Inglês foi recusado com a mensagem da ementa e a área ficou na lista; a prévia do Anexo I saiu **Língua Portuguesa, Matemática, Inglês** (comuns) e depois *CARGO: MÉDICO PO / ESPECÍFICA*, com o texto 1.7 *"por cargo e por área de prova"*; o portão listou as três pendências.
+
 ### 🔵 A matriz da prova é POR CARGO, e a soma tem de fechar (fatia 5)
+
+🔵 **FOI SUBSTITUÍDA** pela prova por ÁREAS e PROVAS (2026-12-18): a tela saiu na etapa 3 e as tabelas (`provas_objetivas_config`, `provas_disciplinas`) foram **dropadas** na etapa 6. O que segue é histórico do desenho por cargo — as composições medidas continuam valendo como dado dos editais.
 
 Os editais dizem *"A Prova Objetiva **para os candidatos às vagas de `<cargo>`** constará de…"*, então a configuração pende de `edital_cargos`. Medido:
 
@@ -1561,6 +1721,8 @@ Os editais dizem *"A Prova Objetiva **para os candidatos às vagas de `<cargo>`*
 
 ### 🔴 O Quadro II: total e mínimo para aprovação (M13, 2026-12-17)
 
+🔵 **O formato MUDOU na etapa 5 da Prova Objetiva nova (2026-12-18, modelo 1.6)** — uma linha por PROVA, cargos numa célula, uma coluna por área; ver "Etapa 5 — o documento". O que segue abaixo descreve o formato da M13 (por cargo × disciplina), que **não é mais gerado**. O mínimo arredondado para cima e a ausência de peso continuam.
+
 O quadro gerado é **Cargo · Disciplina · Questões · Total de questões · Mínimo para aprovação**, uma
 linha por cargo × disciplina, com o total e o mínimo repetidos em cada linha do cargo. As três
 escolhas são do usuário, e cada uma diverge de algo de propósito:
@@ -1572,7 +1734,7 @@ escolhas são do usuário, e cada uma diverge de algo de propósito:
 | mínimo **para cima** | até 17/12 era `Math.round` | o edital diz *"atingir o mínimo de X%"*: com arredondamento comum, 40% de 33 imprimia 13, e 13 acertos são 39,4% |
 
 - **A célula do mínimo** é `25 (50%)`: o número e o percentual de onde ele veio, por cargo. A conta é
-  `minimoParaAprovacao` (`edital-prova.ts`), a mesma que a tela da Matriz mostra — as duas mudaram
+  `minimoParaAprovacao` (`edital-prova.ts`; 🔵 desde a etapa 6 em `edital-provas.ts`), a mesma que a tela da Matriz mostrava — as duas mudaram
   juntas.
 - 🔴 **Cargo com disciplina e SEM total ou SEM nota de corte deixa o quadro inteiro PENDENTE**,
   nomeando os cargos: o mínimo é a regra de aprovação, e sairia "—". A pendência mora **no quadro**
@@ -1630,6 +1792,8 @@ Os três têm a mesma regra de último recurso: quem não apresentar a certidão
 
 ### 🎯 O conteúdo programático, e o SEGUNDO defeito publicado que o módulo acha (fatia 10, 2026-09-17)
 
+🔵 **Desde a etapa 6 da Prova Objetiva nova (2026-12-18) a ementa aponta para a ÁREA por FK composta**, e o cruzamento por nome descrito abaixo (`provas_disciplinas`, `nome_disciplina`, a normalização de acento) **não existe mais** — ver "Etapa 6 — o Anexo I e o desempate pela área". O defeito do 003 continua sendo o porquê; a barreira passou a ser o banco.
+
 No **Edital 003/2026**:
 
 | onde | como está escrito | ocorrências |
@@ -1643,7 +1807,7 @@ No **Edital 003/2026**:
 
 ⚠️ **A comparação ignora acento, caixa e espaço.** Se comparasse cru, o `LESGISLAÇÃO` ainda seria pego — a letra a mais sobrevive a qualquer normalização —, mas `Legislação` × `LEGISLACAO`, que é a divergência mais comum entre corpo e anexo de um PDF, encheria o painel de falso positivo. ⚠️ É o oposto da escolha dos índices do banco, onde a normalização é só de caixa e espaço: **lá é identidade, aqui é busca.**
 
-#### Por que `nome_disciplina` é TEXTO e não FK
+#### 🔵 ~~Por que `nome_disciplina` é TEXTO e não FK~~ (deixou de valer na etapa 6: com as áreas por edital, a FK passou a caber — a ementa comum aponta para a área, não para um cargo)
 
 `provas_disciplinas` pende de `edital_cargo_id` — cada cargo tem a sua linha de "Língua Portuguesa". Uma FK obrigaria toda ementa a pertencer a um cargo, e **a ementa comum não pertence a nenhum**: o Edital 002 escreve no título *"LÍNGUA PORTUGUESA (COMUM A TODOS OS CARGOS)"*. Um catálogo de disciplinas resolveria, ao custo de migrar a fatia 5 — mesmo cálculo do e-mail duplicado da fatia 9, mesma conclusão. O CASO 5 da bateria prova que o banco **aceita** o nome divergente.
 
@@ -2234,13 +2398,13 @@ conteudo_programatico                  -- 🔵 v3 fatia 10 (20260917115000)
   id, edital_id → editais(id) RESTRICT
   cargo_id      uuid → cargos(id) RESTRICT   -- NULL = comum a todos
   aplica_a_todos_os_cargos  boolean NOT NULL
-  nome_disciplina  text NOT NULL   -- TEXTO, não FK; CHECK não-vazio
+  area_id       uuid NOT NULL → edital_areas_prova(id, edital_id) RESTRICT  -- 🔵 etapa 6 (20261218232939);
+                                                                            --    até ali nome_disciplina text + ordem
   texto_ementa     text NOT NULL   -- 🔴 CHECK não-vazio, diferente do artigo da fatia 1
-  ordem            integer         -- CHECK >= 0
   CHECK ((cargo_id IS NULL) = aplica_a_todos_os_cargos)
 
-  UNIQUE (edital_id, lower(btrim(nome_disciplina)))            WHERE cargo_id IS NULL
-  UNIQUE (edital_id, cargo_id, lower(btrim(nome_disciplina)))  WHERE cargo_id IS NOT NULL
+  UNIQUE (edital_id, area_id)            WHERE cargo_id IS NULL      -- conteudo_programatico_comum_key
+  UNIQUE (edital_id, cargo_id, area_id)  WHERE cargo_id IS NOT NULL  -- conteudo_programatico_por_cargo_key
 ```
 
 ```
@@ -2251,9 +2415,9 @@ criterios_desempate                    -- 🔵 v3 fatia 11 (20260917130000)
   lista             text     -- CHECK: GERAL | PCD
   ordem_prioridade  integer  -- CHECK >= 1
   criterio_tipo     text     -- CHECK: o tipo tem de pertencer à lista
-  disciplina_referencia  text  -- TEXTO, não FK
+  area_id  uuid → edital_areas_prova(id, edital_id) RESTRICT  -- 🔵 etapa 6; até ali disciplina_referencia text
   CHECK ((cargo_id IS NULL) = aplica_a_todos_os_cargos)
-  CHECK ((criterio_tipo = 'PONTUACAO_DISCIPLINA') = (disciplina_referencia IS NOT NULL))
+  CHECK ((criterio_tipo = 'PONTUACAO_DISCIPLINA') = (area_id IS NOT NULL))  -- chk_desempate_area
 
   UNIQUE (edital_id, lista, ordem_prioridade)            WHERE cargo_id IS NULL
   UNIQUE (edital_id, lista, cargo_id, ordem_prioridade)  WHERE cargo_id IS NOT NULL
@@ -2261,11 +2425,11 @@ criterios_desempate                    -- 🔵 v3 fatia 11 (20260917130000)
 
 Tipos de `GERAL`: `IDADE_60_MAIS` · `FUNCAO_JURADO` · `PONTUACAO_DISCIPLINA` · `MAIOR_PONTOS_TITULOS` · `MAIOR_IDADE`. De `PCD`: `ARRIMO_FAMILIA` · `MAIS_DEPENDENTES_ATE_21` · `SEM_FONTE_DE_RENDA`.
 
-⚠️ **`disciplina_referencia` é texto pela mesma razão da fatia 10:** `provas_disciplinas` pende de `edital_cargo_id`, e o critério vale para todos os cargos. O CASO 6 prova que o banco aceita nome fora da matriz; quem acusa é o linter.
+🔵 ~~`disciplina_referencia` é texto pela mesma razão da fatia 10~~ — desde a etapa 6 é `area_id` com FK composta: o CASO 6 passou a provar que área de outro edital é **recusada**, e o 6b que área do edital fora de toda prova **entra** (quem acusa é o linter, `area-sem-prova`).
 
 🔴 **Dois índices parciais, não um.** Em Postgres nulos são **distintos**, então um `UNIQUE (edital_id, cargo_id, nome)` deixaria passar duas ementas de "Língua Portuguesa" marcadas como comuns — que é o caso mais provável de digitação duplicada. Mesmo padrão do índice de âncora de `edital_itens`.
 
-⚠️ **Comum e específica com o MESMO nome convivem** (CASO 2d), e é legítimo: o Edital 002 tem *"LÍNGUA PORTUGUESA (comum a todos)"* e também *"DOCENTE I – LÍNGUA PORTUGUESA"*, que é a específica daquele cargo.
+⚠️ **Comum e específica da MESMA área convivem** (CASO 2d), e é legítimo: o Edital 002 tem *"LÍNGUA PORTUGUESA (comum a todos)"* e também *"DOCENTE I – LÍNGUA PORTUGUESA"*, que é a específica daquele cargo.
 
 ⚠️ **`endereco` não tem CHECK de formato, nem para e-mail.** É a decisão de 01/08 (*"dado inválido entra cru; valide na leitura"*), que removeu 4 CHECKs de formato deste repo. O CASO 5e prova que o banco aceita `'isto nao e um email'`; quem acusa é o linter.
 

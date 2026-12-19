@@ -11,7 +11,8 @@
  */
 import { useState } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
-import { useProvaObjetiva } from "@/hooks/useProvaObjetiva";
+import { useProvasDoEdital } from "@/hooks/useProvasDoEdital";
+import type { AreaDoEdital } from "@/lib/edital-provas";
 import { useTitulos } from "@/hooks/useTitulos";
 import { useDesempate, type CriterioGravado } from "@/hooks/useDesempate";
 import {
@@ -28,18 +29,18 @@ import {
 } from "lucide-react";
 
 function LinhaDeCriterio({
-  c, primeiro, ultimo, travado, disciplinas, salvar, remover, mover,
+  c, primeiro, ultimo, travado, areas, salvar, remover, mover,
 }: {
   c: CriterioGravado;
   primeiro: boolean;
   ultimo: boolean;
   travado: boolean;
-  disciplinas: string[];
+  areas: readonly AreaDoEdital[];
   salvar: ReturnType<typeof useDesempate>["salvar"];
   remover: (id: string) => void;
   mover: ReturnType<typeof useDesempate>["mover"];
 }) {
-  const exigeDisciplina = c.criterio_tipo === "PONTUACAO_DISCIPLINA";
+  const exigeArea = c.criterio_tipo === "PONTUACAO_DISCIPLINA";
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
       {/* 🔴 A posição é read-only: ela vem da ordem da lista, como o número do artigo na
@@ -50,25 +51,18 @@ function LinhaDeCriterio({
       </span>
       <span className="min-w-[16rem] flex-1">{rotuloDoCriterio(c.criterio_tipo)}</span>
 
-      {exigeDisciplina && (
+      {exigeArea && (
         <Select
-          value={c.disciplina_referencia ?? ""}
-          onValueChange={(v) => salvar({ id: c.id, disciplina_referencia: v })}
+          value={c.area_id ?? ""}
+          onValueChange={(v) => { if (v !== c.area_id) salvar({ id: c.id, area_id: v }); }}
         >
-          <SelectTrigger className="w-56" aria-label={`Disciplina do ${c.ordem_prioridade}º critério`}>
-            <SelectValue placeholder="Escolha a disciplina" />
+          <SelectTrigger className="w-56" aria-label={`Área do ${c.ordem_prioridade}º critério`}>
+            <SelectValue placeholder="Escolha a área" />
           </SelectTrigger>
           <SelectContent>
-            {/* ⚠️ Só as disciplinas que existem na matriz. Deixar digitar livre aqui
-                reabriria a divergência de nome que o linter existe para achar. */}
-            {disciplinas.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-            {/* Mantém o valor gravado visível mesmo se ele sumiu da matriz — senão o
-                critério pareceria vazio, e o linter acusaria algo invisível. */}
-            {c.disciplina_referencia && !disciplinas.includes(c.disciplina_referencia) && (
-              <SelectItem value={c.disciplina_referencia}>
-                {c.disciplina_referencia} (fora da matriz)
-              </SelectItem>
-            )}
+            {/* 🔵 Desde 2026-12-18 o valor é a ÁREA por FK: o banco só aceita área deste edital,
+                e a divergência de nome que o linter caçava não existe mais. */}
+            {areas.map((a) => <SelectItem key={a.id} value={a.id}>{a.nome}</SelectItem>)}
           </SelectContent>
         </Select>
       )}
@@ -93,12 +87,12 @@ function LinhaDeCriterio({
 }
 
 function Lista({
-  titulo, lista, criterios, disciplinas, travado, salvar, remover, mover,
+  titulo, lista, criterios, areas, travado, salvar, remover, mover,
 }: {
   titulo: string;
   lista: ListaDeDesempate;
   criterios: CriterioGravado[];
-  disciplinas: string[];
+  areas: readonly AreaDoEdital[];
   travado: boolean;
   salvar: ReturnType<typeof useDesempate>["salvar"];
   remover: (id: string) => void;
@@ -111,7 +105,7 @@ function Lista({
   // ⚠️ Só os tipos DESTA lista. O banco também os separa
   // (`chk_desempate_tipo_da_lista`), e oferecer o de outra lista seria pedir uma recusa.
   const disponiveis = TIPOS_DE_CRITERIO.filter(
-    (t) => t.lista === lista && !dela.some((c) => c.criterio_tipo === t.tipo && !t.exigeDisciplina),
+    (t) => t.lista === lista && !dela.some((c) => c.criterio_tipo === t.tipo && !t.exigeArea),
   );
 
   return (
@@ -123,7 +117,7 @@ function Lista({
       <ul className="space-y-1">
         {dela.map((c, i) => (
           <LinhaDeCriterio key={c.id} c={c} primeiro={i === 0} ultimo={i === dela.length - 1}
-            travado={travado} disciplinas={disciplinas} salvar={salvar} remover={remover} mover={mover} />
+            travado={travado} areas={areas} salvar={salvar} remover={remover} mover={mover} />
         ))}
       </ul>
       <div className="flex items-center gap-2">
@@ -144,10 +138,10 @@ function Lista({
               lista,
               criterio_tipo: novo,
               ordem_prioridade: dela.length + 1,
-              // 🔴 A disciplina nasce com a primeira da matriz, não vazia: o banco recusa
-              // `PONTUACAO_DISCIPLINA` sem disciplina (`chk_desempate_disciplina`), e um
-              // botão que sempre falha é pior que um valor que o usuário troca.
-              disciplina_referencia: def.exigeDisciplina ? (disciplinas[0] ?? null) : null,
+              // 🔴 A área nasce com a primeira do cadastro, não vazia: o banco recusa
+              // `PONTUACAO_DISCIPLINA` sem área (`chk_desempate_area`), e um botão que sempre
+              // falha é pior que um valor que o usuário troca.
+              area_id: def.exigeArea ? (areas[0]?.id ?? null) : null,
             });
             setNovo("");
           }}>
@@ -162,16 +156,17 @@ function Lista({
 export function CriteriosDeDesempate({ editalId }: { editalId: string }) {
   const { cargosDoEdital } = useEditalCargos(editalId);
   const ids = cargosDoEdital.map((c) => c.id);
-  const { disciplinas } = useProvaObjetiva(ids);
+  const { dados: provas } = useProvasDoEdital(editalId);
   const { itens: titulos } = useTitulos(editalId, ids);
   const { criterios, isLoading, salvar, remover, mover, isMexendo } = useDesempate(editalId);
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Carregando os critérios…</p>;
+  // 🔴 As áreas fazem parte da espera: sem elas o seletor sairia vazio e "maior pontuação na
+  // área" nasceria sem área — recusada pelo banco.
+  if (isLoading || !provas) return <p className="text-sm text-muted-foreground">Carregando os critérios…</p>;
 
   // A MESMA entrada que o portão da exportação monta — ver `edital-conferencias.ts`.
-  const entrada = entradaDoDesempate({ criterios, disciplinas, titulos });
-  const nomes = [...entrada.disciplinasDaProva];
-  const avisos = conferirDesempate(entrada);
+  const avisos = conferirDesempate(entradaDoDesempate({ criterios, provas, titulos }));
+  const semAreas = provas.areas.length === 0;
 
   return (
     <Card>
@@ -189,20 +184,20 @@ export function CriteriosDeDesempate({ editalId }: { editalId: string }) {
           quem aplica os critérios é a correção da prova.
         </p>
 
-        {nomes.length === 0 && (
+        {semAreas && (
           <p className="text-xs text-amber-700">
-            A matriz da prova ainda está vazia. Preencha o capítulo{" "}
-            <strong>Da Prova Objetiva</strong> para escolher as disciplinas do desempate.
+            Nenhuma área de prova cadastrada. Cadastre as áreas no capítulo{" "}
+            <strong>Da Prova Objetiva</strong> para desempatar por pontuação numa área.
           </p>
         )}
 
         <Lista titulo="Ampla concorrência e cotas raciais" lista="GERAL"
-          criterios={criterios} disciplinas={nomes} travado={isMexendo}
+          criterios={criterios} areas={provas.areas} travado={isMexendo}
           salvar={salvar} remover={remover} mover={mover} />
 
         <div className="border-t pt-3">
           <Lista titulo="Pessoas com deficiência (Leis Municipais 3.113/94 e 3.221/95)" lista="PCD"
-            criterios={criterios} disciplinas={nomes} travado={isMexendo}
+            criterios={criterios} areas={provas.areas} travado={isMexendo}
             salvar={salvar} remover={remover} mover={mover} />
         </div>
 

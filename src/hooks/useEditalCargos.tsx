@@ -91,6 +91,8 @@ export function useEditalCargos(editalId: string | undefined) {
   const invalidarComAtribuicoes = () => {
     invalidar();
     queryClient.invalidateQueries({ queryKey: ["edital_cargo_atribuicoes", editalId] });
+    // Remover o cargo o tira da prova (CASCADE, decisão H da Prova Objetiva nova).
+    queryClient.invalidateQueries({ queryKey: ["edital_provas", editalId] });
   };
 
   /**

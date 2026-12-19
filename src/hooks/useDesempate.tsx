@@ -32,7 +32,7 @@ export function useDesempate(editalId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("criterios_desempate")
-        .select("id, lista, ordem_prioridade, criterio_tipo, disciplina_referencia, cargo_id, aplica_a_todos_os_cargos")
+        .select("id, lista, ordem_prioridade, criterio_tipo, area_id, cargo_id, aplica_a_todos_os_cargos")
         .eq("edital_id", editalId!)
         .order("ordem_prioridade", { ascending: true });
       if (error) throw error;
@@ -44,8 +44,10 @@ export function useDesempate(editalId: string | undefined) {
   const erro = (e: { message: string }) => {
     const m = /criterios_desempate_(geral|cargo)_ordem_key/.test(e.message)
       ? "Já existe um critério nesta posição — um desempate não pode ter dois critérios empatados."
-      : /chk_desempate_disciplina/.test(e.message)
-        ? "Escolha a disciplina do critério. Um desempate por pontuação sem dizer em quê é inaplicável."
+      : /chk_desempate_area/.test(e.message)
+        ? "Escolha a área do critério. Um desempate por pontuação sem dizer em quê é inaplicável."
+        : /criterios_desempate_area_fkey/.test(e.message)
+          ? "Essa área não é deste edital (ou foi excluída). Recarregue a página."
         : /chk_desempate_tipo_da_lista/.test(e.message)
           ? "Este critério pertence à outra lista."
           : e.message;

@@ -20,7 +20,6 @@ import {
   cargosComTaxa,
   cargosParaInvestidura,
   conferenciasDoEdital,
-  disciplinasParaConteudo,
   entradaDasAcoes,
   entradaDoDesempate,
   type DadosDasConferencias,
@@ -49,7 +48,17 @@ const EC = {
 const dados = (p: Partial<DadosDasConferencias> = {}): DadosDasConferencias => ({
   cargosDoEdital: [EC],
   etapas: [],
-  prova: { configs: [], disciplinas: [] },
+  // Uma prova coerente: o ENFERMEIRO numa prova com uma área e a regra geral completa.
+  provas: {
+    areas: [{ id: "ar1", nome: "Português", ordem: 0 }],
+    provas: [{ id: "p1", ordem: 0 }],
+    cargosNasProvas: [{ id: "v1", prova_id: "p1", edital_cargo_id: "ec1" }],
+    areasNasProvas: [{ id: "x1", prova_id: "p1", area_id: "ar1", quantidade_questoes: 40 }],
+    regra: {
+      duracao_minutos: 180, tempo_minimo_permanencia_minutos: 60, tempo_minimo_levar_caderno_minutos: 120,
+      nota_corte_percentual: 50, permite_zerar_area: false,
+    },
+  },
   titulos: { config: null, itens: [] },
   distribuicao: [],
   documentosDeInvestidura: [],
@@ -130,16 +139,21 @@ describe("conferenciasDoEdital", () => {
     for (const x of a) expect(x.mensagem.startsWith("ENFERMEIRO: ")).toBe(true);
   });
 
-  it("matriz da prova: por cargo, com o nome na frente (a mensagem original não o tem)", () => {
-    const d = dados({
-      prova: {
-        configs: [{ edital_cargo_id: "ec1", total_questoes: 40, duracao_minutos: 180, tempo_minimo_permanencia_minutos: 60, tempo_minimo_levar_caderno_minutos: 120, nota_corte_percentual: 50, permite_zerar_disciplina: false }],
-        disciplinas: [],
-      },
-    });
-    const a = conferenciasDoEdital(ligados("prova_objetiva"), d);
-    expect(a).toMatchObject([{ regra: "prova-sem-disciplinas" }]);
-    expect(a[0].mensagem).toBe("ENFERMEIRO: A prova declara 40 questões e nenhuma disciplina foi definida.");
+  it("🔵 prova objetiva (1.6): conferida do EDITAL inteiro pelas tabelas novas, não mais por cargo", () => {
+    // ENFERMEIRO no Quadro I e nenhuma área, prova ou regra.
+    const vazio = { areas: [], provas: [], cargosNasProvas: [], areasNasProvas: [], regra: null };
+    const a = conferenciasDoEdital(ligados("prova_objetiva"), dados({ provas: vazio }));
+    expect(a.map((x) => [x.capitulo, x.regra])).toEqual([
+      ["prova_objetiva", "prova-sem-areas"],
+      ["prova_objetiva", "prova-sem-provas"],
+      ["prova_objetiva", "cargo-sem-prova"],
+      ["prova_objetiva", "regra-geral-incompleta"],
+    ]);
+  });
+
+  it("controle: capítulo da prova desligado não confere nada", () => {
+    const vazio = { areas: [], provas: [], cargosNasProvas: [], areasNasProvas: [], regra: null };
+    expect(conferenciasDoEdital(ligados(), dados({ provas: vazio })).filter((x) => x.capitulo === "prova_objetiva")).toEqual([]);
   });
 
   it("🔴 ações afirmativas: a regra da LACTANTE é de condições especiais; a do LAUDO, de vagas PCD", () => {
@@ -198,14 +212,6 @@ describe("as entradas extraídas dos painéis", () => {
     expect(nomeDoCargo([EC], "outro")).toBe(CARGO_FORA_DO_EDITAL);
   });
 
-  it("disciplina de cargo fora do edital não entra no conteúdo", () => {
-    const r = disciplinasParaConteudo(
-      [{ edital_cargo_id: "ec1", nome_disciplina: "SUS" }, { edital_cargo_id: "outro", nome_disciplina: "X" }],
-      [EC],
-    );
-    expect(r).toEqual([{ edital_cargo_id: "ec1", cargo_id: "c1", nomeDoCargo: "ENFERMEIRO", nome_disciplina: "SUS" }]);
-  });
-
   it("a data da prova é a PRIMEIRA data da etapa prova_objetiva", () => {
     const e = entradaDasAcoes({
       pcd: null,
@@ -215,9 +221,40 @@ describe("as entradas extraídas dos painéis", () => {
     expect(e.dataDaProva).toBe("2026-09-20");
   });
 
-  it("desempate: nomes de disciplina sem repetição; título conta como prova de títulos", () => {
-    const e = entradaDoDesempate({ criterios: [], disciplinas: [{ nome_disciplina: "SUS" }, { nome_disciplina: "SUS" }], titulos: [{}] });
-    expect(e).toEqual({ criterios: [], disciplinasDaProva: ["SUS"], temProvaDeTitulos: true });
+  it("desempate: as áreas do edital e as usadas por prova, sem repetição; título conta como prova de títulos", () => {
+    const e = entradaDoDesempate({
+      criterios: [],
+      provas: {
+        areas: [{ id: "a1", nome: "SUS", ordem: 0 }, { id: "a2", nome: "Inglês", ordem: 1 }],
+        areasNasProvas: [
+          { id: "x1", prova_id: "p1", area_id: "a1", quantidade_questoes: 5 },
+          { id: "x2", prova_id: "p2", area_id: "a1", quantidade_questoes: 5 },
+        ],
+      },
+      titulos: [{}],
+    });
+    expect(e).toEqual({
+      criterios: [],
+      areas: [{ id: "a1", nome: "SUS", ordem: 0 }, { id: "a2", nome: "Inglês", ordem: 1 }],
+      areasEmProva: ["a1"],
+      temProvaDeTitulos: true,
+    });
+  });
+
+  it("🔵 etapa 6: o Anexo I e o desempate são conferidos pelas ÁREAS das provas, no portão", () => {
+    const d = dados({
+      ementas: [{ id: "e1", cargo_id: null, aplica_a_todos_os_cargos: true, area_id: "ar-x", texto_ementa: "T." }],
+      provas: { ...dados().provas, areas: [...dados().provas.areas, { id: "ar-x", nome: "Inglês", ordem: 1 }] },
+      criteriosDeDesempate: [
+        { id: "c1", lista: "GERAL", ordem_prioridade: 1, criterio_tipo: "PONTUACAO_DISCIPLINA", area_id: "ar-x", cargo_id: null, aplica_a_todos_os_cargos: true },
+        { id: "c2", lista: "GERAL", ordem_prioridade: 2, criterio_tipo: "MAIOR_IDADE", area_id: null, cargo_id: null, aplica_a_todos_os_cargos: true },
+      ],
+    });
+    expect(regras(ligados("anexos", "desempate_e_resultado"), d)).toEqual([
+      ["desempate_e_resultado", "area-sem-prova"],
+      ["anexos", "area-sem-ementa"],
+      ["anexos", "ementa-comum-sem-prova"],
+    ]);
   });
 
   it("cotas sem total declarado: nada a conferir", () => {

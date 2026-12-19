@@ -11,8 +11,10 @@
  * e o 12.2 repete tudo para **Agentes de Combate às Endemias**, com os mesmos números. Num
  * edital de três cargos seriam três itens; num de oito, oito.
  *
- * É exatamente o que o **quadro gerado** resolve: a matriz vem de `provas_disciplinas`, uma
- * linha por cargo × disciplina. O modelo leva **um** item apontando para o quadro.
+ * É exatamente o que o **quadro gerado** resolve: desde a 1.6 uma linha por PROVA, com os
+ * cargos dela numa célula e uma coluna por área (até a 1.5, `provas_disciplinas`, uma linha
+ * por cargo × disciplina — tabela que saiu em 2026-12-18). O modelo leva **um** item
+ * apontando para o quadro.
  *
  * ⚠️ E o 12.2 do 004 tem um parêntese que nunca fecha — *"30 (trinta questões"*.
  *
@@ -32,20 +34,16 @@
  * **12.10 a 12.15**, a faixa que exige documento com foto e trata da perda dele. Virou
  * `{{item:documentos_no_dia}} a {{item:perda_do_documento}}`.
  *
- * ── ⏳ O que NÃO virou campo, e o motivo é uma regra do módulo ─────────────────────────
+ * ── 🔵 Os tempos e a nota de corte (modelo 1.6, 2026-12-18) ──────────────────────────
  *
- * Duração da prova, tempo mínimo de permanência, tempo para levar o caderno e nota de corte
- * moram em `provas_objetivas_config`, cuja PK é **`edital_cargo_id`** — são valores **por
- * cargo**. E `{{campo:}}` é escalar e por edital: qualificador por cargo foi medido e
- * rejeitado, porque valor que varia por cargo nunca aparece em frase nos três editais reais.
- *
- * Os três tempos ficam como `{{redigir:}}`, **nomeando de onde o número sai**: o quadro não os
- * rende. 🔵 **A nota de corte, sim, desde a versão 1.3 (M13, 2026-12-17):** o quadro passou a
- * trazer total de questões e mínimo para aprovação por cargo, e perdeu a coluna de peso. Os
- * três artigos que falavam dele seguiram: *"pelo peso por questão indicados no quadro"* virou
- * *"valendo 1 (um) ponto cada uma"* (a frase dos três publicados), e *"a pontuação mínima
- * indicada para o seu cargo"* — que nenhum quadro indicava — virou *"o mínimo de questões
- * indicado para o seu cargo no quadro deste capítulo"*. Peso ≠ 1 é erro em `conferirProva`.
+ * Até a 1.5 duração, permanência, caderno e corte moravam em `provas_objetivas_config`, POR
+ * CARGO — e `{{campo:}}` é escalar e por edital, então os três tempos ficavam `{{redigir:}}`.
+ * Na Prova Objetiva nova eles são a **regra geral do concurso**, uma por edital (decisão B do
+ * usuário, tabela `edital_regra_prova_objetiva`), e viraram `{{campo:prova_duracao}}`,
+ * `{{campo:prova_permanencia_minima}}` e `{{campo:prova_tempo_caderno}}` ("3 horas e 30
+ * minutos", decisão Q). A nota de corte segue no quadro, como mínimo de cada prova (desde a 1.3,
+ * M13, era por cargo). "Sem zerar em qualquer uma das áreas" virou variante pela regra Sim/Não
+ * `prova_permite_zerar_area`.
  *
  * ── ⚠️ Correções de transcrição ──────────────────────────────────────────────────────
  *
@@ -65,17 +63,21 @@ import type { CapituloDoModelo } from "@/lib/edital-modelo/tipos";
 export const PROVA_OBJETIVA: CapituloDoModelo = {
   chave: "prova_objetiva",
   fonte: "Edital 004/2026, capítulo 12, transcrito em 2026-09-19",
-  artigosEsperados: 42,
+  artigosEsperados: 43,
   artigosNaFonte: 43,
   porQueDiverge:
     "Os itens 12.1 e 12.2 são a mesma frase repetida por cargo, com a composição que o quadro " +
-    "gerado já rende a partir de `provas_disciplinas` — viram um item só, apontando para ele.",
+    "gerado já rende — viram um item só, apontando para ele. 🔵 Desde a 1.6 a aprovação tem duas " +
+    "variantes por \"Pode zerar uma área?\" e só uma sai no documento.",
   camposUsados: [
     "natureza_juridica",
     "entidade_executora",
     "site_oficial",
     "cronograma_prova_objetiva",
     "cronograma_comprovante_local_prova",
+    "prova_duracao",
+    "prova_permanencia_minima",
+    "prova_tempo_caderno",
   ],
   ancorasPublicadas: ["documentos_no_dia", "perda_do_documento"],
   ancorasConsumidas: [],
@@ -84,17 +86,20 @@ export const PROVA_OBJETIVA: CapituloDoModelo = {
       tipo: "item",
       nivel: 0,
       texto:
-        "A prova objetiva de cada cargo é composta pelas disciplinas e pelo número de questões " +
-        "indicados no quadro deste capítulo, valendo 1 (um) ponto cada uma.",
+        "A prova objetiva de cada cargo é a indicada no quadro deste capítulo, com as áreas e o " +
+        "número de questões de cada uma, valendo 1 (um) ponto cada questão.",
     },
     {
-      // O segundo `quadro` gerado do modelo. A matriz vem de `provas_disciplinas`, uma linha por
-      // cargo × disciplina — e é ela que torna o 12.1/12.2 repetido por cargo desnecessário.
+      // O segundo `quadro` gerado do modelo. 🔵 Desde a 1.6 (2026-12-18): uma linha POR PROVA,
+      // com os cargos dela, uma coluna por área do edital, total e mínimo — das tabelas
+      // `edital_provas`/`edital_prova_*` (a fonte segue chamada "disciplinas"). É ele que torna
+      // o 12.1/12.2 repetido por cargo desnecessário.
       tipo: "quadro",
       nivel: 0,
       quadroFonte: "disciplinas",
       texto:
-        "Número de questões por disciplina, total de questões e mínimo para aprovação, por cargo. " +
+        "Provas objetivas: cargos, número de questões por área, total de questões e mínimo para " +
+        "aprovação. " +
         "O conteúdo programático sobre o qual as questões se baseiam segue como anexo deste Edital.",
     },
     {
@@ -107,9 +112,20 @@ export const PROVA_OBJETIVA: CapituloDoModelo = {
     {
       tipo: "item",
       nivel: 0,
+      // 🔵 1.6: a frase muda com "Pode zerar uma área?" (regra geral do concurso). Não → com o
+      // "sem zerar"; Sim → sem ele. Sem resposta, as duas ficam e o portão acusa (modelo 1.4).
+      soComRegra: "!prova_permite_zerar_area",
       texto:
-        "Será considerado aprovado o candidato que atingir o mínimo de questões indicado para o seu " +
-        "cargo no quadro deste capítulo, **sem zerar em qualquer uma das áreas**.",
+        "Será considerado aprovado o candidato que atingir o mínimo de questões indicado para a " +
+        "prova do seu cargo no quadro deste capítulo, **sem zerar em qualquer uma das áreas**.",
+    },
+    {
+      tipo: "item",
+      nivel: 0,
+      soComRegra: "prova_permite_zerar_area",
+      texto:
+        "Será considerado aprovado o candidato que atingir o mínimo de questões indicado para a " +
+        "prova do seu cargo no quadro deste capítulo.",
     },
     {
       tipo: "item",
@@ -293,24 +309,23 @@ export const PROVA_OBJETIVA: CapituloDoModelo = {
       tipo: "item",
       nivel: 0,
       texto:
-        "O tempo máximo de duração da prova objetiva é de {{redigir:a duração da prova, como " +
-        "configurada para este cargo em `provas_objetivas_config`}}.",
+        "O tempo máximo de duração da prova objetiva é de {{campo:prova_duracao}}.",
     },
     {
       tipo: "item",
       nivel: 0,
       texto:
-        "O candidato só poderá deixar a sala depois de {{redigir:o tempo mínimo de permanência, " +
-        "como configurado para este cargo em `provas_objetivas_config`}} do início da prova, " +
+        "O candidato só poderá deixar a sala depois de {{campo:prova_permanencia_minima}} do " +
+        "início da prova, " +
         "entregando ao fiscal a folha de respostas e o caderno de questões.",
     },
     {
       tipo: "item",
       nivel: 0,
       texto:
-        "O candidato só poderá levar o caderno de questões depois de {{redigir:o tempo mínimo " +
-        "para levar o caderno, como configurado para este cargo em `provas_objetivas_config`}} " +
-        "do início da prova, mediante a entrega da folha de respostas ao fiscal.",
+        "O candidato só poderá levar o caderno de questões depois de " +
+        "{{campo:prova_tempo_caderno}} do início da prova, mediante a entrega da folha de " +
+        "respostas ao fiscal.",
     },
     {
       tipo: "item",

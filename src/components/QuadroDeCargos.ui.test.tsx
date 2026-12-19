@@ -223,4 +223,37 @@ describe("QuadroDeCargos — remover pede confirmação (decisão F, 2026-12-18)
     expect(dialogo).toHaveTextContent("todas as atribuições");
     expect(dialogo).not.toHaveTextContent(/as 0 atribuições/);
   });
+
+  it("🔴 P: cargo numa prova — o diálogo diz de QUAL prova ele sai (o número é a posição)", async () => {
+    setTableResult("edital_provas", { data: [{ id: "p-z", ordem: 5 }, { id: "p-y", ordem: 1 }], error: null });
+    setTableResult("edital_prova_cargos", { data: [{ id: "v1", prova_id: "p-z", edital_cargo_id: "ec-1" }], error: null });
+    const user = userEvent.setup();
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await waitFor(() => expect(supabaseMock.from).toHaveBeenCalledWith("edital_prova_cargos"));
+    await clicarNoLixo(user);
+    const dialogo = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(dialogo).toHaveTextContent("Ele sai também da Prova 2."));
+  });
+
+  it("controle: cargo sem prova — o diálogo não fala de prova", async () => {
+    setTableResult("edital_provas", { data: [], error: null });
+    setTableResult("edital_prova_cargos", { data: [], error: null });
+    const user = userEvent.setup();
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await waitFor(() => expect(supabaseMock.from).toHaveBeenCalledWith("edital_prova_cargos"));
+    await clicarNoLixo(user);
+    const dialogo = await screen.findByRole("alertdialog");
+    // Enquanto carrega, o diálogo fala "se estiver numa prova"; lido, não fala de prova nenhuma.
+    await waitFor(() => expect(dialogo).not.toHaveTextContent(/prova/i));
+    expect(dialogo).toHaveTextContent("importa o que o cadastro tiver agora.");
+  });
+
+  it("🔴 provas sem ler (falha): o diálogo NÃO afirma que não há prova", async () => {
+    setTableResult("edital_prova_cargos", { data: null, error: erroPostgrest("XX000", "boom") });
+    const user = userEvent.setup();
+    renderWithProviders(<QuadroDeCargos editalId="ed-1" />);
+    await clicarNoLixo(user);
+    const dialogo = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(dialogo).toHaveTextContent("Se ele estiver numa prova objetiva, sai dela também."));
+  });
 });

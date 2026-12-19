@@ -1,15 +1,18 @@
 -- ─────────────────────────────────────────────────────────────────────────────────────
 -- Bateria — Editais v3, fatia 11: critérios de desempate
--- migration 20260917130000_editais_desempate_e_resultado
+-- migrations 20260917130000_editais_desempate_e_resultado e 🔵 20261218232939 (o critério
+-- aponta para a ÁREA de prova; etapa 6 da Prova Objetiva nova)
 -- ─────────────────────────────────────────────────────────────────────────────────────
 --
 -- 🔴 O CASO 4 é o que o roadmap pedia explicitamente: "critério PONTUACAO_DISCIPLINA sem
 -- disciplina tem de ser recusado PELO BANCO". Não é validação de tela — um critério
 -- "maior pontuação em ___" sai publicado como item em branco na ordem de desempate.
+-- 🔵 Desde 2026-12-18 a "disciplina" é a ÁREA (`area_id`), e a CHECK é `chk_desempate_area`.
 --
--- ⚠️ O cruzamento do nome da disciplina contra a matriz da prova NÃO se testa aqui: é
--- comparação entre tabelas e mora em `src/lib/edital-desempate.ts`. O CASO 6 prova a
--- ausência — o banco aceita nome que a matriz não conhece.
+-- 🔵 Até 2026-12-18 o CASO 6 provava a AUSÊNCIA: o banco aceitava nome que a matriz não
+-- conhecia. Com a FK composta `(area_id, edital_id)` ele virou o oposto — área de outro edital
+-- é recusada. O que segue no linter (`src/lib/edital-desempate.ts`) é a área existir no edital
+-- e NENHUMA prova usá-la (`area-sem-prova`).
 --
 -- Rodar:  docker exec -i <supabase_db> psql -U postgres -d postgres < docs/bateria-edital-desempate.sql
 
@@ -27,6 +30,7 @@ GROUP BY c.relname, c.relrowsecurity, c.oid;
 DO $$
 DECLARE
   v_ed uuid; v_cargo uuid; v_con text; v_admin uuid; v_comum uuid; v_n int; v_ordens text;
+  v_esp uuid; v_ped uuid; v_lp uuid; v_solta uuid; v_lp_outro uuid; v_outro uuid;
 BEGIN
   SELECT user_id INTO v_admin FROM public.user_roles WHERE role='admin'::app_role LIMIT 1;
   SELECT u.id INTO v_comum FROM auth.users u
@@ -37,16 +41,23 @@ BEGIN
   INSERT INTO public.editais (nome) VALUES ('ZZZ bateria desempate ' || gen_random_uuid())
     RETURNING id INTO v_ed;
   INSERT INTO public.cargos (nome) VALUES ('BATERIA DES DOCENTE I') RETURNING id INTO v_cargo;
+  INSERT INTO public.edital_areas_prova (edital_id, nome) VALUES (v_ed, 'Conhecimentos Específicos') RETURNING id INTO v_esp;
+  INSERT INTO public.edital_areas_prova (edital_id, nome) VALUES (v_ed, 'Conhecimentos Pedagógicos') RETURNING id INTO v_ped;
+  INSERT INTO public.edital_areas_prova (edital_id, nome) VALUES (v_ed, 'Língua Portuguesa') RETURNING id INTO v_lp;
+  INSERT INTO public.edital_areas_prova (edital_id, nome) VALUES (v_ed, 'Área solta') RETURNING id INTO v_solta;
+  INSERT INTO public.editais (nome) VALUES ('ZZZ bateria desempate outro ' || gen_random_uuid())
+    RETURNING id INTO v_outro;
+  INSERT INTO public.edital_areas_prova (edital_id, nome) VALUES (v_outro, 'Língua Portuguesa') RETURNING id INTO v_lp_outro;
 
   -- ══ ⭐ CONTROLE POSITIVO: a ordem do Edital 002, item 14.5.1 ═══════════════════════
   -- As duas preferências legais (14.2 e 14.3) e depois os 5 critérios da lista.
   INSERT INTO public.criterios_desempate
-    (edital_id, aplica_a_todos_os_cargos, lista, ordem_prioridade, criterio_tipo, disciplina_referencia) VALUES
+    (edital_id, aplica_a_todos_os_cargos, lista, ordem_prioridade, criterio_tipo, area_id) VALUES
     (v_ed, true, 'GERAL', 1, 'IDADE_60_MAIS', NULL),
     (v_ed, true, 'GERAL', 2, 'FUNCAO_JURADO', NULL),
-    (v_ed, true, 'GERAL', 3, 'PONTUACAO_DISCIPLINA', 'Conhecimentos Específicos'),
-    (v_ed, true, 'GERAL', 4, 'PONTUACAO_DISCIPLINA', 'Conhecimentos Pedagógicos'),
-    (v_ed, true, 'GERAL', 5, 'PONTUACAO_DISCIPLINA', 'Língua Portuguesa'),
+    (v_ed, true, 'GERAL', 3, 'PONTUACAO_DISCIPLINA', v_esp),
+    (v_ed, true, 'GERAL', 4, 'PONTUACAO_DISCIPLINA', v_ped),
+    (v_ed, true, 'GERAL', 5, 'PONTUACAO_DISCIPLINA', v_lp),
     (v_ed, true, 'GERAL', 6, 'MAIOR_PONTOS_TITULOS', NULL),
     (v_ed, true, 'GERAL', 7, 'MAIOR_IDADE', NULL);
   SELECT string_agg(ordem_prioridade::text, ',' ORDER BY ordem_prioridade) INTO v_ordens
@@ -114,26 +125,26 @@ BEGIN
     INSERT INTO public.criterios_desempate
       (edital_id, aplica_a_todos_os_cargos, lista, ordem_prioridade, criterio_tipo)
     VALUES (v_ed, true, 'GERAL', 8, 'PONTUACAO_DISCIPLINA');
-    RAISE NOTICE 'CASO 4 🔴 FALHOU — "maior pontuação em ___" entrou sem a disciplina';
+    RAISE NOTICE 'CASO 4 🔴 FALHOU — "maior pontuação em ___" entrou sem a área';
   EXCEPTION WHEN check_violation THEN
     GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
-    RAISE NOTICE 'CASO 4 (disciplina obrigatória) RECUSADA por %  %', v_con,
-      CASE WHEN v_con='chk_desempate_disciplina' THEN 'OK — e é CHECK, não validação de tela'
+    RAISE NOTICE 'CASO 4 (área obrigatória) RECUSADA por %  %', v_con,
+      CASE WHEN v_con='chk_desempate_area' THEN 'OK — e é CHECK, não validação de tela'
            ELSE '🔴 outra regra' END;
   END;
 
-  -- CASO 4b — 🔴 E O OUTRO LADO DA BICONDICIONAL: disciplina num critério que não é de
-  -- disciplina. "Maior idade — Língua Portuguesa" não quer dizer nada, e a tela
-  -- renderizaria as duas coisas sem erro.
+  -- CASO 4b — 🔴 E O OUTRO LADO DA BICONDICIONAL: área num critério que não é de área.
+  -- "Maior idade — Língua Portuguesa" não quer dizer nada, e a tela renderizaria as duas
+  -- coisas sem erro.
   BEGIN
     INSERT INTO public.criterios_desempate
-      (edital_id, aplica_a_todos_os_cargos, lista, ordem_prioridade, criterio_tipo, disciplina_referencia)
-    VALUES (v_ed, true, 'GERAL', 8, 'MAIOR_IDADE', 'Língua Portuguesa');
-    RAISE NOTICE 'CASO 4b 🔴 FALHOU — disciplina num critério que não a usa';
+      (edital_id, aplica_a_todos_os_cargos, lista, ordem_prioridade, criterio_tipo, area_id)
+    VALUES (v_ed, true, 'GERAL', 8, 'MAIOR_IDADE', v_lp);
+    RAISE NOTICE 'CASO 4b 🔴 FALHOU — área num critério que não a usa';
   EXCEPTION WHEN check_violation THEN
     GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
-    RAISE NOTICE 'CASO 4b (disciplina onde não cabe) RECUSADA por %  %', v_con,
-      CASE WHEN v_con='chk_desempate_disciplina' THEN 'OK — a CHECK é BICONDICIONAL'
+    RAISE NOTICE 'CASO 4b (área onde não cabe) RECUSADA por %  %', v_con,
+      CASE WHEN v_con='chk_desempate_area' THEN 'OK — a CHECK é BICONDICIONAL'
            ELSE '🔴 outra regra' END;
   END;
 
@@ -172,16 +183,39 @@ BEGIN
     RAISE NOTICE 'CASO 5c (lista fora do domínio) RECUSADA  OK';
   END;
 
-  -- ══ 🔴 PROVA DE AUSÊNCIA ══════════════════════════════════════════════════════════
-  -- CASO 6 — disciplina que a matriz da prova NÃO conhece ENTRA.
-  -- Barrar isso exigiria FK para `provas_disciplinas`, que pende de `edital_cargo_id` e
-  -- obrigaria todo critério a ter cargo — quebrando a lista comum, que é o que os três
-  -- editais publicam. Quem acusa é `edital-desempate.ts`. Se alguém puser a FK, este caso
-  -- avisa.
+  -- ══ 🔵 A ÁREA É DO EDITAL — o banco barra; a "fora da prova" segue no linter ══════
+  -- CASO 6 — área de OUTRO edital é recusada pela FK composta. 🔵 Até 2026-12-18 este caso
+  -- provava o oposto: "disciplina que a matriz NÃO conhece ENTRA".
+  BEGIN
+    INSERT INTO public.criterios_desempate
+      (edital_id, aplica_a_todos_os_cargos, lista, ordem_prioridade, criterio_tipo, area_id)
+    VALUES (v_ed, true, 'GERAL', 9, 'PONTUACAO_DISCIPLINA', v_lp_outro);
+    RAISE NOTICE 'CASO 6 🔴 FALHOU — critério apontou para área de outro edital';
+  EXCEPTION WHEN foreign_key_violation THEN
+    GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 6 (área de outro edital) RECUSADA por %  %', v_con,
+      CASE WHEN v_con='criterios_desempate_area_fkey' THEN 'OK — a FK composta' ELSE '🔴 outra regra' END;
+  END;
+
+  -- CASO 6b — ⭐ PROVA DE AUSÊNCIA que continua: área DO edital mas em prova nenhuma ENTRA.
+  -- Barrar isso exigiria cruzar com `edital_prova_areas`, e a prova pode ser montada depois.
+  -- Quem acusa é `edital-desempate.ts` (`area-sem-prova`). Se alguém puser a regra no banco,
+  -- este caso avisa.
   INSERT INTO public.criterios_desempate
-    (edital_id, aplica_a_todos_os_cargos, lista, ordem_prioridade, criterio_tipo, disciplina_referencia)
-  VALUES (v_ed, true, 'GERAL', 9, 'PONTUACAO_DISCIPLINA', 'Disciplina que não existe na prova');
-  RAISE NOTICE 'CASO 6 (disciplina fora da matriz) ACEITA — é regra de linter, não do banco';
+    (edital_id, aplica_a_todos_os_cargos, lista, ordem_prioridade, criterio_tipo, area_id)
+  VALUES (v_ed, true, 'GERAL', 9, 'PONTUACAO_DISCIPLINA', v_solta);
+  RAISE NOTICE 'CASO 6b (área sem prova) ACEITA — é regra de linter, não do banco';
+
+  -- CASO 6c — 🔴 área usada por critério NÃO se exclui (RESTRICT), e quem barra é a FK do
+  -- critério. ⚠️ `v_solta` não está em prova: numa prova, o gatilho PO003 falaria antes.
+  BEGIN
+    DELETE FROM public.edital_areas_prova WHERE id = v_solta;
+    RAISE NOTICE 'CASO 6c 🔴 FALHOU — a área sumiu com critério apontando para ela';
+  EXCEPTION WHEN foreign_key_violation THEN
+    GET STACKED DIAGNOSTICS v_con = CONSTRAINT_NAME;
+    RAISE NOTICE 'CASO 6c (excluir área de critério) RECUSADA por %  %', v_con,
+      CASE WHEN v_con='criterios_desempate_area_fkey' THEN 'OK — RESTRICT, e foi ESTA FK' ELSE '🔴 outra regra' END;
+  END;
 
   -- ══ O ESCOPO ══════════════════════════════════════════════════════════════════════
   -- CASO 7 — "vale para todos" e "esqueci de escolher" não podem ser o mesmo estado.
@@ -242,7 +276,7 @@ BEGIN
 
   -- ══ FK RESTRICT ═══════════════════════════════════════════════════════════════════
   -- CASO 10 — apagar edital com critérios é recusado PELA FK DOS CRITÉRIOS.
-  -- ⚠️ Edital LIMPO: num edital existente quem barraria seria `provas_edital_id_fkey`.
+  -- ⚠️ Edital LIMPO (sem área, para a FK da área não falar antes): o critério é de idade.
   DECLARE v_limpo uuid;
   BEGIN
     INSERT INTO public.editais (nome) VALUES ('ZZZ bateria des limpo ' || gen_random_uuid())

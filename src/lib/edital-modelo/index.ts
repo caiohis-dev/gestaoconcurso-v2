@@ -39,7 +39,7 @@ export type { ArtigoDoModelo, CapituloDoModelo };
  * migration de cada rodada — e é de lá que a clonagem a lê, nunca daqui. Este valor existe
  * para a migration ser gerada a partir de um lugar só; o teste confere que os dois batem.
  */
-export const VERSAO = "1.5";
+export const VERSAO = "1.7";
 
 export const CAPITULOS_DO_MODELO: readonly CapituloDoModelo[] = [
   PREAMBULO,

@@ -23,10 +23,13 @@ import { useEditalCargos } from "@/hooks/useEditalCargos";
 import { useInscricao } from "@/hooks/useInscricao";
 import { useAcoesAfirmativas } from "@/hooks/useAcoesAfirmativas";
 import { useTitulos } from "@/hooks/useTitulos";
+import { useProvasDoEdital } from "@/hooks/useProvasDoEdital";
+import type { RegraDaProvaObjetiva } from "@/lib/edital-provas";
 import { paresDasRegras } from "@/lib/edital-regras";
 import {
   comporNumeroDoEdital,
   formatarDataExtenso,
+  formatarDuracao,
   formatarInteiro,
   formatarNatureza,
   formatarPercentual,
@@ -98,6 +101,15 @@ function paresDaInscricao(
  * mesmo valor que o linter cruza com os canais de inscrição (`email-da-vista-fora-dos-canais`),
  * então literal no texto seria uma segunda fonte para um endereço que o sistema já conhece.
  */
+/** 🔵 Modelo 1.6: os três tempos da regra geral da prova objetiva, por extenso (decisão Q). */
+function paresDaProvaObjetiva(regra: RegraDaProvaObjetiva | null): Par[] {
+  return [
+    ["prova_duracao", formatarDuracao(regra?.duracao_minutos)],
+    ["prova_permanencia_minima", formatarDuracao(regra?.tempo_minimo_permanencia_minutos)],
+    ["prova_tempo_caderno", formatarDuracao(regra?.tempo_minimo_levar_caderno_minutos)],
+  ];
+}
+
 function paresDaVista(
   emailDaVista: string | null,
   intersticioHoras: number | null,
@@ -168,6 +180,9 @@ export function useCamposDoEdital(editalId: string | undefined) {
   const { pcd, cotas, lactantes, isLoading: carregandoAcoes } = useAcoesAfirmativas(editalId);
   // 🔵 2026-12-18 (modelo 1.4): os títulos entram pelas REGRAS — ver `edital-regras.ts`.
   const { config: configDeTitulos, isLoading: carregandoTitulos } = useTitulos(editalId, cargosDoEdital.map((c) => c.id));
+  // 🔵 Modelo 1.6: os três tempos e a regra "pode zerar" vêm da regra geral da prova.
+  const { dados: dadosDasProvas, isLoading: carregandoProvas } = useProvasDoEdital(editalId);
+  const regraDaProva = dadosDasProvas?.regra ?? null;
 
   // 🔵 Até 2026-12-18 o `isLoading` de `useCargos` estava nesta conta, e faltar nela já tinha
   // sido defeito: `cargos_do_edital` cruzava `edital_cargos` com o catálogo de nomes, e o
@@ -183,7 +198,9 @@ export function useCamposDoEdital(editalId: string | undefined) {
     carregandoAcoes ||
     // 🔴 Sem isto, as regras dos títulos chegariam "sem resposta" no primeiro frame, e o portão
     // acusaria `regra-nao-declarada` até a consulta voltar — "vazio enquanto carrega".
-    carregandoTitulos;
+    carregandoTitulos ||
+    // Mesmo motivo: sem isto "Pode zerar uma área?" chegaria sem resposta no primeiro frame.
+    carregandoProvas;
 
   const valores = useMemo(() => {
     if (isLoading || !edital) return undefined;
@@ -204,7 +221,9 @@ export function useCamposDoEdital(editalId: string | undefined) {
     // 🔵 As respostas Sim/Não que tiram ou deixam artigo (modelo 1.4) — `regra:<nome>`.
     for (const [chave, valor] of paresDasRegras({
       edital, pcd, cotas, lactantes, criterios, configDeInscricao, titulos: configDeTitulos,
+      provaObjetiva: regraDaProva,
     })) por(chave, valor);
+    for (const [chave, valor] of paresDaProvaObjetiva(regraDaProva)) por(chave, valor);
 
     // 🔴 Os cargos numa frase — ESCALAR derivado de coleção, não valor por cargo.
     //
@@ -230,7 +249,7 @@ export function useCamposDoEdital(editalId: string | undefined) {
     return m as ReadonlyMap<string, string>;
   }, [
     isLoading, edital, etapas, cargosDoEdital, criterios, configDeInscricao,
-    pcd, cotas, lactantes, emailDaVistaDeProva, intersticioDaVistaHoras, configDeTitulos,
+    pcd, cotas, lactantes, emailDaVistaDeProva, intersticioDaVistaHoras, configDeTitulos, regraDaProva,
   ]);
 
   return { valores, isLoading };

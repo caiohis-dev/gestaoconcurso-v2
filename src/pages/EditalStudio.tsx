@@ -60,7 +60,7 @@ import { QuadroDeCargos } from "@/components/QuadroDeCargos";
 import { AtribuicoesDosCargos } from "@/components/AtribuicoesDosCargos";
 import { CronogramaEtapas } from "@/components/CronogramaEtapas";
 import { AcoesAfirmativas } from "@/components/AcoesAfirmativas";
-import { MatrizDaProva } from "@/components/MatrizDaProva";
+import { ProvaObjetiva } from "@/components/ProvaObjetiva";
 import { QuadroDeTitulos } from "@/components/QuadroDeTitulos";
 import { TerritorialidadeELotacao } from "@/components/TerritorialidadeELotacao";
 import { ChecklistDeInvestidura } from "@/components/ChecklistDeInvestidura";
@@ -177,7 +177,9 @@ function EditorDoCapitulo({ chave, editalId }: { chave: string; editalId: string
   if (chave === "quadro_de_cargos") return <QuadroDeCargos editalId={editalId} />;
   // 🔵 2026-12-18 (etapa 5): a cópia da descrição e das atribuições de cada cargo.
   if (chave === "atribuicoes_dos_cargos") return <AtribuicoesDosCargos editalId={editalId} />;
-  if (chave === "prova_objetiva") return <MatrizDaProva editalId={editalId} />;
+  // 🔵 2026-12-18 (Prova Objetiva nova, etapa 3): áreas, provas e regra geral. A
+  // `MatrizDaProva` (por cargo) saiu daqui; o arquivo e as tabelas dela saíram na etapa 6.
+  if (chave === "prova_objetiva") return <ProvaObjetiva editalId={editalId} />;
   if (chave === "prova_de_titulos") return <QuadroDeTitulos editalId={editalId} />;
   if (chave === "distribuicao_geografica") return <TerritorialidadeELotacao editalId={editalId} />;
   if (chave === "investidura_e_posse") return <ChecklistDeInvestidura editalId={editalId} />;

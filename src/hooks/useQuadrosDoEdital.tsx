@@ -17,7 +17,7 @@ import { useAtribuicoesDoEdital } from "@/hooks/useAtribuicoesDoEdital";
 import { useMemo } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
 import { useCronograma } from "@/hooks/useCronograma";
-import { useProvaObjetiva } from "@/hooks/useProvaObjetiva";
+import { useProvasDoEdital } from "@/hooks/useProvasDoEdital";
 import { useTitulos } from "@/hooks/useTitulos";
 import { useTerritorialidade, useUnidadesLotacao } from "@/hooks/useTerritorialidade";
 import type { QuadroFonte } from "@/lib/edital-itens";
@@ -35,23 +35,24 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
   const { cargosDoEdital } = cargosDoEditalQ;
   const ids = cargosDoEdital.map((c) => c.id);
   const cronogramaQ = useCronograma(editalId);
-  const provaQ = useProvaObjetiva(ids);
   const titulosQ = useTitulos(editalId, ids);
   const territorioQ = useTerritorialidade(editalId, ids);
   const unidadesQ = useUnidadesLotacao();
   // 🔵 Modelo 1.5: a cópia das atribuições, para o artigo gerado. `undefined` enquanto carrega.
   const atribuicoesQ = useAtribuicoesDoEdital(editalId);
+  // 🔵 Modelo 1.6: o Quadro II sai da Prova Objetiva nova. `undefined` enquanto carrega.
+  const provasQ = useProvasDoEdital(editalId);
 
   const carregando =
     !editalId ||
     cargosDoEditalQ.isLoading ||
     cronogramaQ.isLoading ||
-    provaQ.isLoading ||
     titulosQ.isLoading ||
     territorioQ.isLoading ||
     unidadesQ.isLoading ||
     atribuicoesQ.isLoading ||
-    atribuicoesQ.atribuicoes === undefined;
+    atribuicoesQ.atribuicoes === undefined ||
+    provasQ.dados === undefined;
 
   return useMemo(() => {
     if (carregando) return undefined;
@@ -60,8 +61,7 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
       // 🔴 O nome que o EDITAL guarda (`cargo_nome`), nunca o catálogo — desde 2026-12-18,
       // renomear um cargo na tela de Cargos não muda o Quadro I de edital nenhum.
       nomesDosCargos: new Map(cargosDoEdital.map((ec) => [ec.cargo_id, ec.cargo_nome])),
-      disciplinas: provaQ.disciplinas,
-      configsDaProva: provaQ.configs,
+      provas: provasQ.dados!,
       titulos: titulosQ.itens,
       distribuicao: territorioQ.distribuicao,
       nomesDasUnidades: new Map(unidadesQ.unidades.map((u) => [u.id, u.nome])),
@@ -72,7 +72,7 @@ export function useDadosDosQuadros(editalId: string | undefined): DadosDosQuadro
       },
     };
   }, [
-    carregando, cargosDoEdital, provaQ.disciplinas, provaQ.configs, titulosQ.itens,
+    carregando, cargosDoEdital, provasQ.dados, titulosQ.itens,
     territorioQ.distribuicao, unidadesQ.unidades, cronogramaQ.etapas, atribuicoesQ.atribuicoes,
   ]);
 }
@@ -96,7 +96,8 @@ export function useLinhasPorFonte(
   if (!dados) return undefined;
   return {
     cargos: dados.cargosDoEdital.length,
-    disciplinas: dados.disciplinas.length,
+    // 🔵 1.6: a linha do Quadro II é a PROVA.
+    disciplinas: dados.provas.provas.length,
     cronograma: dados.etapas.length,
     titulos: dados.titulos.length,
     vagas_por_area: dados.distribuicao.length,

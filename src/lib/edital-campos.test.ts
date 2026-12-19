@@ -22,6 +22,7 @@ import {
   resolverCampos,
   formatarDataExtenso,
   formatarHora,
+  formatarDuracao,
   formatarMoeda,
   formatarInteiro,
   formatarTexto,
@@ -284,5 +285,23 @@ describe("🔴 comporNumeroDoEdital — a ÚNICA composição do número (M11)",
     expect(problemaDoNumero("004/2026-SMA")).toMatch(/já traz o ano.*Preencha só o número/);
     expect(problemaDoNumero("004")).toBeNull();
     expect(problemaDoNumero(null)).toBeNull();
+  });
+});
+
+describe("formatarDuracao (modelo 1.6, decisão Q)", () => {
+  it("horas e minutos, no singular e no plural", () => {
+    expect(formatarDuracao(210)).toBe("3 horas e 30 minutos");
+    expect(formatarDuracao(60)).toBe("1 hora");
+    expect(formatarDuracao(45)).toBe("45 minutos");
+    expect(formatarDuracao(61)).toBe("1 hora e 1 minuto");
+    expect(formatarDuracao(120)).toBe("2 horas");
+    expect(formatarDuracao(1)).toBe("1 minuto");
+  });
+  it("zero é '0 minutos' (permanência pode ser zero); nulo, negativo e fração não entram", () => {
+    expect(formatarDuracao(0)).toBe("0 minutos");
+    expect(formatarDuracao(null)).toBeNull();
+    expect(formatarDuracao(undefined)).toBeNull();
+    expect(formatarDuracao(-5)).toBeNull();
+    expect(formatarDuracao(2.5)).toBeNull();
   });
 });

@@ -65,8 +65,7 @@ function porCapitulo(itens: ItemBruto[]): Map<string, ItemBruto[]> {
 const SEM_DADOS: DadosDosQuadros = {
   cargosDoEdital: [],
   nomesDosCargos: new Map(),
-  disciplinas: [],
-  configsDaProva: [],
+  provas: { areas: [], provas: [], cargosNasProvas: [], areasNasProvas: [], regra: null },
   titulos: [],
   distribuicao: [],
   nomesDasUnidades: new Map(),
@@ -299,92 +298,94 @@ describe("os quadros", () => {
     expect(cargaHoraria(null, "HORAS_SEMANAIS")).toBe("—");
   });
 
-  it("matriz: na ordem do Quadro de Cargos, não na ordem em que as disciplinas chegam", () => {
-    const q = matrizDaProva({
-      ...SEM_DADOS,
-      cargosDoEdital: [EC("ec1", "c1"), EC("ec2", "c2")],
-      nomesDosCargos: new Map([["c1", "ENFERMEIRO"], ["c2", "TÉCNICO"]]),
-      disciplinas: [
-        { id: "d1", edital_cargo_id: "ec2", nome_disciplina: "Português", quantidade_questoes: 10, peso_por_questao: 1 },
-        { id: "d2", edital_cargo_id: "ec1", nome_disciplina: "Legislação do SUS", quantidade_questoes: 10, peso_por_questao: 1 },
+  // ── 🔵 Quadro II da Prova Objetiva nova (modelo 1.6, 2026-12-18) ─────────────────────
+  // Uma linha por prova (D), cargos um por linha na célula, uma coluna por área do edital na
+  // ordem do cadastro com "—" onde a prova não a usa, total = soma (C), mínimo para cima.
+  const AREAS = [
+    { id: "ar-m", nome: "Matemática", ordem: 1 },
+    { id: "ar-p", nome: "Língua Portuguesa", ordem: 0 },
+    { id: "ar-e", nome: "Específica", ordem: 2 },
+  ];
+  const REGRA = {
+    duracao_minutos: 180, tempo_minimo_permanencia_minutos: 60, tempo_minimo_levar_caderno_minutos: 120,
+    nota_corte_percentual: 50, permite_zerar_area: false,
+  };
+  const comProvas = (provas: Partial<DadosDosQuadros["provas"]>): DadosDosQuadros => ({
+    ...SEM_DADOS,
+    cargosDoEdital: [EC("ec1", "c1"), EC("ec2", "c2"), EC("ec3", "c3")],
+    nomesDosCargos: new Map([["c1", "Vigia"], ["c2", "Agente"], ["c3", "Médico"]]),
+    provas: {
+      areas: AREAS.slice().sort((a, b) => a.ordem - b.ordem),
+      provas: [{ id: "p1", ordem: 0 }, { id: "p2", ordem: 5 }],
+      cargosNasProvas: [
+        { id: "v1", prova_id: "p1", edital_cargo_id: "ec1" },
+        { id: "v2", prova_id: "p1", edital_cargo_id: "ec2" },
+        { id: "v3", prova_id: "p2", edital_cargo_id: "ec3" },
       ],
-      configsDaProva: [
-        { edital_cargo_id: "ec1", total_questoes: 70, nota_corte_percentual: 50 },
-        { edital_cargo_id: "ec2", total_questoes: 50, nota_corte_percentual: 50 },
+      areasNasProvas: [
+        { id: "x1", prova_id: "p1", area_id: "ar-p", quantidade_questoes: 15 },
+        { id: "x2", prova_id: "p1", area_id: "ar-m", quantidade_questoes: 10 },
+        { id: "x3", prova_id: "p2", area_id: "ar-p", quantidade_questoes: 10 },
+        { id: "x4", prova_id: "p2", area_id: "ar-e", quantidade_questoes: 23 },
       ],
-    });
-    expect(q.linhas).toEqual([
-      ["ENFERMEIRO", "Legislação do SUS", "10", "70", "35 (50%)"],
-      ["TÉCNICO", "Português", "10", "50", "25 (50%)"],
-    ]);
+      regra: REGRA,
+      ...provas,
+    },
   });
 
-  it("⭐ M13 — o Quadro II do 002: total e mínimo por cargo, repetidos em cada disciplina, SEM peso", () => {
-    // Publicado: Docente I · 50 questões · 10 + 15 + 25 · "Mínimo de Questões para aprovação
-    // (50% do total da prova)" 25. Formato longo e sem peso são decisões do usuário (17/12).
-    const q = matrizDaProva({
-      ...SEM_DADOS,
-      cargosDoEdital: [EC("ec1", "c1")],
-      nomesDosCargos: new Map([["c1", "Docente I – Arte"]]),
-      disciplinas: [
-        { id: "d1", edital_cargo_id: "ec1", nome_disciplina: "Língua Portuguesa", quantidade_questoes: 10, peso_por_questao: 1 },
-        { id: "d2", edital_cargo_id: "ec1", nome_disciplina: "Conhecimentos Pedagógicos", quantidade_questoes: 15, peso_por_questao: 1 },
-        { id: "d3", edital_cargo_id: "ec1", nome_disciplina: "Conhecimentos Específicos", quantidade_questoes: 25, peso_por_questao: 1 },
-      ],
-      configsDaProva: [{ edital_cargo_id: "ec1", total_questoes: 50, nota_corte_percentual: 50 }],
-    });
-    expect(q.colunas.map((c) => c.titulo)).toEqual(["Cargo", "Disciplina", "Questões", "Total de questões", "Mínimo para aprovação"]);
+  it("⭐ uma linha por prova: cargos um por linha (alfabético), áreas na ordem do cadastro com '—', total e mínimo", () => {
+    const q = matrizDaProva(comProvas({}));
     expect(q.pendencia).toBeNull();
-    expect(q.linhas).toEqual([
-      ["Docente I – Arte", "Língua Portuguesa", "10", "50", "25 (50%)"],
-      ["Docente I – Arte", "Conhecimentos Pedagógicos", "15", "50", "25 (50%)"],
-      ["Docente I – Arte", "Conhecimentos Específicos", "25", "50", "25 (50%)"],
+    expect(q.colunas.map((c) => c.titulo)).toEqual([
+      "Prova", "Cargos", "Língua Portuguesa", "Matemática", "Específica", "Total de questões", "Mínimo para aprovação",
     ]);
+    expect(q.colunas.map((c) => c.numerica)).toEqual([false, false, true, true, true, true, true]);
+    expect(q.linhas).toEqual([
+      ["1", "Agente\nVigia", "15", "10", "—", "25", "13 (50%)"],
+      ["2", "Médico", "10", "—", "23", "33", "17 (50%)"],
+    ]);
+    expect(q.quebraNaCelula).toBe(true);
   });
 
-  it("🔴 o mínimo do quadro arredonda para CIMA e o percentual sai em pt-BR", () => {
-    const q = matrizDaProva({
-      ...SEM_DADOS,
-      cargosDoEdital: [EC("ec1", "c1")],
-      nomesDosCargos: new Map([["c1", "ENFERMEIRO"]]),
-      disciplinas: [{ id: "d1", edital_cargo_id: "ec1", nome_disciplina: "SUS", quantidade_questoes: 33, peso_por_questao: 1 }],
-      configsDaProva: [{ edital_cargo_id: "ec1", total_questoes: 33, nota_corte_percentual: 42.5 }],
-    });
+  it("🔴 o mínimo arredonda para CIMA e o percentual sai em pt-BR", () => {
+    const q = matrizDaProva(comProvas({ regra: { ...REGRA, nota_corte_percentual: 42.5 } }));
     // 42,5% de 33 = 14,025 → 15. Arredondamento comum daria 14, abaixo do percentual.
-    expect(q.linhas).toEqual([["ENFERMEIRO", "SUS", "33", "33", "15 (42,5%)"]]);
+    expect(q.linhas[1][6]).toBe("15 (42,5%)");
   });
 
-  it("🔴 cargo com disciplina e sem total ou sem corte deixa o quadro PENDENTE, nomeando o cargo", () => {
-    const base = {
-      ...SEM_DADOS,
-      cargosDoEdital: [EC("ec1", "c1"), EC("ec2", "c2"), EC("ec3", "c3")],
-      nomesDosCargos: new Map([["c1", "ENFERMEIRO"], ["c2", "TÉCNICO"], ["c3", "MÉDICO"]]),
-      disciplinas: [
-        { id: "d1", edital_cargo_id: "ec1", nome_disciplina: "SUS", quantidade_questoes: 50, peso_por_questao: 1 },
-        { id: "d2", edital_cargo_id: "ec2", nome_disciplina: "SUS", quantidade_questoes: 50, peso_por_questao: 1 },
-      ],
-    };
-    const q = matrizDaProva({
-      ...base,
-      configsDaProva: [
-        { edital_cargo_id: "ec1", total_questoes: 50, nota_corte_percentual: null },
-        // ec2 sem config nenhuma; ec3 sem disciplina NÃO entra na conta (não está no quadro)
-      ],
-    });
+  it("nenhuma prova: pendente", () => {
+    const q = matrizDaProva(comProvas({ provas: [], cargosNasProvas: [], areasNasProvas: [] }));
     expect(q.linhas).toEqual([]);
-    expect(q.pendencia).toContain("ENFERMEIRO, TÉCNICO");
-    expect(q.pendencia).not.toContain("MÉDICO");
+    expect(q.pendencia).toBe("Nenhuma prova criada — a tabela sairia vazia.");
+  });
 
-    // Controle positivo: completando os dois, o quadro sai.
-    const ok = matrizDaProva({
-      ...base,
-      configsDaProva: [
-        { edital_cargo_id: "ec1", total_questoes: 50, nota_corte_percentual: 50 },
-        { edital_cargo_id: "ec2", total_questoes: 50, nota_corte_percentual: 60 },
+  it("🔴 prova sem cargo, sem área, questão a definir e sem corte: pendente, nomeando TUDO o que falta", () => {
+    const q = matrizDaProva(comProvas({
+      provas: [{ id: "p1", ordem: 0 }, { id: "p2", ordem: 1 }, { id: "p3", ordem: 2 }],
+      cargosNasProvas: [{ id: "v1", prova_id: "p1", edital_cargo_id: "ec1" }, { id: "v3", prova_id: "p3", edital_cargo_id: "ec3" }],
+      areasNasProvas: [
+        { id: "x1", prova_id: "p1", area_id: "ar-p", quantidade_questoes: null },
+        { id: "x2", prova_id: "p2", area_id: "ar-m", quantidade_questoes: 10 },
       ],
-    });
-    expect(ok.pendencia).toBeNull();
-    expect(ok.linhas.map((l) => l[4])).toEqual(["25 (50%)", "30 (60%)"]);
+      regra: { ...REGRA, nota_corte_percentual: null },
+    }));
+    expect(q.linhas).toEqual([]);
+    expect(q.pendencia).toBe(
+      "Prova 1: questões a definir em Língua Portuguesa; Prova 2 sem cargo; Prova 3 sem área; " +
+      "sem nota de corte na regra geral do concurso — o mínimo para aprovação sairia \"—\".",
+    );
+  });
+
+  it("controle: cargo do Quadro I sem prova e área sem uso NÃO tornam o quadro pendente (é o portão que acusa)", () => {
+    const q = matrizDaProva(comProvas({
+      cargosNasProvas: [{ id: "v1", prova_id: "p1", edital_cargo_id: "ec1" }, { id: "v3", prova_id: "p2", edital_cargo_id: "ec3" }],
+    }));
+    expect(q.pendencia).toBeNull();
+    expect(q.linhas[0][1]).toBe("Vigia");
+  });
+
+  it("sem regra geral nenhuma: pendente pelo corte", () => {
+    expect(matrizDaProva(comProvas({ regra: null })).pendencia).toMatch(/sem nota de corte/i);
   });
 
   it("títulos: a área sai em negrito e a carga horária só quando declarada", () => {
@@ -444,13 +445,22 @@ describe("os quadros", () => {
 });
 
 describe("os ANEXOS no documento montado", () => {
+  // 🔵 Desde a etapa 6 (2026-12-18) a ementa aponta para a ÁREA; o nome e a ordem vêm do cadastro.
+  const AREAS_DO_ANEXO = [
+    { id: "a-sus", nome: "SUS", ordem: 0 },
+    { id: "a-port", nome: "Português", ordem: 1 },
+    { id: "a-des", nome: "Desenho", ordem: 2 },
+    { id: "a-tec", nome: "Técnicas", ordem: 3 },
+  ];
   const cargos = {
     ...SEM_DADOS,
     cargosDoEdital: [EC("ec1", "c1"), EC("ec2", "c2")],
     nomesDosCargos: new Map([["c1", "ENFERMEIRO"], ["c2", "TÉCNICO"], ["c9", "ARTE"]]),
+    provas: { ...SEM_DADOS.provas, areas: AREAS_DO_ANEXO },
   };
-  const ementa = (id: string, ordem: number, cargo_id: string | null, nome: string) => ({
-    id, ordem, cargo_id, aplica_a_todos_os_cargos: cargo_id === null, nome_disciplina: nome, texto_ementa: `ementa de ${nome}`,
+  const ementa = (id: string, cargo_id: string | null, nome: string) => ({
+    id, cargo_id, aplica_a_todos_os_cargos: cargo_id === null,
+    area_id: AREAS_DO_ANEXO.find((a) => a.nome === nome)!.id, texto_ementa: `ementa de ${nome}`,
   });
 
   it("saem DEPOIS dos capítulos, numerados — e sem dado, numerados mas sem conteúdo", () => {
@@ -474,20 +484,36 @@ describe("os ANEXOS no documento montado", () => {
       anexos: {
         abrangencia: [],
         ementas: [
-          ementa("e1", 3, "c2", "Técnicas"),
-          ementa("e2", 1, null, "Português"),
-          ementa("e3", 2, "c9", "Desenho"),
-          ementa("e4", 0, "c1", "SUS"),
+          ementa("e1", "c2", "Técnicas"),
+          ementa("e2", null, "Português"),
+          ementa("e3", "c9", "Desenho"),
+          ementa("e4", "c1", "SUS"),
         ],
       },
     });
     const conteudo = doc.anexos.find((a) => a.chave === "conteudo_programatico")!.conteudo!;
-    expect(conteudo.map((b) => [b.cargo, b.disciplinas.map((x) => x.nome)])).toEqual([
+    expect(conteudo.map((b) => [b.cargo, b.areas.map((x) => x.nome)])).toEqual([
       [null, ["Português"]],
       ["ENFERMEIRO", ["SUS"]],
       ["TÉCNICO", ["Técnicas"]],
       ["ARTE", ["Desenho"]],
     ]);
+  });
+
+  it("🔵 V: dentro do bloco, a ordem é a das ÁREAS no cadastro — não a de inclusão; o nome é o da área", () => {
+    const doc = montarEditalCompleto({ cabecalho: CABECALHO_002,
+      documento: montarDocumento(),
+      porCapitulo: new Map(),
+      valores: new Map(),
+      quadros: cargos,
+      anexos: { abrangencia: [], ementas: [ementa("z1", null, "Técnicas"), ementa("z2", null, "SUS"), ementa("z3", null, "Português")] },
+    });
+    const conteudo = doc.anexos.find((a) => a.chave === "conteudo_programatico")!.conteudo!;
+    expect(conteudo).toEqual([{ cargo: null, areas: [
+      { nome: "SUS", ementa: "ementa de SUS" },
+      { nome: "Português", ementa: "ementa de Português" },
+      { nome: "Técnicas", ementa: "ementa de Técnicas" },
+    ] }]);
   });
 
   it("🔴 anexo sem nenhuma linha vira PENDÊNCIA nomeada, nunca um anexo em branco", () => {

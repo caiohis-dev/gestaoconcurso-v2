@@ -12,9 +12,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { Ementa } from "@/lib/edital-conteudo";
 
-export interface EmentaGravada extends Ementa {
-  ordem: number;
-}
+/**
+ * 🔵 Até 2026-12-18 trazia `ordem` (a de inclusão). A coluna saiu (decisão V da etapa 6 da Prova
+ * Objetiva nova): a ordem do anexo é a das ÁREAS no cadastro, e quem ordena é quem mostra.
+ */
+export type EmentaGravada = Ementa;
 
 export function useConteudoProgramatico(editalId: string | undefined) {
   const queryClient = useQueryClient();
@@ -26,9 +28,10 @@ export function useConteudoProgramatico(editalId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("conteudo_programatico")
-        .select("id, cargo_id, aplica_a_todos_os_cargos, nome_disciplina, texto_ementa, ordem")
+        .select("id, cargo_id, aplica_a_todos_os_cargos, area_id, texto_ementa")
         .eq("edital_id", editalId!)
-        .order("ordem", { ascending: true });
+        // Só para a leitura ser determinística; a ordem que se mostra é a das áreas.
+        .order("created_at", { ascending: true });
       if (error) throw error;
       return (data ?? []) as EmentaGravada[];
     },
@@ -37,11 +40,13 @@ export function useConteudoProgramatico(editalId: string | undefined) {
 
   const erro = (e: { message: string }) => {
     const m = /conteudo_programatico_comum_key/.test(e.message)
-      ? "Já existe uma ementa comum para esta disciplina neste edital."
+      ? "Já existe uma ementa comum para esta área neste edital."
       : /conteudo_programatico_por_cargo_key/.test(e.message)
-        ? "Este cargo já tem uma ementa para esta disciplina."
-        : /chk_conteudo_ementa/.test(e.message)
-          ? "A ementa não pode ficar em branco — uma disciplina sem programa deixa o candidato sem o que estudar."
+        ? "Este cargo já tem uma ementa para esta área."
+        : /conteudo_programatico_area_fkey/.test(e.message)
+          ? "Essa área não é deste edital (ou foi excluída). Recarregue a página."
+          : /chk_conteudo_ementa/.test(e.message)
+          ? "A ementa não pode ficar em branco — uma área sem programa deixa o candidato sem o que estudar."
           : /chk_conteudo_escopo/.test(e.message)
             ? "Escolha se a ementa vale para um cargo específico ou para todos."
             : e.message;
@@ -50,7 +55,7 @@ export function useConteudoProgramatico(editalId: string | undefined) {
 
   const salvar = useMutation({
     mutationFn: async (
-      e: Edicao<EmentaGravada> | (Partial<EmentaGravada> & { nome_disciplina: string; texto_ementa: string }),
+      e: Edicao<EmentaGravada> | (Partial<EmentaGravada> & { area_id: string; texto_ementa: string }),
     ) => {
       const { error } = ehEdicao(e)
         ? await supabase.from("conteudo_programatico").update(e).eq("id", e.id)

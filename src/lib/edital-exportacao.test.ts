@@ -28,8 +28,7 @@ const CABECALHO_002: DadosDoCabecalho = {
 const SEM_DADOS: DadosDosQuadros = {
   cargosDoEdital: [],
   nomesDosCargos: new Map(),
-  disciplinas: [],
-  configsDaProva: [],
+  provas: { areas: [], provas: [], cargosNasProvas: [], areasNasProvas: [], regra: null },
   titulos: [],
   distribuicao: [],
   nomesDasUnidades: new Map(),

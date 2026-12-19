@@ -53,10 +53,11 @@ describe("coerência do modelo — vale para todo capítulo", () => {
   it("🔴 capítulo que DIVERGE da fonte tem de dizer por quê", () => {
     // Sem este par, a diferença entre "divergi de propósito" e "esqueci 24 artigos" seria
     // invisível — e a segunda é justamente o que `artigosEsperados` existe para pegar.
+    // 🔵 Desde a 1.6 (2026-12-18) a contagem IGUAL não prova "não diverge": `prova_objetiva`
+    // juntou dois itens em um E ganhou uma variante Sim/Não — 43 contra 43, divergindo. Por
+    // isso a contagem igual deixou de ser recusada; o que segue obrigatório é o MOTIVO.
     for (const cap of CAPITULOS_DO_MODELO) {
       if (cap.artigosNaFonte === undefined) continue;
-      expect(cap.artigosNaFonte, `"${cap.chave}" declara divergência sem divergir`)
-        .not.toBe(cap.artigosEsperados);
       expect(cap.porQueDiverge?.trim(), `"${cap.chave}" diverge da fonte e não diz por quê`)
         .toBeTruthy();
     }
@@ -762,15 +763,17 @@ describe("capítulo `condicoes_especiais_prova` — o defeito de NÚMERO REPETID
 describe("capítulo `prova_objetiva` — o maior, e o item que publica formulário", () => {
   const cap = CAPITULOS_DO_MODELO.find((c) => c.chave === "prova_objetiva")!;
 
-  it("42 artigos contra 43 na fonte, com o motivo declarado", () => {
-    expect(cap.artigos).toHaveLength(42);
+  it("43 artigos (12.1/12.2 viraram um, a aprovação ganhou variante), com o motivo declarado", () => {
+    expect(cap.artigos).toHaveLength(43);
     expect(cap.artigosNaFonte).toBe(43);
     expect(cap.porQueDiverge).toMatch(/mesma frase repetida por cargo/);
+    expect(cap.porQueDiverge).toMatch(/duas\s+variantes/);
   });
 
   it("🔴 a composição por cargo é o QUADRO, não duas frases iguais", () => {
     // O 004 escreve a mesma composição duas vezes, uma por cargo. Num edital de oito cargos
-    // seriam oito itens — e o quadro de `provas_disciplinas` já rende cargo × disciplina.
+    // seriam oito itens — e o quadro já rende a composição (desde a 1.6, uma linha por prova;
+    // a fonte segue chamada "disciplinas", nome interno do catálogo de quadros).
     const quadros = cap.artigos.filter((a) => a.tipo === "quadro");
     expect(quadros).toHaveLength(1);
     expect(quadros[0].quadroFonte).toBe("disciplinas");
@@ -806,23 +809,28 @@ describe("capítulo `prova_objetiva` — o maior, e o item que publica formulár
     expect(tudo).not.toMatch(/Anexo\s+(I|II)\b/);
   });
 
-  it("🔴 os valores POR CARGO não viraram campo — e nenhum ficou em prosa", () => {
-    // `provas_objetivas_config` tem PK `edital_cargo_id`: duração, tempos e nota de corte são
-    // por cargo, e `{{campo:}}` é escalar por edital. Qualificador por cargo foi rejeitado.
+  it("🔵 1.6: os três tempos são CAMPO (a regra é uma por edital) — e nenhum número ficou em prosa", () => {
+    // Até a 1.5 duração, tempos e corte eram por cargo (`provas_objetivas_config`), e os três
+    // tempos ficavam `{{redigir:}}`. Na Prova Objetiva nova são a regra geral do concurso.
     const tudo = cap.artigos.map((a) => a.texto).join(" ");
+    expect(tudo).toContain("{{campo:prova_duracao}}");
+    expect(tudo).toContain("{{campo:prova_permanencia_minima}}");
+    expect(tudo).toContain("{{campo:prova_tempo_caderno}}");
+    expect(cap.camposUsados).toEqual(expect.arrayContaining(["prova_duracao", "prova_permanencia_minima", "prova_tempo_caderno"]));
+    expect(tudo).not.toMatch(/provas_objetivas_config|provas_disciplinas/);
     expect(tudo).not.toMatch(/3\s*\(três\)\s*horas/i);
     expect(tudo).not.toMatch(/50%/);
-    // 🔵 Até a 1.3 (M13, 2026-12-17) afirmava "pontuação mínima indicada para o seu cargo" — que
-    // nenhum quadro indicava. Hoje o Quadro II traz o mínimo, e o texto aponta para ele sem número.
-    expect(tudo).toContain("o mínimo de questões indicado para o seu cargo no quadro deste capítulo");
-    expect(tudo).not.toMatch(/peso por questão/);
-    expect(tudo).toContain("valendo 1 (um) ponto cada uma");
-    // Os três tempos ficam como instrução, NOMEANDO A TABELA de onde o número sai — e sem
-    // exemplo numérico de propósito: um "ex.: 3 horas" na instrução é o número por cargo
-    // convidando a ser copiado cegamente, que é o defeito que este capítulo evita.
-    // ⚠️ A primeira versão deste caso reprovou por isso mesmo, e estava certa.
-    const comInstrucao = cap.artigos.filter((a) => trechosARedigir(a.texto).some((t) => /provas_objetivas_config/.test(t)));
-    expect(comInstrucao).toHaveLength(3);
+    expect(tudo).not.toMatch(/peso por questão|disciplina/i);
+    expect(tudo).toContain("valendo 1 (um) ponto cada questão");
+    // O quadro traz o mínimo de cada prova; o texto aponta para ele sem número.
+    expect(tudo).toContain("o mínimo de questões indicado para a prova do seu cargo no quadro deste capítulo");
+  });
+
+  it("🔴 1.6: a aprovação tem as DUAS variantes de 'Pode zerar uma área?', só a do Não com a ressalva", () => {
+    const aprovacao = cap.artigos.filter((a) => a.texto.startsWith("Será considerado aprovado"));
+    expect(aprovacao.map((a) => a.soComRegra)).toEqual(["!prova_permite_zerar_area", "prova_permite_zerar_area"]);
+    expect(aprovacao[0].texto).toContain("sem zerar em qualquer uma das áreas");
+    expect(aprovacao[1].texto).not.toMatch(/zerar/);
   });
 
   it("as 16 alíneas da eliminação são nível 2, e o caput NÃO publica âncora", () => {
@@ -1136,6 +1144,27 @@ describe("capítulo `anexos` — o fecho, e a quinta fonte de quadro", () => {
     const tudo = cap.artigos.map((a) => a.texto).join(" ");
     expect(tudo).toContain("Volta Redonda");
     expect(tudo).not.toMatch(/V0LTA/i);
+  });
+});
+
+describe("🔵 1.7: anexo e desempate falam em ÁREA DE PROVA (etapa 6, 2026-12-18)", () => {
+  // A ementa e o critério de desempate passaram a apontar para `edital_areas_prova` por FK.
+  // O documento que dissesse "disciplina" nomearia uma coisa que o edital não tem mais.
+  const texto = (chave: string) =>
+    CAPITULOS_DO_MODELO.find((c) => c.chave === chave)!.artigos.map((a) => a.texto).join(" ");
+
+  it("nenhum artigo dos dois capítulos diz 'disciplina'", () => {
+    expect(texto("anexos")).not.toMatch(/disciplina/i);
+    expect(texto("desempate_e_resultado")).not.toMatch(/disciplina/i);
+  });
+
+  it("⭐ CONTROLE: e os dois dizem 'área de prova' onde antes diziam 'disciplina'", () => {
+    expect(texto("anexos")).toContain("por cargo e por área de prova");
+    expect(texto("desempate_e_resultado")).toContain("a ordem de desempate por área de prova deste certame");
+  });
+
+  it("a versão é a 1.7", () => {
+    expect(VERSAO).toBe("1.7");
   });
 });
 

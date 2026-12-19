@@ -6,7 +6,10 @@
  * desconhecido, o Preâmbulo tem input — e o documento imprime `[?campo:x]` para sempre, com o
  * valor preenchido na tela. Nenhum teste pegava isso: medido tirando um par na M5.
  */
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { waitFor } from "@testing-library/react";
+import { resetSupabaseMock, setTableResult, supabaseMock } from "@/test/supabase-mock";
+import { renderHookWithProviders } from "@/test/utils";
 import { CAMPOS_CATALOGO } from "@/lib/edital-campos";
 import { CAMPOS_EDITAL, type EditalMetadados } from "@/hooks/useEdital";
 
@@ -15,7 +18,7 @@ vi.mock("@/integrations/supabase/client", async () => {
   return { supabase: supabaseMock };
 });
 
-import { paresDoEdital } from "@/hooks/useCamposDoEdital";
+import { paresDoEdital, useCamposDoEdital } from "@/hooks/useCamposDoEdital";
 
 /** Os campos de TEXTO que saem de UMA coluna de `editais`, sem transformação. */
 const CAMPOS_DE_COLUNA = CAMPOS_CATALOGO.filter(
@@ -60,5 +63,43 @@ describe("paresDoEdital × catálogo", () => {
       const coluna = c.fonte.slice("editais.".length);
       expect(selecionadas.has(coluna), `"${coluna}" não está no SELECT de useEdital`).toBe(true);
     }
+  });
+});
+
+describe("useCamposDoEdital — os tempos da prova (modelo 1.6)", () => {
+  beforeEach(() => {
+    resetSupabaseMock();
+    setTableResult("editais", { data: { id: "e1", nome: "Edital", eh_modelo: false }, error: null });
+    setTableResult("edital_regra_prova_objetiva", {
+      data: {
+        duracao_minutos: 210, tempo_minimo_permanencia_minutos: 60,
+        tempo_minimo_levar_caderno_minutos: 0, nota_corte_percentual: 50, permite_zerar_area: false,
+      },
+      error: null,
+    });
+  });
+
+  it("⭐ a regra geral vira os três campos por extenso (zero também sai) e a resposta 'pode zerar'", async () => {
+    const hook = renderHookWithProviders(() => useCamposDoEdital("e1"));
+    await waitFor(() => expect(hook.result.current.valores).toBeDefined());
+    const v = hook.result.current.valores!;
+    expect(v.get("prova_duracao")).toBe("3 horas e 30 minutos");
+    expect(v.get("prova_permanencia_minima")).toBe("1 hora");
+    expect(v.get("prova_tempo_caderno")).toBe("0 minutos");
+    expect(v.get("regra:prova_permite_zerar_area")).toBe("nao");
+  });
+
+  it("🔴 enquanto a regra da prova não chega, NÃO há valores — senão 'pode zerar' piscaria sem resposta", async () => {
+    // A consulta das provas fica PENDENTE para sempre. ⚠️ Erro não serve aqui: este hook segue a
+    // convenção dos vizinhos (`isLoading`), que vira `false` quando a consulta FALHA — aí os
+    // valores saem sem a regra e é a faixa de consulta com erro que avisa.
+    // O mock entrega o resultado por `Promise.resolve`, que ADOTA uma promessa: uma que nunca
+    // resolve deixa a consulta carregando, como numa rede lenta.
+    setTableResult("edital_provas", new Promise(() => {}) as unknown as Parameters<typeof setTableResult>[1]);
+    const hook = renderHookWithProviders(() => useCamposDoEdital("e1"));
+    await waitFor(() => expect(supabaseMock.from).toHaveBeenCalledWith("edital_provas"));
+    await waitFor(() => expect(supabaseMock.from).toHaveBeenCalledWith("editais"));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(hook.result.current.valores).toBeUndefined();
   });
 });

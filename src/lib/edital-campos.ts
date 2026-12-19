@@ -60,6 +60,8 @@ export type FormatoCampo =
   | "percentual"
   /** `16:00:00` → `16 horas` */
   | "hora"
+  /** 🔵 1.6: minutos → `3 horas e 30 minutos`, `1 hora`, `45 minutos` (decisão Q). */
+  | "duracao"
   | "inteiro"
   | "texto";
 
@@ -298,6 +300,30 @@ const CAMPOS_DO_EDITAL: readonly CampoCatalogo[] = [
     formato: "inteiro",
     fonte: "editais.prazo_validade_anos",
     ondeSePreenche: "preambulo",
+  },
+  // ── 🔵 Modelo 1.6 (2026-12-18): os três tempos da prova eram `{{redigir:}}` ──────────────
+  // Viraram campo quando a regra da prova passou a ser UMA POR EDITAL (a regra geral do
+  // concurso, decisão B da Prova Objetiva nova) — antes era por cargo, e campo é escalar.
+  {
+    chave: "prova_duracao",
+    rotulo: "Duração da prova objetiva",
+    formato: "duracao",
+    fonte: "edital_regra_prova_objetiva.duracao_minutos",
+    ondeSePreenche: "prova_objetiva",
+  },
+  {
+    chave: "prova_permanencia_minima",
+    rotulo: "Tempo mínimo de permanência na sala",
+    formato: "duracao",
+    fonte: "edital_regra_prova_objetiva.tempo_minimo_permanencia_minutos",
+    ondeSePreenche: "prova_objetiva",
+  },
+  {
+    chave: "prova_tempo_caderno",
+    rotulo: "Tempo para levar o caderno de questões",
+    formato: "duracao",
+    fonte: "edital_regra_prova_objetiva.tempo_minimo_levar_caderno_minutos",
+    ondeSePreenche: "prova_objetiva",
   },
   // ── Os cinco que não tinham casa antes de 2026-09-18 ────────────────────────────────
   {
@@ -558,6 +584,21 @@ export function problemaDoNumero(numero: string | null | undefined): string | nu
 
 export function formatarInteiro(valor: number | null | undefined): string | null {
   return valor === null || valor === undefined || !Number.isFinite(valor) ? null : String(valor);
+}
+
+/**
+ * 🔵 1.6 (decisão Q): `210` → `3 horas e 30 minutos`, `60` → `1 hora`, `45` → `45 minutos`,
+ * `61` → `1 hora e 1 minuto`. Zero é "0 minutos" (a permanência mínima pode ser zero: o banco
+ * aceita `>= 0`); nulo ou não inteiro não entra no mapa.
+ */
+export function formatarDuracao(minutos: number | null | undefined): string | null {
+  if (minutos === null || minutos === undefined || !Number.isInteger(minutos) || minutos < 0) return null;
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  const horas = h === 1 ? "1 hora" : `${h} horas`;
+  const mins = m === 1 ? "1 minuto" : `${m} minutos`;
+  if (h === 0) return mins;
+  return m === 0 ? horas : `${horas} e ${mins}`;
 }
 
 export function formatarTexto(valor: string | null | undefined): string | null {

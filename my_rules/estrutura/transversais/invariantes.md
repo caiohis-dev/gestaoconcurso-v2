@@ -176,10 +176,10 @@ Sete fatias em dois dias, e o padrão que elas seguem é sempre o mesmo: **o que
 | Âncora de artigo única por edital | `edital_itens_ancora_key`, índice **PARCIAL** (`WHERE ancora IS NOT NULL`) — a maioria dos artigos não tem âncora, e um índice íntegro quebraria o uso normal | CASOS 2, 2c |
 | Ementa e critério de desempate sem posição/nome duplicado | **dois** índices parciais em cada (`... WHERE cargo_id IS NULL` e `... IS NOT NULL`). 🔴 Em Postgres nulos são **DISTINTOS**: um índice comum deixaria passar justamente o caso que os três editais usam | [`bateria-edital-conteudo.sql`](../../../docs/bateria-edital-conteudo.sql) CASO 2 · [`bateria-edital-desempate.sql`](../../../docs/bateria-edital-desempate.sql) CASO 2 |
 | "Vale para todos os cargos" ≠ "esqueci de escolher" | CHECK `(cargo_id IS NULL) = aplica_a_todos_os_cargos` em `documentos_investidura`, `conteudo_programatico` e `criterios_desempate`. Sem ela o linter não consegue acusar linha órfã | investidura CASOS 4/4b · conteúdo CASOS 3/3b · desempate CASO 7 |
-| Pares que só fazem sentido juntos | CHECKs **bicondicionais**: `(tipo='quadro') = (quadro_fonte IS NOT NULL)` em `edital_itens`; `(criterio_tipo='PONTUACAO_DISCIPLINA') = (disciplina_referencia IS NOT NULL)` em `criterios_desempate` | itens CASO 5 · desempate CASOS 4/4b |
+| Pares que só fazem sentido juntos | CHECKs **bicondicionais**: `(tipo='quadro') = (quadro_fonte IS NOT NULL)` em `edital_itens`; `(criterio_tipo='PONTUACAO_DISCIPLINA') = (area_id IS NOT NULL)` em `criterios_desempate` (`chk_desempate_area`; 🔵 até 2026-12-18 era `disciplina_referencia`, `chk_desempate_disciplina`) | itens CASO 5 · desempate CASOS 4/4b |
 | Critério de desempate de PCD não entra na lista geral (e vice-versa) | CHECK `chk_desempate_tipo_da_lista`. ⚠️ As duas listas saem em parágrafos diferentes do mesmo capítulo — a troca passaria despercebida | desempate CASOS 5, 5b |
 | Domínios fechados | CHECKs de `IN (...)`: fonte de quadro, nível de título, tipo de canal, critério de isenção, tipo de artigo, lista de desempate. 🔵 **Conselho de classe saiu daqui em 2026-12-17:** virou o cadastro `conselhos_classe`, com FK RESTRICT de `cargos` (via a coluna gerada `conselho_classe_sigla`, que tira o sentinela `'NENHUM'`) e de `documentos_investidura` | todas as baterias; conselho em `bateria-conselhos-classe.sql` |
-| Unicidade funcional (caixa e espaço normalizados) | `unidades_lotacao_nome_key`, `provas_disciplinas_cargo_nome_key`, `conteudo_programatico_*_key`. ⚠️ **NÃO normalizam acento** — mesmo limite de `cargos_nome_chave_key`, e aqui é identidade, não busca | territorialidade CASO 4a |
+| Unicidade funcional (caixa e espaço normalizados) | `unidades_lotacao_nome_key`, `edital_areas_prova_nome_key` (🔵 `provas_disciplinas_cargo_nome_key` saiu com a tabela, e `conteudo_programatico_*_key` passou a ser por `area_id` na etapa 6). ⚠️ **NÃO normalizam acento** — mesmo limite de `cargos_nome_chave_key`, e aqui é identidade, não busca | territorialidade CASO 4a |
 | Todas as FKs do módulo são **RESTRICT** | `editais` passou de 3 para **10** dependentes RESTRICT. ⚠️ Cada caso de FK da bateria usa um edital **criado na hora**: num edital existente quem barra é `provas_edital_id_fkey`, e o caso passaria verde sem exercitar nada | todas |
 
 ### 🔵 Cargos: atribuições e exclusão com senha (2026-12-17)
@@ -217,17 +217,35 @@ integridade: é decisão de texto, e regra desconhecida não tira artigo (o port
 | Remover o cargo do edital leva a cópia junto | FK `edital_cargo_atribuicoes.edital_cargo_id` ON DELETE CASCADE (decisão F) | mesma, CASO 14 |
 | 🔵 Artigo `gerado` tem fonte, e só ele; a fonte é de um domínio fechado; o modelo o leva ao edital | `chk_edital_item_gerado` (bicondicional) + `chk_edital_item_gerado_de`; `aplicar_edital_modelo` copia `gerado_de` | [`bateria-edital-modelo.sql`](../../../docs/bateria-edital-modelo.sql) CASOS 2h, 13–13e |
 
+### 🔵 Editais: a Prova Objetiva nova — áreas e provas (2026-12-18, migration `20261218215319`)
+
+Contrato em [`editais/00-modulo.md`](../modulos/editais/00-modulo.md), "A Prova Objetiva nova". Bateria: [`bateria-edital-provas.sql`](../../../docs/bateria-edital-provas.sql).
+
+| Garantia | Onde | Bateria |
+|---|---|---|
+| Um cargo em **uma** prova só (decisão A); dois cargos na mesma prova seguem possíveis | UNIQUE `edital_prova_cargos_cargo_key` | CASOS 3, 3b |
+| Cargo e área do **mesmo edital** da prova, inclusive se o pai mudar de edital depois | FKs compostas `edital_prova_cargos_*_fkey` e `edital_prova_areas_*_fkey` para `(id, edital_id)` | CASOS 4–4c, 5d, 9b |
+| Área com nome único no edital (sem caixa e espaços; acento conta); o mesmo nome em outro edital passa | índice `edital_areas_prova_nome_key` | CASOS 1b, 1c |
+| Questões > 0 (nula = a definir); a área uma vez por prova | `chk_edital_prova_area_questoes`, `edital_prova_areas_prova_area_key` | CASOS 5–5c |
+| Acrescentar vai para o fim; reordenar é a lista inteira em transação | trigger `edital_prova_ou_area_ordem_no_fim`; RPC `reordenar_do_edital` (`PO004`/`PO005`/`42501`) | CASOS 1, 2, 7–7f |
+| Área em uso não se exclui, e a recusa nomeia as provas | trigger `edital_area_prova_recusa_exclusao_em_uso` (`PO003`) + FK RESTRICT | CASOS 6–6b |
+| 🔵 **Etapa 6:** ementa e critério de desempate apontam para uma área **do mesmo edital**; área com ementa ou critério não se exclui (a mensagem diz onde está em uso) | FKs compostas `conteudo_programatico_area_fkey` e `criterios_desempate_area_fkey` → `edital_areas_prova(id, edital_id)` **RESTRICT** (o PO003 fala antes se a área também estiver numa prova); `area_id` NOT NULL na ementa | [`bateria-edital-conteudo.sql`](../../../docs/bateria-edital-conteudo.sql) CASOS 4b, 5–5d · [`bateria-edital-desempate.sql`](../../../docs/bateria-edital-desempate.sql) CASOS 6, 6c |
+| Excluir a prova leva só os vínculos dela (decisão I); remover o cargo do Quadro I o tira da prova (H) | FKs compostas em CASCADE | CASOS 8, 8b, 9 |
+| Regra geral: uma por edital, tempos dentro da duração, corte em (0, 100] | PK `edital_id` + `chk_regra_prova_*` | CASOS 10–10e |
+| Só admin escreve (superadmin incluído); anon não lê | RLS + checagem de admin na RPC de reordenar | CASOS 11–13 |
+| Total da prova = soma das áreas | **não se persiste** (decisão C) | — |
+
 ### 🔴 E o que o banco deliberadamente NÃO garante
 
 Isto é tão importante quanto a lista acima, e cada linha tem um caso de bateria que **prova a ausência** — para que ninguém acrescente a barreira sem saber o que quebra.
 
 | Não barrado | Por quê | Quem acusa |
 |---|---|---|
-| Soma que não fecha (questões × total, títulos × teto, unidades × vagas) | Agregação de outra tabela não cabe em CHECK, e um trigger recusaria a digitação no meio do caminho — 5 pontos num teto de 12 é estado legítimo | `edital-prova.ts`, `edital-titulos.ts`, `edital-territorialidade.ts` |
-| Nome de disciplina divergente entre matriz, anexo e desempate | Uma FK para `provas_disciplinas` pende de `edital_cargo_id`, e a ementa/critério comum não pertence a cargo nenhum | `edital-conteudo.ts`, `edital-desempate.ts` |
+| Soma que não fecha (títulos × teto, unidades × vagas; 🔵 questões × total deixou de existir: desde a Prova Objetiva nova o total **é** a soma, decisão C) | Agregação de outra tabela não cabe em CHECK, e um trigger recusaria a digitação no meio do caminho — 5 pontos num teto de 12 é estado legítimo | `edital-titulos.ts`, `edital-territorialidade.ts` |
+| 🔵 ~~Nome de disciplina divergente entre matriz, anexo e desempate~~ → desde a etapa 6 (2026-12-18): área **do edital** fora de toda prova, numa ementa ou num critério | A prova pode ser montada depois do anexo; recusar travaria a ordem de trabalho. (O nome divergente ficou impossível: a FK composta o barra.) | `edital-conteudo.ts` (`ementa-comum-sem-prova`, `ementa-fora-da-prova`), `edital-desempate.ts` (`area-sem-prova`) — bateria do desempate CASO 6b |
 | Sigla de conselho escrita no **texto livre** do documento | `COREN`, `Coren-RJ` e `Conselho Regional de Enfermagem` não viram barreira sem recusar o legítimo | `edital-investidura.ts` |
 | E-mail malformado, código de inscrição repetido, `numero_edital` sem formato | É a decisão de 01/08 — *"dado inválido entra cru; valide na leitura"* | `edital-inscricao.ts`, `edital-territorialidade.ts` |
-| Artigo com texto vazio | "Adicionar artigo" cria a linha em branco; uma CHECK obrigaria a UI a inventar placeholder. ⚠️ **Ementa vazia, ao contrário, É recusada** — uma disciplina no anexo sem programa deixa o candidato sem o que estudar | `edital-linter.ts` |
+| Artigo com texto vazio | "Adicionar artigo" cria a linha em branco; uma CHECK obrigaria a UI a inventar placeholder. ⚠️ **Ementa vazia, ao contrário, É recusada** — uma área no anexo sem programa deixa o candidato sem o que estudar | `edital-linter.ts` |
 | Ordem de desempate com **buraco** (1º, 2º, 4º) | O índice impede duas na mesma posição; não impede o degrau | `edital-desempate.ts` |
 
 ### ⚠️ Duas dívidas conhecidas, aceitas com o custo escrito

@@ -55,7 +55,8 @@ export function QuadroDoArtigo({ quadro }: { quadro: QuadroMontado }) {
               <TableCell
                 key={j}
                 className={
-                  quadro.colunas[j]?.numerica ? "text-right tabular-nums" : j === 0 ? "font-medium" : undefined
+                  // 🔵 1.6: só o quadro que DECLARA quebra (o Quadro II, cargos um por linha) a mostra.
+                  quadro.colunas[j]?.numerica ? "text-right tabular-nums" : j === 0 ? "font-medium" : quadro.quebraNaCelula ? "whitespace-pre-line" : undefined
                 }
               >
                 <TextoFormatado texto={celula} />

@@ -153,8 +153,7 @@ const itensDoModelo: ItemBruto[] = capituloDoModelo.artigos.map((a, ordem) => ({
 const quadros = (atribuicoes: DadosDasAtribuicoes): DadosDosQuadros => ({
   cargosDoEdital: [],
   nomesDosCargos: new Map(),
-  disciplinas: [],
-  configsDaProva: [],
+  provas: { areas: [], provas: [], cargosNasProvas: [], areasNasProvas: [], regra: null },
   titulos: [],
   distribuicao: [],
   nomesDasUnidades: new Map(),

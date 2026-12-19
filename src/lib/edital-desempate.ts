@@ -32,11 +32,12 @@ export const TIPOS_DE_CRITERIO: ReadonlyArray<{
   tipo: string;
   lista: ListaDeDesempate;
   rotulo: string;
-  exigeDisciplina?: true;
+  /** O critério aponta para uma área de prova (`area_id`). O tipo mantém o nome antigo no banco. */
+  exigeArea?: true;
 }> = [
   { tipo: "IDADE_60_MAIS", lista: "GERAL", rotulo: "Idade igual ou superior a 60 anos (Estatuto do Idoso)" },
   { tipo: "FUNCAO_JURADO", lista: "GERAL", rotulo: "Exercício da função de jurado (CPP, art. 440)" },
-  { tipo: "PONTUACAO_DISCIPLINA", lista: "GERAL", rotulo: "Maior pontuação na disciplina", exigeDisciplina: true },
+  { tipo: "PONTUACAO_DISCIPLINA", lista: "GERAL", rotulo: "Maior pontuação na área de prova", exigeArea: true },
   { tipo: "MAIOR_PONTOS_TITULOS", lista: "GERAL", rotulo: "Maior pontuação na prova de títulos" },
   { tipo: "MAIOR_IDADE", lista: "GERAL", rotulo: "Maior idade — data de nascimento" },
   { tipo: "ARRIMO_FAMILIA", lista: "PCD", rotulo: "Ser arrimo de família" },
@@ -52,7 +53,8 @@ export interface Criterio {
   lista: ListaDeDesempate;
   ordem_prioridade: number;
   criterio_tipo: string;
-  disciplina_referencia: string | null;
+  /** 🔵 Desde 2026-12-18 a ÁREA de prova (FK composta); até ali `disciplina_referencia`, texto. */
+  area_id: string | null;
   cargo_id: string | null;
   aplica_a_todos_os_cargos: boolean;
 }
@@ -63,24 +65,16 @@ export interface AvisoDesempate {
   mensagem: string;
 }
 
-/**
- * Compara nomes de disciplina ignorando acento, caixa e espaço.
- *
- * ⚠️ Mesma normalização de `chaveDeDisciplina` na fatia 10, e pela mesma razão: aqui é
- * BUSCA (achar o par na matriz), não identidade. `Legislação` × `LEGISLACAO` é a
- * divergência mais comum entre corpo e anexo de um PDF, e acusá-la seria falso positivo.
- */
-export const chaveDeDisciplina = (nome: string) =>
-  nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-
 export function conferirDesempate(entrada: {
   criterios: readonly Criterio[];
-  /** Os nomes que existem na matriz da prova (fatia 5), de qualquer cargo do edital. */
-  disciplinasDaProva: readonly string[];
+  /** As áreas do edital (para o nome na mensagem). */
+  areas: readonly { id: string; nome: string }[];
+  /** Os ids das áreas que alguma prova usa. */
+  areasEmProva: readonly string[];
   /** Se o edital tem prova de títulos ligada (fatia 6). */
   temProvaDeTitulos: boolean;
 }): AvisoDesempate[] {
-  const { criterios, disciplinasDaProva, temProvaDeTitulos } = entrada;
+  const { criterios, areas, areasEmProva, temProvaDeTitulos } = entrada;
   const avisos: AvisoDesempate[] = [];
   if (criterios.length === 0) return avisos;
 
@@ -104,20 +98,21 @@ export function conferirDesempate(entrada: {
     }
   }
 
-  // ── disciplina do critério que a matriz não conhece ───────────────────────
-  // 🔴 Mesma classe do "LESGISLAÇÃO DO SUS" da fatia 10, e aqui é pior: um critério de
-  // desempate que aponta para disciplina inexistente é inaplicável, e desempate é o que
-  // mais vira processo.
-  const naProva = new Set(disciplinasDaProva.map(chaveDeDisciplina));
+  // ── área do critério que nenhuma prova usa ───────────────────────────────
+  // 🔵 Até 2026-12-18 o critério guardava o NOME da disciplina, e esta regra pegava o nome que
+  // a matriz não conhecia (a classe do "LESGISLAÇÃO DO SUS"). Hoje a FK garante que a área
+  // existe no edital; o que ainda torna o critério inaplicável é a área não estar em prova
+  // nenhuma — ninguém recebe nota nela. Enquanto nenhuma prova tem área, a regra não roda: quem
+  // acusa a prova vazia é o portão do capítulo da prova.
+  const usadas = new Set(areasEmProva);
+  const nomes = new Map(areas.map((a) => [a.id, a.nome]));
   for (const c of criterios) {
-    if (!c.disciplina_referencia || naProva.size === 0) continue;
-    if (!naProva.has(chaveDeDisciplina(c.disciplina_referencia))) {
-      avisos.push({
-        severidade: "erro",
-        regra: "disciplina-fora-da-matriz",
-        mensagem: `O ${c.ordem_prioridade}º critério desempata por "${c.disciplina_referencia}", que não está na matriz da prova. O critério é inaplicável como publicado.`,
-      });
-    }
+    if (!c.area_id || usadas.size === 0 || usadas.has(c.area_id)) continue;
+    avisos.push({
+      severidade: "erro",
+      regra: "area-sem-prova",
+      mensagem: `O ${c.ordem_prioridade}º critério desempata por "${nomes.get(c.area_id) ?? "(área removida)"}", que não está em nenhuma prova. O critério é inaplicável como publicado.`,
+    });
   }
 
   // ── títulos no desempate sem prova de títulos no edital ───────────────────

@@ -137,6 +137,10 @@ roadmap:
     - id: M8
       nome: "Agrupamento declarável dos quadros (II de provas, III/IV de títulos)"
       prioridade: "⏸️ fora de escopo por decisão — reabrir só com pedido do usuário"
+      absorvida_em_2026_12_18: >
+        A parte do QUADRO II DE PROVAS foi pedida pelo usuário e entra na "Prova Objetiva
+        nova" (editais/00-modulo.md): a PROVA é o agrupamento, declarado, com os cargos numa
+        célula. Os quadros III/IV de títulos seguem fora de escopo.
       contexto: >
         O 002 publicado agrupa famílias de cargos numa linha; o gerado lista um cargo
         por linha. DERIVAR o agrupamento foi recusado com medição (as duas famílias do

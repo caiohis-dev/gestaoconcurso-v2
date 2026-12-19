@@ -1,58 +1,39 @@
 /**
- * O conteúdo programático — as ementas do Anexo, e o cruzamento com a matriz da prova.
+ * O conteúdo programático — as ementas do Anexo, e o cruzamento com as provas.
  *
- * 🎯 **O defeito que esta fatia detecta está publicado.** No Edital 003/2026:
+ * 🎯 **O defeito que esta fatia detectava está publicado.** No Edital 003/2026:
  *
  * | onde | como está escrito | ocorrências |
  * |---|---|---|
  * | corpo (itens 11.2, 11.3, 13.5.1) | `Legislação do SUS` | 3 |
  * | Anexo I | `LESGISLAÇÃO DO SUS` | 2 |
  *
- * A prova cobra uma disciplina e o anexo descreve outra, de nome diferente. E o erro
- * aparece **duas** vezes no anexo porque o bloco foi copiado de um cargo para o outro — o
- * mesmo mecanismo do COREN na fatia 8, agora num nome de disciplina.
+ * A prova cobrava uma disciplina e o anexo descrevia outra, de nome diferente.
  *
- * 🔴 **É por isso que a comparação ignora acento, caixa e espaço.** Se comparasse cru,
- * `LESGISLAÇÃO` ainda seria pego (a letra a mais sobrevive a qualquer normalização), mas
- * `Legislação` × `LEGISLACAO` — que é a divergência mais comum entre corpo e anexo de um
- * PDF — passaria batido, e o painel encheria de falso positivo.
+ * 🔵 **Desde a etapa 6 da Prova Objetiva nova (2026-12-18) esse defeito é IMPOSSÍVEL**: a ementa
+ * aponta para a ÁREA de prova por FK (`conteudo_programatico.area_id`, migration 20261218232939),
+ * e o nome que sai no anexo é o da área — o mesmo das colunas do Quadro II. Até ali o nome era
+ * digitado, e o cruzamento por nome sem acento era a única defesa.
  *
- * ⚠️ E o cruzamento NÃO é barreira de banco. Uma FK para `provas_disciplinas` não serve:
- * ela pende de `edital_cargo_id`, e a ementa comum não pertence a cargo nenhum — o Edital
- * 002 escreve, no título, "LÍNGUA PORTUGUESA (COMUM A TODOS OS CARGOS)". O CASO 5 da
- * bateria prova que o banco aceita o nome divergente, de propósito.
+ * O que sobra para conferir é a COBERTURA, nas duas direções, por cargo: cada área da prova do
+ * cargo tem ementa (comum ou dele), e nenhuma ementa descreve área que a prova não cobra.
  */
-
-/**
- * Normaliza para comparar: sem acento, sem caixa, sem espaço duplicado.
- *
- * ⚠️ Usa a mesma ideia do `translate()` de `colab_nome_busca` — aqui é BUSCA (achar o
- * par), não IDENTIDADE, então dobrar acento é seguro. Nos índices únicos do banco a
- * normalização é só de caixa e espaço, e a diferença é deliberada: lá, fundir por acento
- * poderia juntar disciplinas legitimamente distintas.
- */
-export const chaveDeDisciplina = (nome: string) =>
-  nome
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
+import type { DadosDasProvas } from "@/lib/edital-provas";
 
 export interface Ementa {
   id: string;
   cargo_id: string | null;
   aplica_a_todos_os_cargos: boolean;
-  nome_disciplina: string;
+  area_id: string;
   texto_ementa: string;
 }
 
-/** Uma disciplina da matriz da prova (fatia 5), com o cargo a que pertence. */
-export interface DisciplinaDaProva {
-  edital_cargo_id: string;
+/** Um cargo do Quadro I, com as áreas da prova dele (vazio se não está em prova). */
+export interface CargoNaProva {
   cargo_id: string;
   nomeDoCargo: string;
-  nome_disciplina: string;
+  /** Ids das áreas da prova do cargo, na ordem do cadastro. Vazio = cargo sem prova. */
+  areas: string[];
 }
 
 export interface AvisoConteudo {
@@ -61,70 +42,98 @@ export interface AvisoConteudo {
   mensagem: string;
 }
 
+/** O que a conferência precisa: as ementas, as provas do edital e os cargos do Quadro I. */
+export interface EntradaDoConteudo {
+  ementas: readonly Ementa[];
+  provas: DadosDasProvas;
+  cargosDoEdital: readonly { id: string; cargo_id: string; cargo_nome: string }[];
+}
+
+/** Cada cargo do Quadro I com as áreas da prova dele. A ementa pende do cargo do CATÁLOGO. */
+export function cargosNasProvas(
+  provas: DadosDasProvas,
+  cargosDoEdital: EntradaDoConteudo["cargosDoEdital"],
+): CargoNaProva[] {
+  const ordemDaArea = new Map(provas.areas.map((a) => [a.id, a.ordem]));
+  return cargosDoEdital.map((ec) => {
+    const prova = provas.cargosNasProvas.find((v) => v.edital_cargo_id === ec.id)?.prova_id;
+    const areas = prova === undefined ? [] : provas.areasNasProvas
+      .filter((x) => x.prova_id === prova)
+      .map((x) => x.area_id)
+      .sort((a, b) => (ordemDaArea.get(a) ?? 0) - (ordemDaArea.get(b) ?? 0));
+    return { cargo_id: ec.cargo_id, nomeDoCargo: ec.cargo_nome, areas };
+  });
+}
+
 /** As ementas que valem para um cargo: as comuns mais as dele. */
 export const ementasDoCargo = (ementas: readonly Ementa[], cargoId: string) =>
   ementas.filter((e) => e.aplica_a_todos_os_cargos || e.cargo_id === cargoId);
 
 /**
- * A cobertura por cargo: quais disciplinas da matriz já têm ementa e quais não.
- *
- * É o indicador que o roadmap pedia — "é o que impede o anexo sair incompleto".
+ * A cobertura por cargo: quais áreas da prova do cargo já têm ementa e quais não — o que
+ * impede o anexo sair incompleto. Cargo sem prova não entra (quem acusa é o portão da prova).
  */
 export function coberturaPorCargo(
-  disciplinas: readonly DisciplinaDaProva[],
+  cargos: readonly CargoNaProva[],
   ementas: readonly Ementa[],
+  nomeDaArea: (id: string) => string,
 ): { cargo_id: string; nomeDoCargo: string; comEmenta: string[]; semEmenta: string[] }[] {
-  const porCargo = new Map<string, DisciplinaDaProva[]>();
-  for (const d of disciplinas) {
-    const lista = porCargo.get(d.cargo_id) ?? [];
-    lista.push(d);
-    porCargo.set(d.cargo_id, lista);
-  }
-
-  return [...porCargo].map(([cargo_id, lista]) => {
-    const chaves = new Set(
-      ementasDoCargo(ementas, cargo_id).map((e) => chaveDeDisciplina(e.nome_disciplina)),
-    );
-    const comEmenta: string[] = [];
-    const semEmenta: string[] = [];
-    for (const d of lista) {
-      (chaves.has(chaveDeDisciplina(d.nome_disciplina)) ? comEmenta : semEmenta)
-        .push(d.nome_disciplina);
-    }
-    return { cargo_id, nomeDoCargo: lista[0].nomeDoCargo, comEmenta, semEmenta };
+  return cargos.filter((c) => c.areas.length > 0).map((c) => {
+    const comEmentaIds = new Set(ementasDoCargo(ementas, c.cargo_id).map((e) => e.area_id));
+    return {
+      cargo_id: c.cargo_id,
+      nomeDoCargo: c.nomeDoCargo,
+      comEmenta: c.areas.filter((a) => comEmentaIds.has(a)).map(nomeDaArea),
+      semEmenta: c.areas.filter((a) => !comEmentaIds.has(a)).map(nomeDaArea),
+    };
   });
 }
 
-/**
- * Ementa no ANEXO cuja disciplina a PROVA não conhece.
- *
- * 🎯 É a direção que pega o `LESGISLAÇÃO DO SUS`. ⚠️ Mora fora de `conferirConteudo`
- * porque a função passou de 15 de complexidade no lint (baseline 111) — extrair é a saída
- * deste repo.
- */
-function conferirEmentasOrfas(
-  ementas: readonly Ementa[],
-  disciplinas: readonly DisciplinaDaProva[],
-): AvisoConteudo[] {
-  if (disciplinas.length === 0) return [];
-
-  const naProva = new Map<string, Set<string>>();
-  for (const d of disciplinas) {
-    const set = naProva.get(d.cargo_id) ?? new Set<string>();
-    set.add(chaveDeDisciplina(d.nome_disciplina));
-    naProva.set(d.cargo_id, set);
-  }
-  const todasDaProva = new Set([...naProva.values()].flatMap((s) => [...s]));
-
-  return ementas.flatMap((e) => {
-    const chave = chaveDeDisciplina(e.nome_disciplina);
-    const conhecida = e.aplica_a_todos_os_cargos
-      ? todasDaProva.has(chave)
-      : (naProva.get(e.cargo_id!)?.has(chave) ?? false);
-    return conhecida ? [] : [{
+/** Área da prova do cargo sem ementa no anexo — o anexo incompleto. */
+function conferirCobertura(cargos: readonly CargoNaProva[], ementas: readonly Ementa[], nomeDaArea: (id: string) => string): AvisoConteudo[] {
+  return coberturaPorCargo(cargos, ementas, nomeDaArea).flatMap((c) =>
+    c.semEmenta.length === 0 ? [] : [{
       severidade: "erro" as const,
-      regra: "ementa-sem-disciplina",
-      mensagem: `"${e.nome_disciplina}" tem ementa no anexo e não existe na matriz da prova. Foi assim que o Edital 003 publicou "LESGISLAÇÃO DO SUS" no anexo enquanto o corpo cobrava "Legislação do SUS".`,
+      regra: "area-sem-ementa",
+      mensagem: `${c.nomeDoCargo}: ${c.semEmenta.join(", ")} — está na prova do cargo e não tem ementa no anexo. O candidato é cobrado em algo que o edital não descreve.`,
+    }],
+  );
+}
+
+/**
+ * Ementa que descreve área que a prova não cobra: a de cargo, numa área fora da prova DELE (ou
+ * de cargo sem prova, ou fora do Quadro I); a comum, numa área que NENHUMA prova usa.
+ */
+function conferirEmentasForaDaProva(
+  ementas: readonly Ementa[],
+  cargos: readonly CargoNaProva[],
+  provas: DadosDasProvas,
+  nomeDaArea: (id: string) => string,
+): AvisoConteudo[] {
+  const usadas = new Set(provas.areasNasProvas.map((x) => x.area_id));
+  // ⭐ Nenhuma prova com área ainda: não há o que cruzar. Acusar toda ementa de "fora da prova"
+  // seria acusar a ordem em que o usuário decidiu trabalhar (era a mesma escolha com a matriz).
+  if (usadas.size === 0) return [];
+  return ementas.flatMap((e) => {
+    const area = nomeDaArea(e.area_id);
+    if (e.aplica_a_todos_os_cargos) {
+      return usadas.has(e.area_id) ? [] : [{
+        severidade: "erro" as const,
+        regra: "ementa-comum-sem-prova",
+        mensagem: `"${area}" tem ementa comum a todos os cargos e não está em nenhuma prova. O anexo descreveria uma área que ninguém faz.`,
+      }];
+    }
+    const cargo = cargos.find((c) => c.cargo_id === e.cargo_id);
+    if (cargo?.areas.includes(e.area_id)) return [];
+    const onde = !cargo
+      ? "um cargo que não está no Quadro de Cargos"
+      : cargo.areas.length === 0
+        ? `${cargo.nomeDoCargo}, que não está em nenhuma prova`
+        : `${cargo.nomeDoCargo}, e a prova desse cargo não tem essa área`;
+    return [{
+      severidade: "erro" as const,
+      regra: "ementa-fora-da-prova",
+      mensagem: `"${area}" tem ementa para ${onde}.`,
     }];
   });
 }
@@ -136,49 +145,32 @@ function conferirEmentasOrfas(
  * cargos), e é redundância do documento, não incoerência. Mas é ela que propaga erro de
  * digitação — o `LESGISLAÇÃO` aparece duas vezes exatamente por isso.
  */
-function conferirRepeticoes(ementas: readonly Ementa[]): AvisoConteudo[] {
-  const comuns = new Map(
-    ementas.filter((e) => e.aplica_a_todos_os_cargos)
-      .map((e) => [chaveDeDisciplina(e.nome_disciplina), e]),
-  );
+function conferirRepeticoes(ementas: readonly Ementa[], nomeDaArea: (id: string) => string): AvisoConteudo[] {
+  const comuns = new Map(ementas.filter((e) => e.aplica_a_todos_os_cargos).map((e) => [e.area_id, e]));
   return ementas.flatMap((e) => {
     if (e.aplica_a_todos_os_cargos) return [];
-    const comum = comuns.get(chaveDeDisciplina(e.nome_disciplina));
+    const comum = comuns.get(e.area_id);
     if (!comum || comum.texto_ementa.trim() !== e.texto_ementa.trim()) return [];
     return [{
       severidade: "aviso" as const,
       regra: "ementa-repetida-identica",
-      mensagem: `"${e.nome_disciplina}" está como ementa comum e repetida por cargo, com o texto idêntico. Duas cópias do mesmo texto divergem na primeira correção feita só numa delas.`,
+      mensagem: `"${nomeDaArea(e.area_id)}" está como ementa comum e repetida por cargo, com o texto idêntico. Duas cópias do mesmo texto divergem na primeira correção feita só numa delas.`,
     }];
   });
 }
 
-/** Disciplina na PROVA sem ementa no ANEXO — o anexo incompleto. */
-function conferirCobertura(
-  ementas: readonly Ementa[],
-  disciplinas: readonly DisciplinaDaProva[],
-): AvisoConteudo[] {
-  return coberturaPorCargo(disciplinas, ementas).flatMap((c) =>
-    c.semEmenta.length === 0 ? [] : [{
-      severidade: "erro" as const,
-      regra: "disciplina-sem-ementa",
-      mensagem: `${c.nomeDoCargo}: ${c.semEmenta.join(", ")} — está na matriz da prova e não tem ementa no anexo. O candidato é cobrado em algo que o edital não descreve.`,
-    }],
-  );
-}
-
-export function conferirConteudo(entrada: {
-  ementas: readonly Ementa[];
-  disciplinas: readonly DisciplinaDaProva[];
-}): AvisoConteudo[] {
-  const { ementas, disciplinas } = entrada;
+export function conferirConteudo(entrada: EntradaDoConteudo): AvisoConteudo[] {
+  const { ementas, provas } = entrada;
   // 🔴 Nada a conferir num anexo que ainda não começou. Acusar aqui encheria o painel
   // desde o primeiro minuto de um edital novo, e quem o vê aprende a ignorá-lo.
   if (ementas.length === 0) return [];
 
+  const nomes = new Map(provas.areas.map((a) => [a.id, a.nome]));
+  const nomeDaArea = (id: string) => nomes.get(id) ?? "(área removida)";
+  const cargos = cargosNasProvas(provas, entrada.cargosDoEdital);
   return [
-    ...conferirCobertura(ementas, disciplinas),
-    ...conferirEmentasOrfas(ementas, disciplinas),
-    ...conferirRepeticoes(ementas),
+    ...conferirCobertura(cargos, ementas, nomeDaArea),
+    ...conferirEmentasForaDaProva(ementas, cargos, provas, nomeDaArea),
+    ...conferirRepeticoes(ementas, nomeDaArea),
   ];
 }

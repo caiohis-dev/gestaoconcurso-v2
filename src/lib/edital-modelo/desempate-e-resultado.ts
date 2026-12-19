@@ -39,7 +39,10 @@
  * literal daria 14.2 e 14.4, e o 14.4 não é critério: é a regra do empate ENTRE idosos.
  * É a razão de a regra do tema ser *reapontar*, nunca traduzir número a número.
  *
- * ── ⏳ A ordem de desempate por disciplina é `{{redigir:}}`, e é pendência ──────────────
+ * ── ⏳ A ordem de desempate por área de prova é `{{redigir:}}`, e é pendência ───────────
+ *
+ * 🔵 Até a 1.6 dizia "por disciplina"; desde a 1.7 (2026-12-18) o critério aponta para a ÁREA
+ * de prova (`criterios_desempate.area_id`, Prova Objetiva nova).
  *
  * A lista ordenada (1º Conhecimentos Específicos, 2º Língua Portuguesa, …) **existe no banco**,
  * em `criterios_desempate`, e difere de verdade entre os três editais reais — o 002 tem cinco
@@ -142,7 +145,7 @@ export const DESEMPATE_E_RESULTADO: CapituloDoModelo = {
       nivel: 1,
       ancora: "ordem_de_desempate",
       texto:
-        "{{redigir:a ordem de desempate por disciplina deste certame, uma posição por linha, " +
+        "{{redigir:a ordem de desempate por área de prova deste certame, uma posição por linha, " +
         "como cadastrada em `criterios_desempate` — a última posição costuma ser a maior idade}}",
     },
     {

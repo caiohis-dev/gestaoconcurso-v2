@@ -151,12 +151,55 @@ function celula(texto: string): string {
  */
 export function tabela(quadro: QuadroMontado): string {
   if (quadro.pendencia) return pendencia(quadro.pendencia);
+  // 🔵 1.6 (decisão R): célula com quebra de linha (os cargos de cada prova no Quadro II) não
+  // cabe em tabela de pipe — a quebra viraria espaço. Só essas tabelas saem em grade.
+  if (quadro.quebraNaCelula) return tabelaEmGrade(quadro);
   const cab = `| ${quadro.colunas.map((c) => celula(c.titulo)).join(" | ")} |`;
   const sep = `| ${quadro.colunas.map((c) => (c.numerica ? "---:" : "---")).join(" | ")} |`;
   const linhas = quadro.linhas.map(
     (l) => `| ${quadro.colunas.map((_c, j) => celula(l[j] ?? "")).join(" | ")} |`,
   );
   return [cab, sep, ...linhas].join("\n");
+}
+
+/** Largura em caracteres como o pandoc conta (ponto de código, em NFC). */
+const largura = (s: string) => [...s.normalize("NFC")].length;
+
+/**
+ * Tabela em GRADE (`grid_tables` do pandoc, ligada no Markdown dele por padrão), para quadro
+ * com quebra de linha dentro da célula.
+ *
+ * Cada linha da célula vira um PARÁGRAFO próprio (separado por linha vazia dentro da célula):
+ * linhas coladas, o pandoc as juntaria num parágrafo só e a quebra sumiria de novo. No Word,
+ * cada cargo sai num parágrafo da mesma célula. Coluna numérica alinhada à direita pelo `:`
+ * na linha de `=` do cabeçalho, como o pandoc lê.
+ */
+function tabelaEmGrade(quadro: QuadroMontado): string {
+  const linhasDaCelula = (texto: string): string[] =>
+    texto.split(/\r?\n/).map((l) => inline(l.trim())).flatMap((l, i) => (i === 0 ? [l] : ["", l]));
+  const cabecalho = quadro.colunas.map((c) => linhasDaCelula(c.titulo));
+  const corpo = quadro.linhas.map((l) => quadro.colunas.map((_c, j) => linhasDaCelula(l[j] ?? "")));
+  const larguras = quadro.colunas.map((_c, j) =>
+    Math.max(3, ...[cabecalho, ...corpo].flatMap((linha) => linha[j].map(largura))),
+  );
+  const borda = (ch: string, alinhar = false) =>
+    "+" +
+    larguras
+      .map((w, j) => (alinhar && quadro.colunas[j].numerica ? ch.repeat(w + 1) + ":" : ch.repeat(w + 2)))
+      .join("+") +
+    "+";
+  const fila = (celulas: string[][]) => {
+    const altura = Math.max(...celulas.map((c) => c.length));
+    return Array.from({ length: altura }, (_, k) =>
+      "|" + celulas.map((c, j) => ` ${(c[k] ?? "") + " ".repeat(larguras[j] - largura(c[k] ?? ""))} `).join("|") + "|",
+    );
+  };
+  return [
+    borda("-"),
+    ...fila(cabecalho),
+    borda("=", true),
+    ...corpo.flatMap((c) => [...fila(c), borda("-")]),
+  ].join("\n");
 }
 
 function artigo(a: ArtigoMontado): string[] {
@@ -183,7 +226,7 @@ function anexo(a: AnexoMontado): string[] {
   if (a.conteudo) {
     for (const bloco of a.conteudo) {
       if (bloco.cargo) saida.push(titulo(3, caixaAlta(`Cargo: ${bloco.cargo}`)));
-      for (const d of bloco.disciplinas) {
+      for (const d of bloco.areas) {
         const nome = bloco.cargo === null ? `${d.nome} (comum a todos os cargos)` : d.nome;
         saida.push(`**${inline(caixaAlta(nome))}**`);
         saida.push(...paragrafos(d.ementa));

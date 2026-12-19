@@ -74,6 +74,15 @@ describe("paresDasRegras", () => {
     expect(m.get(chaveNoMapa("isencao_doador"))).toBe("nao");
     expect(m.get(chaveNoMapa("isencao_eleitoral"))).toBe("nao");
   });
+
+  it("🔵 1.6: 'Pode zerar uma área?' vem da regra geral da prova — Sim, Não e sem resposta", () => {
+    const zerar = chaveNoMapa("prova_permite_zerar_area");
+    expect(new Map(paresDasRegras({ ...vazio, provaObjetiva: { permite_zerar_area: true } })).get(zerar)).toBe("sim");
+    expect(new Map(paresDasRegras({ ...vazio, provaObjetiva: { permite_zerar_area: false } })).get(zerar)).toBe("nao");
+    // Sem regra salva, ou com a resposta nula: fica FORA do mapa — as duas variantes saem e é pendência.
+    expect(new Map(paresDasRegras({ ...vazio, provaObjetiva: null })).has(zerar)).toBe(false);
+    expect(new Map(paresDasRegras({ ...vazio, provaObjetiva: { permite_zerar_area: null } })).has(zerar)).toBe(false);
+  });
 });
 
 describe("foraDoDocumento com regras", () => {
@@ -165,7 +174,12 @@ describe("o modelo 1.4", () => {
     for (const { cap, ordem, artigo } of marcasDoModelo) {
       const lit = (v: string | undefined) => (v === undefined ? "NULL" : `'${v.replace(/'/g, "''")}'`);
       const cauda = `${lit(artigo.texto)}, ${lit(artigo.ancora)}, ${lit(artigo.quadroFonte)}, ${lit(artigo.soComCapitulo)}, ${lit(artigo.soComRegra)})`;
-      expect(sql.includes(cauda), `${cap}#${ordem} não está numa migration com a marca`).toBe(true);
+      // 🔵 Desde a 1.5 o gerador escreve `gerado_de` entre o quadro e as marcas (coluna de
+      // 20261218160843); a 1.4 não a tinha. A 1.6 foi a primeira troca com marca nesse formato.
+      const caudaDesde15 =
+        `${lit(artigo.texto)}, ${lit(artigo.ancora)}, ${lit(artigo.quadroFonte)}, ${lit(artigo.geradoDe)}, ` +
+        `${lit(artigo.soComCapitulo)}, ${lit(artigo.soComRegra)})`;
+      expect(sql.includes(cauda) || sql.includes(caudaDesde15), `${cap}#${ordem} não está numa migration com a marca`).toBe(true);
     }
   });
 

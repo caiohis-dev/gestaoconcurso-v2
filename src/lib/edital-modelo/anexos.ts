@@ -54,7 +54,7 @@ export const ANEXOS: CapituloDoModelo = {
       tipo: "prosa",
       texto:
         "O conteúdo programático sobre o qual se baseiam as questões da prova objetiva segue " +
-        "como anexo deste Edital, por cargo e por disciplina.",
+        "como anexo deste Edital, por cargo e por área de prova.",
     },
     {
       tipo: "prosa",

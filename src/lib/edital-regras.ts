@@ -54,6 +54,8 @@ export const REGRAS_DO_EDITAL: readonly RegraDoEdital[] = [
   { chave: "titulos_reconhecimento_mec", rotulo: "Exige reconhecimento MEC/CNE", ondeSeResponde: "Da Prova de Títulos" },
   { chave: "titulos_traducao_juramentada", rotulo: "Exige tradução juramentada", ondeSeResponde: "Da Prova de Títulos" },
   { chave: "titulos_revalidacao_diploma", rotulo: "Exige revalidação de diploma estrangeiro", ondeSeResponde: "Da Prova de Títulos" },
+  // 🔵 Modelo 1.6 (2026-12-18): a regra geral da Prova Objetiva nova.
+  { chave: "prova_permite_zerar_area", rotulo: "Pode zerar uma área", ondeSeResponde: "Da Prova Objetiva → Regra geral do concurso" },
 ];
 
 export const REGRA_POR_CHAVE = new Map(REGRAS_DO_EDITAL.map((r) => [r.chave, r]));
@@ -128,6 +130,8 @@ export interface DadosDasRegras {
     exige_traducao_juramentada?: boolean | null;
     exige_revalidacao_diploma_estrangeiro?: boolean | null;
   } | null | undefined;
+  /** 🔵 1.6: `edital_regra_prova_objetiva` (uma linha por edital; null = ninguém preencheu). */
+  provaObjetiva?: { permite_zerar_area?: boolean | null } | null;
 }
 
 /**
@@ -159,6 +163,7 @@ export function paresDasRegras(d: DadosDasRegras): [string, string][] {
     ["titulos_reconhecimento_mec", simNao(d.titulos?.exige_reconhecimento_mec_cne)],
     ["titulos_traducao_juramentada", simNao(d.titulos?.exige_traducao_juramentada)],
     ["titulos_revalidacao_diploma", simNao(d.titulos?.exige_revalidacao_diploma_estrangeiro)],
+    ["prova_permite_zerar_area", simNao(d.provaObjetiva?.permite_zerar_area)],
   ];
   return pares.flatMap(([k, v]) => (v ? [[chaveNoMapa(k), v] as [string, string]] : []));
 }

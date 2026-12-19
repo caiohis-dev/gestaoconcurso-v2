@@ -34,7 +34,7 @@ import {
   resolverCampos,
 } from "@/lib/edital-campos";
 import { formatarDatasDaEtapa, type EtapaCronograma } from "@/lib/edital-cronograma";
-import { minimoParaAprovacao, type Disciplina } from "@/lib/edital-prova";
+import { minimoParaAprovacao, totalDaProva, type AreaDoEdital, type DadosDasProvas } from "@/lib/edital-provas";
 import type { TituloItem } from "@/lib/edital-titulos";
 import { agruparPorBairro, type VagasNaUnidade } from "@/lib/edital-territorialidade";
 import type { Ementa } from "@/lib/edital-conteudo";
@@ -110,6 +110,12 @@ export interface QuadroMontado {
   colunas: ColunaDoQuadro[];
   linhas: string[][];
   pendencia: string | null;
+  /**
+   * 🔵 1.6: a célula traz `\n` DE PROPÓSITO (os cargos de cada prova, um por linha — decisão D).
+   * A prévia quebra a linha e o Markdown sai em tabela em GRADE (decisão R). Sem a marca, uma
+   * quebra perdida numa célula continua virando espaço, como sempre.
+   */
+  quebraNaCelula?: boolean;
 }
 
 /** Os dados crus de que os cinco quadros precisam — o que os hooks devolvem. */
@@ -132,13 +138,12 @@ export interface DadosDosQuadros {
    * 2026-12-18 NÃO é o catálogo: renomear um cargo fora do edital não muda o documento.
    */
   nomesDosCargos: ReadonlyMap<string, string>;
-  disciplinas: readonly (Disciplina & { id: string; edital_cargo_id: string })[];
-  /** O total e a nota de corte de cada cargo (`provas_objetivas_config`) — M13. */
-  configsDaProva: readonly {
-    edital_cargo_id: string;
-    total_questoes: number | null;
-    nota_corte_percentual: number | null;
-  }[];
+  /**
+   * 🔵 1.6: áreas, provas, vínculos e regra geral (`useProvasDoEdital`) — o Quadro II, e desde a
+   * etapa 6 (2026-12-18) também o nome e a ordem das áreas no Anexo I. 🔵 Até ali havia também
+   * `disciplinas` (`provas_disciplinas`, a matriz por cargo), que saiu com a tabela.
+   */
+  provas: DadosDasProvas;
   titulos: readonly (TituloItem & { id: string; edital_cargo_id: string })[];
   distribuicao: readonly (VagasNaUnidade & { id: string; edital_cargo_id: string })[];
   /** `unidades_lotacao.id` → nome. */
@@ -212,56 +217,59 @@ export function quadroDeCargos(d: DadosDosQuadros): QuadroMontado {
 }
 
 /**
- * O Quadro II, de `provas_disciplinas` + `provas_objetivas_config`.
+ * O Quadro II — 🔵 desde a 1.6 (2026-12-18), das tabelas da Prova Objetiva nova.
  *
- * 🔵 M13 (2026-12-17), decisões do usuário: formato LONGO (uma linha por cargo × disciplina, o
- * total e o mínimo repetidos em cada linha do cargo), SEM a coluna de peso (os três publicados
- * dizem "valendo 1 (um) ponto cada uma" no texto, e `conferirProva` acusa peso ≠ 1) e o mínimo
- * ARREDONDADO PARA CIMA (`minimoParaAprovacao`). Até 17/12 eram Cargo · Disciplina · Questões ·
- * Peso, e o modelo mandava o candidato à "pontuação mínima indicada para o seu cargo" sem que
- * quadro nenhum a indicasse.
+ * Decisões do usuário: UMA LINHA POR PROVA (D), os cargos dela numa célula só, **um por linha**
+ * (`\n` na célula: a prévia quebra a linha e o Markdown sai em tabela em grade, decisão R);
+ * uma coluna por ÁREA do edital, na ordem do cadastro, com "—" onde a prova não a usa; o total
+ * é a SOMA (C) e o mínimo, arredondado para cima, como desde a M13.
  *
- * ⚠️ Cargo com disciplina e SEM total ou SEM nota de corte deixa o quadro inteiro PENDENTE,
- * nomeando o cargo: o mínimo sairia "—", e é a regra de aprovação. Isso fica no quadro, e não em
- * `conferirProva`, de propósito — o painel não acusa total vazio enquanto a matriz é montada.
+ * 🔴 Pendente, nomeando o que falta, quando a linha sairia errada ou vazia: nenhuma prova,
+ * prova sem cargo, prova sem área, área "a definir", nota de corte em branco. Cargo do Quadro I
+ * sem prova e área que nenhuma prova usa NÃO tornam o quadro pendente — o quadro sai certo
+ * para o que tem —, e quem os acusa é o portão (`conferirProvas`).
+ *
+ * Até a 1.5 era uma linha por cargo × disciplina, de `provas_disciplinas` +
+ * `provas_objetivas_config`.
  */
 export function matrizDaProva(d: DadosDosQuadros): QuadroMontado {
+  const { areas, provas, cargosNasProvas, areasNasProvas, regra } = d.provas;
   const colunas = [
-    col("Cargo"), col("Disciplina"), col("Questões", true),
+    col("Prova"), col("Cargos"), ...areas.map((a) => col(a.nome, true)),
     col("Total de questões", true), col("Mínimo para aprovação", true),
   ];
-  if (d.disciplinas.length === 0) {
-    return pendente("disciplinas", colunas, "Nenhuma disciplina na matriz da prova — a tabela sairia vazia.");
-  }
-  // A ordem é a do Quadro de Cargos, e dentro dele a da matriz: é a ordem do documento.
-  const cargos = d.cargosDoEdital
-    .map((ec) => ({
-      nome: d.nomesDosCargos.get(ec.cargo_id) ?? "(cargo)",
-      disciplinas: d.disciplinas.filter((x) => x.edital_cargo_id === ec.id),
-      config: d.configsDaProva.find((c) => c.edital_cargo_id === ec.id),
-    }))
-    .filter((c) => c.disciplinas.length > 0);
+  if (provas.length === 0) return pendente("disciplinas", colunas, "Nenhuma prova criada — a tabela sairia vazia.");
 
-  const incompletos = cargos.filter((c) => !c.config?.total_questoes || !c.config?.nota_corte_percentual);
-  if (incompletos.length > 0) {
-    return pendente(
-      "disciplinas",
-      colunas,
-      `Sem total de questões ou sem nota de corte: ${incompletos.map((c) => c.nome).join(", ")} — ` +
-        "o mínimo para aprovação sairia \"—\".",
-    );
-  }
-  return {
-    fonte: "disciplinas",
-    colunas,
-    pendencia: null,
-    linhas: cargos.flatMap(({ nome, disciplinas, config }) => {
-      const total = config!.total_questoes!;
-      const corte = config!.nota_corte_percentual!;
-      const minimo = `${minimoParaAprovacao(total, corte)} (${numeroBR(corte)}%)`;
-      return disciplinas.map((x) => [nome, x.nome_disciplina, String(x.quantidade_questoes), String(total), minimo]);
-    }),
-  };
+  const nomeDoCargo = new Map(d.cargosDoEdital.map((ec) => [ec.id, d.nomesDosCargos.get(ec.cargo_id) ?? "(cargo)"]));
+  const nomeDaArea = new Map(areas.map((a) => [a.id, a.nome]));
+  const corte = regra?.nota_corte_percentual ?? null;
+
+  const faltas: string[] = [];
+  const linhas = provas.map((p, i) => {
+    const titulo = `Prova ${i + 1}`;
+    const cargos = cargosNasProvas.filter((c) => c.prova_id === p.id)
+      .map((c) => nomeDoCargo.get(c.edital_cargo_id) ?? "(cargo)")
+      .sort((a, b) => a.localeCompare(b, "pt-BR"));
+    const daProva = areasNasProvas.filter((a) => a.prova_id === p.id);
+    const aDefinir = daProva.filter((a) => a.quantidade_questoes === null).map((a) => nomeDaArea.get(a.area_id) ?? "(área)");
+    if (cargos.length === 0) faltas.push(`${titulo} sem cargo`);
+    if (daProva.length === 0) faltas.push(`${titulo} sem área`);
+    if (aDefinir.length > 0) faltas.push(`${titulo}: questões a definir em ${aDefinir.join(", ")}`);
+    const { soma } = totalDaProva(daProva);
+    return [
+      String(i + 1),
+      cargos.join("\n"),
+      ...areas.map((a) => {
+        const v = daProva.find((x) => x.area_id === a.id);
+        return v?.quantidade_questoes == null ? "—" : String(v.quantidade_questoes);
+      }),
+      String(soma),
+      corte === null ? "—" : `${minimoParaAprovacao(soma, corte)} (${numeroBR(corte)}%)`,
+    ];
+  });
+  if (corte === null) faltas.push("sem nota de corte na regra geral do concurso — o mínimo para aprovação sairia \"—\"");
+  if (faltas.length > 0) return pendente("disciplinas", colunas, `${faltas.join("; ")}.`.replace(/^./, (c) => c.toUpperCase()));
+  return { fonte: "disciplinas", colunas, pendencia: null, linhas, quebraNaCelula: true };
 }
 
 /**
@@ -394,14 +402,15 @@ export interface CapituloMontado {
 
 /** Os dados crus dos dois anexos. */
 export interface DadosDosAnexos {
-  ementas: readonly (Ementa & { ordem: number })[];
+  ementas: readonly Ementa[];
   abrangencia: readonly { id: string; unidade_lotacao_id: string; bairro: string | null; logradouro: string; ordem: number }[];
 }
 
 /** Um bloco do conteúdo programático: as comuns (`cargo: null`) ou as de um cargo. */
 export interface BlocoDeConteudo {
   cargo: string | null;
-  disciplinas: { nome: string; ementa: string }[];
+  /** 🔵 Até 2026-12-18 chamava-se `disciplinas`; o nome é o da ÁREA de prova. */
+  areas: { nome: string; ementa: string }[];
 }
 
 /** Uma unidade do anexo de abrangência, com as ruas agrupadas por bairro. */
@@ -508,8 +517,28 @@ export interface DocumentoMontado {
 }
 
 /**
+ * A ordem das ementas (decisão V, 2026-12-18): pela ÁREA, na ordem do cadastro — a mesma das
+ * colunas do Quadro II —; na mesma área, a comum antes, depois os cargos em ordem alfabética.
+ * 🔵 Até a etapa 6 era a coluna `conteudo_programatico.ordem`, que só guardava a ordem de
+ * inclusão (a tela nunca reordenou ementa) e saiu.
+ */
+export function ordenarEmentas<E extends Ementa>(
+  ementas: readonly E[],
+  areas: readonly AreaDoEdital[],
+  nomeDoCargo: (cargoId: string) => string,
+): E[] {
+  const ordem = new Map(areas.map((a) => [a.id, a.ordem]));
+  const posicao = (e: E) => ordem.get(e.area_id) ?? Number.MAX_SAFE_INTEGER;
+  return [...ementas].sort((x, y) =>
+    posicao(x) - posicao(y) ||
+    Number(x.aplica_a_todos_os_cargos === false) - Number(y.aplica_a_todos_os_cargos === false) ||
+    (x.cargo_id ? nomeDoCargo(x.cargo_id) : "").localeCompare(y.cargo_id ? nomeDoCargo(y.cargo_id) : "", "pt-BR") ||
+    x.id.localeCompare(y.id));
+}
+
+/**
  * O conteúdo programático: primeiro as ementas COMUNS, depois as de cada cargo, na ordem
- * do Quadro de Cargos.
+ * do Quadro de Cargos. Dentro de cada bloco, a ordem das áreas (`ordenarEmentas`).
  *
  * Medido: o Edital 002 abre com *"LÍNGUA PORTUGUESA (COMUM A TODOS OS CARGOS)"* e depois
  * lista por cargo; o 004 agrupa sob *"CARGO: AGENTE COMUNITÁRIO DE SAÚDE"*.
@@ -519,22 +548,25 @@ export interface DocumentoMontado {
  * conteúdo programático (`conferirConteudo`).
  */
 export function blocosDoConteudo(d: DadosDosQuadros, a: DadosDosAnexos): BlocoDeConteudo[] {
-  const ordenadas = [...a.ementas].sort((x, y) => x.ordem - y.ordem || x.id.localeCompare(y.id));
-  const disc = (es: typeof ordenadas) => es.map((e) => ({ nome: e.nome_disciplina, ementa: e.texto_ementa }));
+  const nomeDoCargo = (id: string) => d.nomesDosCargos.get(id) ?? "";
+  const ordenadas = ordenarEmentas(a.ementas, d.provas.areas, nomeDoCargo);
+  const nomes = new Map(d.provas.areas.map((x) => [x.id, x.nome]));
+  const areas = (es: typeof ordenadas) =>
+    es.map((e) => ({ nome: nomes.get(e.area_id) ?? "(área removida)", ementa: e.texto_ementa }));
 
   const blocos: BlocoDeConteudo[] = [];
   const comuns = ordenadas.filter((e) => e.aplica_a_todos_os_cargos);
-  if (comuns.length > 0) blocos.push({ cargo: null, disciplinas: disc(comuns) });
+  if (comuns.length > 0) blocos.push({ cargo: null, areas: areas(comuns) });
 
   const doEdital = d.cargosDoEdital.map((ec) => ec.cargo_id);
   const outros = [...new Set(ordenadas.filter((e) => !e.aplica_a_todos_os_cargos && e.cargo_id).map((e) => e.cargo_id!))]
     .filter((id) => !doEdital.includes(id))
-    .sort((x, y) => (d.nomesDosCargos.get(x) ?? "").localeCompare(d.nomesDosCargos.get(y) ?? "", "pt-BR"));
+    .sort((x, y) => nomeDoCargo(x).localeCompare(nomeDoCargo(y), "pt-BR"));
 
   for (const cargoId of [...new Set(doEdital), ...outros]) {
     const doCargo = ordenadas.filter((e) => !e.aplica_a_todos_os_cargos && e.cargo_id === cargoId);
     if (doCargo.length > 0) {
-      blocos.push({ cargo: d.nomesDosCargos.get(cargoId) ?? "(cargo fora do edital)", disciplinas: disc(doCargo) });
+      blocos.push({ cargo: d.nomesDosCargos.get(cargoId) ?? "(cargo fora do edital)", areas: areas(doCargo) });
     }
   }
   return blocos;

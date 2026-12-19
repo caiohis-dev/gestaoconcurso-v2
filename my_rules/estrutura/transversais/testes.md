@@ -247,7 +247,7 @@ Eram **1.501 em 80** no tema anterior do mesmo dia (os 5 últimos entraram no aj
 
 ⚠️ Esse mesmo ajuste foi pego por `dialogos-acessibilidade.test.ts`: o `SheetContent` da prévia nasceu sem `SheetDescription`. É a "invariante estática" descrita mais abaixo funcionando — ela vale para os 31 diálogos de uma vez, e nenhum teste de página teria alcançado um componente recém-criado.
 
-Eram **1.496** ao fim da **fatia 5 da v3 do módulo Editais — a matriz da prova** — arquivo novo `src/lib/edital-prova.test.ts` (13 casos).
+Eram **1.496** ao fim da **fatia 5 da v3 do módulo Editais — a matriz da prova** — arquivo novo `edital-prova.test.ts` (13 casos; 🔵 removido em 2026-12-18 com a matriz por cargo — os casos de `minimoParaAprovacao` mudaram para `edital-provas.test.ts`).
 
 ⭐ O controle positivo são as **três composições reais**, e elas saem do mesmo código sem caso especial: 50 = 10+15+25 (002, com Pedagógicos), 70 = 10+10+50 (003, com Legislação do SUS) e 50 = 10+10+30 (004, com Matemática). Três núcleos comuns diferentes, nenhum `if` por carreira.
 

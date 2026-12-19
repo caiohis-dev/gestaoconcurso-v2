@@ -221,6 +221,31 @@ describe("quadros", () => {
     );
   });
 
+  it("🔵 1.6 (decisão R): quadro que DECLARA quebra sai em GRADE, um parágrafo por linha da célula", () => {
+    const grade = tabela({
+      fonte: "disciplinas",
+      colunas: [{ titulo: "Prova", numerica: false }, { titulo: "Cargos", numerica: false }, { titulo: "Língua", numerica: true }],
+      linhas: [["1", "Agente | ACS\nVigia", "15"], ["2", "Médico", "—"]],
+      pendencia: null,
+      quebraNaCelula: true,
+    });
+    expect(grade).toBe([
+      "+-------+---------------+--------+",
+      "| Prova | Cargos        | Língua |",
+      "+=======+===============+=======:+",
+      "| 1     | Agente \\| ACS | 15     |",
+      "|       |               |        |",
+      "|       | Vigia         |        |",
+      "+-------+---------------+--------+",
+      "| 2     | Médico        | —      |",
+      "+-------+---------------+--------+",
+    ].join("\n"));
+  });
+
+  it("controle: SEM a marca, a quebra numa célula continua virando espaço (pipe)", () => {
+    expect(tabela({ ...q, linhas: [["A\nB", "1"]] })).toBe("| Cargo | Vagas |\n| --- | ---: |\n| A B | 1 |");
+  });
+
   it("legenda, número do quadro e tabela, nessa ordem", () => {
     const md = documentoEmMarkdown(
       doc([art({ numero: "7.1", tipo: "quadro", texto: "Os cargos:", quadro: q, numeroDoQuadro: "II" })]),
@@ -259,8 +284,8 @@ describe("anexos", () => {
           chave: "conteudo_programatico",
           numero: "I",
           conteudo: [
-            { cargo: null, disciplinas: [{ nome: "Língua Portuguesa", ementa: "1. Fonética\n2. Sintaxe" }] },
-            { cargo: "Enfermeiro", disciplinas: [{ nome: "Saúde Pública", ementa: "SUS." }] },
+            { cargo: null, areas: [{ nome: "Língua Portuguesa", ementa: "1. Fonética\n2. Sintaxe" }] },
+            { cargo: "Enfermeiro", areas: [{ nome: "Saúde Pública", ementa: "SUS." }] },
           ],
         },
       ]),
@@ -325,8 +350,7 @@ describe("⭐ o edital modelo inteiro (controle positivo)", () => {
   const vazio: DadosDosQuadros = {
     cargosDoEdital: [],
     nomesDosCargos: new Map(),
-    disciplinas: [],
-    configsDaProva: [],
+    provas: { areas: [], provas: [], cargosNasProvas: [], areasNasProvas: [], regra: null },
     titulos: [],
     distribuicao: [],
     nomesDasUnidades: new Map(),

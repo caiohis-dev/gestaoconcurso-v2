@@ -19,7 +19,7 @@ function Conteudo({ anexo }: { anexo: AnexoMontado }) {
       {anexo.conteudo!.map((bloco) => (
         <div key={bloco.cargo ?? "__comuns"} className="space-y-2">
           {bloco.cargo && <p className="font-semibold uppercase text-foreground">Cargo: {bloco.cargo}</p>}
-          {bloco.disciplinas.map((d) => (
+          {bloco.areas.map((d) => (
             <div key={d.nome}>
               <p className="font-medium uppercase text-foreground">
                 {d.nome}

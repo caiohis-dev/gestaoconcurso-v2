@@ -9,7 +9,7 @@
  * pendência" para um edital com essas falhas.
  *
  * 🔴 **Uma montagem de entrada, dois chamadores.** O que cada painel calculava no JSX antes
- * de chamar a conferência (cargos com taxa, disciplinas do conteúdo, data da prova…) mora
+ * de chamar a conferência (cargos com taxa, áreas do desempate, data da prova…) mora
  * AQUI, e o painel chama a mesma função. Uma cópia no portão divergiria do painel no dia em
  * que um dos dois fosse corrigido — e o painel diria uma coisa e o portão, outra. É o
  * "traduza o laço, não o resultado" do CLAUDE.md §8.
@@ -20,14 +20,14 @@
 import type { CapituloResolvido } from "@/lib/edital-numeracao";
 import type { Severidade } from "@/lib/edital-linter";
 import { conferirCotas, type AvisoDeCota, type PercentuaisDeclarados } from "@/lib/edital-cotas";
-import { conferirProva } from "@/lib/edital-prova";
+import { conferirProvas, type DadosDasProvas } from "@/lib/edital-provas";
 import { conferirTitulos } from "@/lib/edital-titulos";
 import { conferirDistribuicao } from "@/lib/edital-territorialidade";
 import { conferirInvestidura, type CargoDoEdital } from "@/lib/edital-investidura";
 import { conferirDesempate } from "@/lib/edital-desempate";
 import { conferirInscricao, conferirInscricaoEPagamento, conferirIsencao, type CargoComTaxa } from "@/lib/edital-inscricao";
 import { conferirCronograma, primeiraData, type EtapaCronograma } from "@/lib/edital-cronograma";
-import { conferirConteudo, type DisciplinaDaProva } from "@/lib/edital-conteudo";
+import { conferirConteudo } from "@/lib/edital-conteudo";
 import { conferirAcoesAfirmativas } from "@/lib/edital-acoes-afirmativas";
 
 type Entrada<F extends (arg: never) => unknown> = Parameters<F>[0];
@@ -124,25 +124,6 @@ export function cargosParaInvestidura(
   }));
 }
 
-/** Conteúdo programático: as disciplinas da matriz, com o cargo — as de cargo fora do edital saem. */
-export function disciplinasParaConteudo(
-  disciplinas: readonly { edital_cargo_id: string; nome_disciplina: string }[],
-  cargosDoEdital: readonly Pick<CargoNoEdital, "id" | "cargo_id" | "cargo_nome">[],
-): DisciplinaDaProva[] {
-  return disciplinas.flatMap((d) => {
-    const ec = cargosDoEdital.find((x) => x.id === d.edital_cargo_id);
-    if (!ec) return [];
-    return [
-      {
-        edital_cargo_id: d.edital_cargo_id,
-        cargo_id: ec.cargo_id,
-        nomeDoCargo: ec.cargo_nome,
-        nome_disciplina: d.nome_disciplina,
-      },
-    ];
-  });
-}
-
 interface LinhaPcd {
   percentual_reserva: number | null;
   aceita_laudo_indeterminado: boolean | null;
@@ -177,15 +158,16 @@ export function entradaDasAcoes(entrada: {
   };
 }
 
-/** Desempate: os NOMES das disciplinas da matriz (de qualquer cargo), sem repetição. */
+/** Desempate: as áreas do edital e as que alguma prova usa (🔵 até 2026-12-18, nomes de disciplina). */
 export function entradaDoDesempate(entrada: {
   criterios: Entrada<typeof conferirDesempate>["criterios"];
-  disciplinas: readonly { nome_disciplina: string }[];
+  provas: Pick<DadosDasProvas, "areas" | "areasNasProvas">;
   titulos: readonly unknown[];
 }): Entrada<typeof conferirDesempate> {
   return {
     criterios: entrada.criterios,
-    disciplinasDaProva: [...new Set(entrada.disciplinas.map((d) => d.nome_disciplina))],
+    areas: entrada.provas.areas,
+    areasEmProva: [...new Set(entrada.provas.areasNasProvas.map((x) => x.area_id))],
     temProvaDeTitulos: entrada.titulos.length > 0,
   };
 }
@@ -198,13 +180,12 @@ export interface DadosDasConferencias {
   /** 🔴 Com a cópia do cargo. Não há campo `cargos` (catálogo) desde 2026-12-18, de propósito. */
   cargosDoEdital: readonly CargoNoEdital[];
   etapas: readonly EtapaCronograma[];
-  prova: {
-    configs: readonly (NonNullable<Entrada<typeof conferirProva>["config"]> & { edital_cargo_id: string })[];
-    disciplinas: readonly (Entrada<typeof conferirProva>["disciplinas"][number] & {
-      edital_cargo_id: string;
-      nome_disciplina: string;
-    })[];
-  };
+  /**
+   * 🔵 1.6: a Prova Objetiva nova — é dela que o capítulo `prova_objetiva` é conferido, e desde a
+   * etapa 6 (2026-12-18) também o Anexo I e o desempate. 🔵 Até ali havia também `prova`
+   * (`provas_objetivas_config` + `provas_disciplinas`), que saiu com as tabelas.
+   */
+  provas: DadosDasProvas;
   titulos: {
     config: Entrada<typeof conferirTitulos>["config"];
     itens: readonly (Entrada<typeof conferirTitulos>["itens"][number] & { edital_cargo_id: string })[];
@@ -233,7 +214,7 @@ export interface AvisoDePainel {
  * | capítulo | conferência |
  * |---|---|
  * | `quadro_de_cargos` | cotas, por cargo (soma que não fecha = erro; reserva abaixo = aviso) |
- * | `prova_objetiva` | matriz, por cargo |
+ * | `prova_objetiva` | áreas, provas e regra geral (`conferirProvas`, do edital inteiro desde a 1.6) |
  * | `prova_de_titulos` | títulos, por cargo |
  * | `distribuicao_geografica` | vagas por unidade, por cargo |
  * | `investidura_e_posse` | checklist |
@@ -248,7 +229,7 @@ export interface AvisoDePainel {
  */
 type Acusar = (capitulo: string, avisos: readonly { severidade: Severidade; regra: string; mensagem: string }[]) => void;
 
-/** As quatro que rodam UMA VEZ POR CARGO — cada painel desenha um cartão por cargo. */
+/** As três que rodam UMA VEZ POR CARGO — cada painel desenha um cartão por cargo. */
 function conferirPorCargo(incluido: (chave: string) => boolean, d: DadosDasConferencias, acusar: Acusar) {
   const nome = (ec: Pick<CargoNoEdital, "cargo_nome">) => ec.cargo_nome;
   const declarados = percentuaisDeclarados(d.acoes.pcd, d.acoes.cotas);
@@ -263,13 +244,6 @@ function conferirPorCargo(incluido: (chave: string) => boolean, d: DadosDasConfe
           mensagem: `${nome(ec)}: ${a.mensagem}`,
         })),
       );
-    }
-    if (incluido("prova_objetiva")) {
-      const avisos = conferirProva({
-        config: d.prova.configs.find((c) => c.edital_cargo_id === ec.id) ?? null,
-        disciplinas: d.prova.disciplinas.filter((x) => x.edital_cargo_id === ec.id),
-      });
-      acusar("prova_objetiva", avisos.map((a) => ({ ...a, mensagem: `${nome(ec)}: ${a.mensagem}` })));
     }
     if (incluido("prova_de_titulos")) {
       acusar(
@@ -296,6 +270,10 @@ function conferirPorCargo(incluido: (chave: string) => boolean, d: DadosDasConfe
 
 /** As que olham o edital inteiro. */
 function conferirDoEdital(incluido: (chave: string) => boolean, d: DadosDasConferencias, acusar: Acusar) {
+  // 🔵 1.6 (2026-12-18): a prova deixou de ser por cargo — confere-se o edital inteiro, das
+  // tabelas novas. Até aqui era `conferirProva` por cargo, de `provas_objetivas_config`.
+  if (incluido("prova_objetiva")) acusar("prova_objetiva", conferirProvas(d.provas, d.cargosDoEdital));
+
   if (incluido("investidura_e_posse")) {
     acusar(
       "investidura_e_posse",
@@ -311,7 +289,7 @@ function conferirDoEdital(incluido: (chave: string) => boolean, d: DadosDasConfe
     acusar(
       "desempate_e_resultado",
       conferirDesempate(
-        entradaDoDesempate({ criterios: d.criteriosDeDesempate, disciplinas: d.prova.disciplinas, titulos: d.titulos.itens }),
+        entradaDoDesempate({ criterios: d.criteriosDeDesempate, provas: d.provas, titulos: d.titulos.itens }),
       ),
     );
   }
@@ -337,7 +315,7 @@ function conferirDoEdital(incluido: (chave: string) => boolean, d: DadosDasConfe
     acusar("anexos", conferirCronograma(d.etapas));
     acusar(
       "anexos",
-      conferirConteudo({ ementas: d.ementas, disciplinas: disciplinasParaConteudo(d.prova.disciplinas, d.cargosDoEdital) }),
+      conferirConteudo({ ementas: d.ementas, provas: d.provas, cargosDoEdital: d.cargosDoEdital }),
     );
   }
 
