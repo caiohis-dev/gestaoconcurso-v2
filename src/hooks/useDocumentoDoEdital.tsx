@@ -18,7 +18,9 @@ import { useConteudoProgramatico } from "@/hooks/useConteudoProgramatico";
 import { useTerritorialidade } from "@/hooks/useTerritorialidade";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
 import {
+  contextoDeResolucao,
   montarEditalCompleto,
+  type ContextoDeResolucao,
   type DadosDosAnexos,
   type DocumentoMontado,
 } from "@/lib/edital-documento";
@@ -46,6 +48,12 @@ function useDadosDosAnexos(editalId: string | undefined): DadosDosAnexos | undef
 
 export function useDocumentoDoEdital(editalId: string | undefined): {
   documento: DocumentoMontado | undefined;
+  /**
+   * 🔵 2026-12-19. O contexto com que o documento resolveu os marcadores — o da tela de artigos
+   * no modo "Valores". `undefined` junto com o documento, pela mesma razão: resolver sem tudo
+   * ter chegado imprimiria `[?…]` onde o documento tem número.
+   */
+  contexto: ContextoDeResolucao | undefined;
   /** O que o portão da exportação cobra. `undefined` junto com o documento. */
   pendencias: PendenciaDeExportacao[] | undefined;
   isLoading: boolean;
@@ -70,6 +78,11 @@ export function useDocumentoDoEdital(editalId: string | undefined): {
     [isLoading, edital, capitulos, porCapitulo, valores, quadros, anexos],
   );
 
+  const contexto = useMemo(
+    () => (isLoading ? undefined : contextoDeResolucao({ documento: capitulos, porCapitulo, valores, quadros })),
+    [isLoading, capitulos, porCapitulo, valores, quadros],
+  );
+
   // 🔴 `undefined` também enquanto o dado dos PAINÉIS carrega: avaliar sem ele seria
   // "nenhuma pendência de painel" por ignorância, e o portão liberaria.
   const pendencias = useMemo(
@@ -88,5 +101,5 @@ export function useDocumentoDoEdital(editalId: string | undefined): {
     [documento, capitulos, itens, valores, dadosDosPaineis, quadros],
   );
 
-  return { documento, pendencias, isLoading };
+  return { documento, contexto, pendencias, isLoading };
 }

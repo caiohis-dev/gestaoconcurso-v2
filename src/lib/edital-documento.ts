@@ -14,13 +14,15 @@
  * resolução é `resolverMarcadores`, e cada quadro tem UMA função que o transforma em linhas.
  */
 import { expandirArtigosGerados, type DadosDasAtribuicoes } from "@/lib/edital-atribuicoes";
-import { resolverReferencias, type CapituloResolvido } from "@/lib/edital-numeracao";
+import { RE_REFERENCIA, resolverReferencias, type CapituloResolvido } from "@/lib/edital-numeracao";
+import { segmentarNegrito } from "@/lib/edital-texto";
 import {
   ancorasDoDocumento,
   mapaDeAncoras,
   itensQueSaem,
   numerarItens,
   ordenarItens,
+  RE_REFERENCIA_ITEM,
   resolverReferenciasDeItem,
   type ItemBruto,
   type QuadroFonte,
@@ -30,6 +32,8 @@ import {
   formatarNatureza,
   formatarTexto,
   problemaDoNumero,
+  RE_A_REDIGIR,
+  RE_REFERENCIA_CAMPO,
   resolverARedigir,
   resolverCampos,
 } from "@/lib/edital-campos";
@@ -43,6 +47,8 @@ import {
   mapaDeAnexos,
   mapaDeQuadros,
   quadrosDoDocumento,
+  RE_REFERENCIA_ANEXO,
+  RE_REFERENCIA_QUADRO,
   resolverReferenciasDeAnexo,
   resolverReferenciasDeQuadro,
   type ChaveDeAnexo,
@@ -83,6 +89,208 @@ export function resolverMarcadores(texto: string, ctx: ContextoDeResolucao): str
     ctx.quadros,
   );
   return resolverARedigir(resolverCampos(referencias, ctx.valores ?? new Map()));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// O TEXTO RESOLVIDO EM TRECHOS — para a tela pintar o que veio de marcador
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// 🔵 2026-12-19. A tela de artigos ganhou o modo "Valores": mostra o artigo como ele sai no
+// documento, com o que veio de marcador destacado. `resolverMarcadores` devolve só a string
+// final — não sabe dizer de onde veio cada pedaço —, então a tela precisa de uma versão que
+// guarde essa origem.
+//
+// 🔴 **E essa versão NÃO pode virar uma segunda cadeia.** Duas resoluções divergem no dia em
+// que uma for corrigida (o cabeçalho deste arquivo). Por isso a marcação abaixo não resolve
+// nada por conta própria: cada marcador encontrado é entregue, SOZINHO, ao resolvedor real do
+// seu passo, e a saída dele é só embrulhada num par de caracteres de uso privado. No fim, o
+// texto sem os embrulhos é comparado com `resolverMarcadores` — e se divergir (um marcador
+// montado por concatenação, como `{{item:{{cap:x}}}}`), a tela mostra o texto da cadeia sem
+// destaque, em vez de um texto diferente do documento.
+
+/** Como a tela pinta um trecho do artigo resolvido. */
+export type TipoDoTrecho = "literal" | "resolvido" | "nao_resolvido" | "redigir";
+
+export interface TrechoResolvido {
+  texto: string;
+  negrito: boolean;
+  tipo: TipoDoTrecho;
+}
+
+// Área de uso privado do Unicode: nenhum edital a digita, e nenhuma regex da cadeia a casa.
+const ABRE = "\uE000";
+const FECHA = "\uE001";
+const TEM_EMBRULHO = /[\uE000\uE001]/;
+const TIPO_DO_CODIGO: Record<string, TipoDoTrecho> = { r: "resolvido", n: "nao_resolvido", d: "redigir" };
+
+const embrulhar = (codigo: "r" | "n" | "d", texto: string) => `${ABRE}${codigo}${texto}${FECHA}`;
+const desembrulhar = (texto: string) => texto.replace(/\uE000[rnd]/g, "").replace(/\uE001/g, "");
+
+/** Os passos da cadeia, na MESMA ordem de `resolverMarcadores`. */
+function passosDaCadeia(ctx: ContextoDeResolucao): { re: RegExp; resolver: (marcador: string) => string }[] {
+  return [
+    { re: RE_REFERENCIA, resolver: (m) => resolverReferencias(m, ctx.documento) },
+    { re: RE_REFERENCIA_ITEM, resolver: (m) => resolverReferenciasDeItem(m, ctx.ancoras) },
+    { re: RE_REFERENCIA_ANEXO, resolver: (m) => resolverReferenciasDeAnexo(m, ctx.anexos) },
+    { re: RE_REFERENCIA_QUADRO, resolver: (m) => resolverReferenciasDeQuadro(m, ctx.quadros) },
+    { re: RE_REFERENCIA_CAMPO, resolver: (m) => resolverCampos(m, ctx.valores ?? new Map()) },
+  ];
+}
+
+/**
+ * O texto resolvido com cada substituição embrulhada, ou `null` se a marcação não reproduz a
+ * cadeia. Exportada para o teste afirmar que, no modelo inteiro, ela nunca precisa desistir.
+ */
+export function marcarResolucao(texto: string, ctx: ContextoDeResolucao): string | null {
+  // Texto que já traz um desses caracteres não se marca sem ambiguidade: fica sem destaque.
+  if (TEM_EMBRULHO.test(texto)) return null;
+
+  let marcado = texto;
+  for (const { re, resolver } of passosDaCadeia(ctx)) {
+    marcado = marcado.replace(re, (marcador) => {
+      const saida = resolver(marcador);
+      // O resolvedor devolve `[?…]` exatamente quando não achou: é o formato de todos os cinco.
+      return embrulhar(saida.startsWith("[?") ? "n" : "r", saida);
+    });
+  }
+  // `{{redigir:}}` pode envolver um valor já embrulhado: a instrução é resolvida SEM os
+  // embrulhos de dentro, como a cadeia a vê, e o trecho inteiro vira um só.
+  marcado = marcado.replace(RE_A_REDIGIR, (marcador) => embrulhar("d", resolverARedigir(desembrulhar(marcador))));
+
+  return desembrulhar(marcado) === resolverMarcadores(texto, ctx) ? marcado : null;
+}
+
+/** Junta trechos vizinhos iguais: a tela desenha menos `<span>`, e a comparação fica estável. */
+function juntar(trechos: TrechoResolvido[]): TrechoResolvido[] {
+  const saida: TrechoResolvido[] = [];
+  for (const t of trechos) {
+    if (!t.texto) continue;
+    const ultimo = saida.at(-1);
+    if (ultimo && ultimo.negrito === t.negrito && ultimo.tipo === t.tipo) ultimo.texto += t.texto;
+    else saida.push({ ...t });
+  }
+  return saida;
+}
+
+/**
+ * O artigo como sai no documento, em trechos: o texto é o de `resolverMarcadores` e o negrito
+ * é o que `segmentarNegrito` aplica sobre ele — os mesmos dois passos que a prévia desenha.
+ */
+export function segmentarResolucao(texto: string, ctx: ContextoDeResolucao): TrechoResolvido[] {
+  const marcado = marcarResolucao(texto, ctx);
+  const semDestaque = () =>
+    juntar(segmentarNegrito(resolverMarcadores(texto, ctx)).map((s) => ({ ...s, tipo: "literal" as const })));
+  if (marcado === null) return semDestaque();
+
+  // O negrito é aplicado sobre o texto marcado: os embrulhos não são `*` nem quebra de linha,
+  // então não mudam onde um `**…**` começa ou termina. Um embrulho pode atravessar a fronteira
+  // de um negrito (valor contendo `**`), e por isso a pilha vive fora do laço dos segmentos.
+  const pilha: TipoDoTrecho[] = [];
+  const trechos: TrechoResolvido[] = [];
+  for (const seg of segmentarNegrito(marcado)) {
+    let atual = "";
+    const emitir = () => {
+      trechos.push({ texto: atual, negrito: seg.negrito, tipo: pilha.at(-1) ?? "literal" });
+      atual = "";
+    };
+    for (let i = 0; i < seg.texto.length; i++) {
+      const c = seg.texto[i];
+      if (c === ABRE) {
+        emitir();
+        pilha.push(TIPO_DO_CODIGO[seg.texto[i + 1]]);
+        i += 1;
+      } else if (c === FECHA) {
+        emitir();
+        pilha.pop();
+      } else {
+        atual += c;
+      }
+    }
+    emitir();
+  }
+  const resultado = juntar(trechos);
+
+  // 🔴 A rede: o que a tela desenha tem de ser, letra por letra e negrito por negrito, o que a
+  // prévia desenha. Se não for, perde-se o destaque — nunca a fidelidade.
+  const esperado = juntar(semDestaque());
+  const obtido = juntar(resultado.map((t) => ({ ...t, tipo: "literal" })));
+  const iguais =
+    esperado.length === obtido.length &&
+    esperado.every((e, i) => e.texto === obtido[i].texto && e.negrito === obtido[i].negrito);
+  return iguais ? resultado : esperado;
+}
+
+/** Os seis marcadores numa regex só — para achar cada `{{…}}` do texto CRU, sem resolver. */
+const RE_QUALQUER_MARCADOR = new RegExp(
+  [RE_REFERENCIA, RE_REFERENCIA_ITEM, RE_REFERENCIA_ANEXO, RE_REFERENCIA_QUADRO, RE_REFERENCIA_CAMPO, RE_A_REDIGIR]
+    .map((re) => re.source)
+    .join("|"),
+  "g",
+);
+
+/**
+ * O texto CRU em trechos, com cada marcador separado — para o destaque do campo em edição.
+ *
+ * ⚠️ O texto dos trechos é o texto digitado, letra por letra (`**` incluído): é ele que fica
+ * atrás do `<textarea>`, e uma letra a mais ou a menos desalinha todo o resto. O tipo de cada
+ * marcador sai de resolvê-lo sozinho; sem contexto (carregando), todo marcador é `resolvido`,
+ * que é a cor neutra de "isto é marcador" — nunca o vermelho de "não resolve".
+ */
+export function marcadoresDoTexto(
+  texto: string,
+  ctx: ContextoDeResolucao | undefined,
+): { texto: string; tipo: TipoDoTrecho }[] {
+  const trechos: { texto: string; tipo: TipoDoTrecho }[] = [];
+  let fim = 0;
+  for (const m of texto.matchAll(RE_QUALQUER_MARCADOR)) {
+    if (m.index > fim) trechos.push({ texto: texto.slice(fim, m.index), tipo: "literal" });
+    let tipo: TipoDoTrecho = "resolvido";
+    if (m[0].startsWith("{{redigir:")) tipo = "redigir";
+    else if (ctx && resolverMarcadores(m[0], ctx).startsWith("[?")) tipo = "nao_resolvido";
+    trechos.push({ texto: m[0], tipo });
+    fim = m.index + m[0].length;
+  }
+  if (fim < texto.length) trechos.push({ texto: texto.slice(fim), tipo: "literal" });
+  return trechos;
+}
+
+/**
+ * O contexto do documento com as âncoras que o capítulo aberto tem em RASCUNHO.
+ *
+ * O contexto vem do que está gravado; a âncora digitada e ainda não salva não está nele, e
+ * `{{item:nova}}` sairia `[?item:nova]` até o "Salvar capítulo". Só os artigos cuja âncora
+ * MUDOU são tocados: a âncora gravada sai, a nova entra com o número que a tela calcula. As
+ * que não mudaram ficam com o número do documento — é ele que vale.
+ *
+ * ⚠️ A âncora nova não toma a de outro artigo: o índice único a recusaria ao salvar, e aqui a
+ * primeira vence, como em `mapaDeAncoras`.
+ */
+export function sobreporAncorasDoRascunho(
+  ctx: ContextoDeResolucao,
+  artigos: readonly { ancoraGravada: string; ancoraAtual: string; numero: string; quadro: boolean }[],
+  capituloIncluido: boolean,
+): ContextoDeResolucao {
+  const mudados = artigos.filter((a) => a.ancoraGravada !== a.ancoraAtual);
+  if (mudados.length === 0) return ctx;
+
+  const ancoras = new Map(ctx.ancoras);
+  const quadros = new Map(ctx.quadros);
+  const romanos = new Map<string, string | undefined>();
+  for (const a of mudados) {
+    if (!a.ancoraGravada) continue;
+    romanos.set(a.ancoraAtual, quadros.get(a.ancoraGravada));
+    ancoras.delete(a.ancoraGravada);
+    quadros.delete(a.ancoraGravada);
+  }
+  if (capituloIncluido) {
+    for (const a of mudados) {
+      if (!a.ancoraAtual) continue;
+      if (a.numero && !ancoras.has(a.ancoraAtual)) ancoras.set(a.ancoraAtual, a.numero);
+      const romano = romanos.get(a.ancoraAtual);
+      if (a.quadro && romano && !quadros.has(a.ancoraAtual)) quadros.set(a.ancoraAtual, romano);
+    }
+  }
+  return { ...ctx, ancoras, quadros };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -610,25 +818,15 @@ export function rotuloDoNumero(artigo: Pick<ArtigoMontado, "numero" | "nivel">):
   return artigo.nivel === 2 ? `${artigo.numero}) ` : `${artigo.numero}. `;
 }
 
-/**
- * Monta o documento inteiro.
- *
- * `quadros` é `undefined` quando o dado dos quadros não importa (ou ainda não chegou):
- * aí os artigos `quadro` saem com `quadro: null`, e quem desenha decide o que fazer.
- */
-export function montarEditalCompleto(entrada: {
+/** O que a montagem e a tela de artigos resolvem com: a MESMA fonte para as duas. */
+interface EntradaDaResolucao {
   documento: readonly CapituloResolvido[];
   porCapitulo: ReadonlyMap<string, readonly ItemBruto[]>;
   valores: ReadonlyMap<string, string> | undefined;
   quadros: DadosDosQuadros | undefined;
-  /** Os dois anexos. `undefined` → os anexos saem numerados, mas sem conteúdo (`null`). */
-  anexos?: DadosDosAnexos;
-  /**
-   * As colunas do cabeçalho. OBRIGATÓRIO, sem padrão: um cabeçalho implícito vazio seria a
-   * E2 voltando — o documento saindo sem ele e sem ninguém notar.
-   */
-  cabecalho: DadosDoCabecalho;
-}): DocumentoMontado {
+}
+
+function prepararResolucao(entrada: EntradaDaResolucao) {
   const { documento, porCapitulo, valores, quadros } = entrada;
   // 🔴 E12: o artigo que depende de capítulo desligado sai AQUI, antes de qualquer número,
   // âncora ou quadro ser calculado — senão ele ocuparia número sem sair impresso.
@@ -655,6 +853,41 @@ export function montarEditalCompleto(entrada: {
     quadros: mapaDeQuadros(numerosDeQuadro),
     valores,
   };
+
+  return { itensDe, quadroDoItem, anexosNumerados, ctx };
+}
+
+/**
+ * 🔵 2026-12-19. O contexto com que `montarEditalCompleto` resolve os marcadores — para a tela
+ * de artigos mostrar o texto com os mesmos números e valores da prévia. Até aqui ele nascia e
+ * morria dentro da montagem; calculá-lo de novo noutro lugar seria a segunda montagem que o
+ * cabeçalho deste arquivo proíbe.
+ */
+export function contextoDeResolucao(entrada: EntradaDaResolucao): ContextoDeResolucao {
+  return prepararResolucao(entrada).ctx;
+}
+
+/**
+ * Monta o documento inteiro.
+ *
+ * `quadros` é `undefined` quando o dado dos quadros não importa (ou ainda não chegou):
+ * aí os artigos `quadro` saem com `quadro: null`, e quem desenha decide o que fazer.
+ */
+export function montarEditalCompleto(entrada: {
+  documento: readonly CapituloResolvido[];
+  porCapitulo: ReadonlyMap<string, readonly ItemBruto[]>;
+  valores: ReadonlyMap<string, string> | undefined;
+  quadros: DadosDosQuadros | undefined;
+  /** Os dois anexos. `undefined` → os anexos saem numerados, mas sem conteúdo (`null`). */
+  anexos?: DadosDosAnexos;
+  /**
+   * As colunas do cabeçalho. OBRIGATÓRIO, sem padrão: um cabeçalho implícito vazio seria a
+   * E2 voltando — o documento saindo sem ele e sem ninguém notar.
+   */
+  cabecalho: DadosDoCabecalho;
+}): DocumentoMontado {
+  const { documento, quadros } = entrada;
+  const { itensDe, quadroDoItem, anexosNumerados, ctx } = prepararResolucao(entrada);
 
   const anexos: AnexoMontado[] = anexosNumerados.map((a) => {
     const dados = quadros && entrada.anexos ? { q: quadros, a: entrada.anexos } : null;

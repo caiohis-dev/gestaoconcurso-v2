@@ -18,6 +18,8 @@ import userEvent from "@testing-library/user-event";
 import { renderWithProviders } from "@/test/utils";
 import { ArtigosDoCapitulo } from "@/components/ArtigosDoCapitulo";
 import type { ItemBruto } from "@/lib/edital-itens";
+import { montarDocumento } from "@/lib/edital-numeracao";
+import type { ContextoDeResolucao } from "@/lib/edital-documento";
 
 const item = (id: string, extra: Partial<ItemBruto> = {}): ItemBruto => ({
   id,
@@ -274,5 +276,117 @@ describe("🔴 artigo que depende de uma resposta Sim/Não (modelo 1.4)", () => 
     expect(screen.getByLabelText("Texto do item 16.1.1")).toHaveValue("Poderá ser prorrogado.");
     expect(screen.getByLabelText("Texto do item 16.1.2")).toHaveValue("Não será prorrogado.");
     expect(screen.getAllByText(/falta responder; até lá, ele sai/)).toHaveLength(2);
+  });
+});
+
+describe("🔵 o modo VALORES e o destaque dos marcadores (2026-12-19)", () => {
+  // O contexto da tela é o do documento (`useDocumentoDoEdital`); aqui, à mão, com o mínimo.
+  const CONTEXTO: ContextoDeResolucao = {
+    documento: montarDocumento(),
+    ancoras: new Map([["laudo", "8.4"]]),
+    anexos: new Map(),
+    quadros: new Map(),
+    valores: new Map([["numero_edital", "002/2026"]]),
+  };
+  const COM_MARCADOR = [
+    item("a", { ordem: 0, texto: "Edital {{campo:numero_edital}}, ver {{item:laudo}}." }),
+    item("b", { ordem: 1, texto: "Sem valor: {{campo:prazo_validade_anos}}." }),
+  ];
+  const valores = () => screen.getByRole("button", { name: /^Valores/ });
+
+  it("sem o contexto (carregando), o modo Valores NÃO abre e diz por quê", () => {
+    montar({ itens: COM_MARCADOR });
+    expect(valores()).toBeDisabled();
+    expect(valores()).toHaveTextContent("carregando");
+  });
+
+  it("⭐ Valores: o artigo vira texto SOMENTE LEITURA, com o valor no lugar do marcador", async () => {
+    montar({ itens: COM_MARCADOR, contexto: CONTEXTO });
+    expect(screen.getByLabelText("Texto do item 7.1")).toHaveValue(COM_MARCADOR[0].texto);
+
+    await userEvent.click(valores());
+
+    expect(screen.queryByLabelText("Texto do item 7.1")).toBeNull();
+    const lido = screen.getByRole("textbox", { name: "Texto do item 7.1, com os valores" });
+    expect(lido).toHaveAttribute("aria-readonly", "true");
+    expect(lido).toHaveTextContent("Edital 002/2026, ver 8.4.");
+    // o valor e o número vêm destacados: itálico, fundo azul
+    expect(screen.getByText("002/2026")).toHaveClass("italic", "bg-sky-100");
+    expect(screen.getByText("8.4")).toHaveClass("italic", "bg-sky-100");
+    // o que não resolve aparece — em vermelho, nunca some
+    expect(screen.getByText("[?campo:prazo_validade_anos]")).toHaveClass("bg-red-100");
+  });
+
+  it("🔴 Valores mostra o RASCUNHO, não o texto gravado — inclusive a âncora ainda não salva", async () => {
+    montar({
+      itens: COM_MARCADOR,
+      contexto: CONTEXTO,
+      rascunhos: {
+        a: { texto: "Primeiro, com âncora nova.", ancora: "nova" },
+        b: { texto: "Remete ao {{item:nova}}.", ancora: "" },
+      },
+    });
+    await userEvent.click(valores());
+    expect(screen.getByRole("textbox", { name: "Texto do item 7.1, com os valores" })).toHaveTextContent(
+      "Primeiro, com âncora nova.",
+    );
+    expect(screen.getByRole("textbox", { name: "Texto do item 7.2, com os valores" })).toHaveTextContent(
+      "Remete ao 7.1.",
+    );
+  });
+
+  it("clicar no artigo volta a EDITAR, com o foco nele", async () => {
+    montar({ itens: COM_MARCADOR, contexto: CONTEXTO });
+    await userEvent.click(valores());
+    await userEvent.click(screen.getByRole("textbox", { name: "Texto do item 7.2, com os valores" }));
+
+    const campo = screen.getByLabelText("Texto do item 7.2");
+    expect(campo).toHaveValue(COM_MARCADOR[1].texto);
+    expect(campo).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Marcadores" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("⭐ CONTROLE POSITIVO: em Marcadores o campo segue editável e o rascunho chega", async () => {
+    const e = montar({ itens: COM_MARCADOR, contexto: CONTEXTO });
+    await userEvent.type(screen.getByLabelText("Texto do item 7.1"), "!");
+    expect(e.setRascunhos).toHaveBeenLastCalledWith({
+      a: { texto: `${COM_MARCADOR[0].texto}!`, ancora: "" },
+    });
+  });
+
+  it("🔴 a camada atrás do campo tem EXATAMENTE o texto do campo, com cada marcador pintado", () => {
+    montar({ itens: COM_MARCADOR, contexto: CONTEXTO });
+    const camadas = screen.getAllByTestId("camada-dos-marcadores");
+    // Uma letra a mais ou a menos desalinharia todo o destaque depois dela.
+    expect(camadas[0].textContent).toBe(COM_MARCADOR[0].texto);
+    expect(camadas[0]).toHaveAttribute("aria-hidden", "true");
+    const pintados = [...camadas[0].querySelectorAll("[data-tipo]")].map((s) => [s.getAttribute("data-tipo"), s.textContent]);
+    expect(pintados).toEqual([
+      ["resolvido", "{{campo:numero_edital}}"],
+      ["resolvido", "{{item:laudo}}"],
+    ]);
+    // e o que não resolveria já aparece vermelho enquanto se escreve
+    expect(camadas[1].querySelector("[data-tipo]")).toHaveAttribute("data-tipo", "nao_resolvido");
+  });
+
+  it("⚠️ a camada não usa itálico nem negrito: mudariam a largura das letras e desalinhariam", () => {
+    montar({ itens: COM_MARCADOR, contexto: CONTEXTO });
+    for (const s of screen.getAllByTestId("camada-dos-marcadores")[0].querySelectorAll("[data-tipo]")) {
+      expect(s.className).not.toMatch(/italic|font-|px-/);
+    }
+  });
+
+  it("trocar de capítulo volta a Marcadores", async () => {
+    const espioes = {
+      setRascunhos: vi.fn(), onAdicionar: vi.fn(), onRemover: vi.fn(),
+      onMover: vi.fn(), onNivel: vi.fn(), onImportar: vi.fn(),
+    };
+    const props = { itens: COM_MARCADOR, numeroCapitulo: 7, rascunhos: {}, travado: false, contexto: CONTEXTO, ...espioes };
+    const { rerender } = renderWithProviders(<ArtigosDoCapitulo {...props} capituloChave="vagas_pcd" />);
+    await userEvent.click(valores());
+    expect(screen.queryByLabelText("Texto do item 7.1")).toBeNull();
+
+    rerender(<ArtigosDoCapitulo {...props} capituloChave="vagas_cotas_raciais" />);
+    expect(screen.getByLabelText("Texto do item 7.1")).toBeInTheDocument();
   });
 });

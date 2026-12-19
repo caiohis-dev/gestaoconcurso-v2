@@ -12,8 +12,13 @@
  *
  * ⚠️ **Este arquivo mora fora de `EditalStudio.tsx` de propósito:** a página já passou de
  * 400 linhas e foi onde a complexidade do lint subiu quatro vezes nesta v3.
+ *
+ * 🔵 **2026-12-19: o campo do artigo cresce com o texto, e o capítulo tem dois modos.** Em
+ * "Marcadores" se edita, com cada `{{…}}` pintado por uma camada atrás do campo; em "Valores"
+ * o artigo aparece como sai no documento — somente leitura, porque editar o texto resolvido
+ * gravaria o valor no lugar do marcador. Ver "O campo do artigo" no `00-modulo.md`.
  */
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   foraDoDocumento,
   numerarItens,
@@ -23,6 +28,14 @@ import {
   type QuadroFonte,
 } from "@/lib/edital-itens";
 import { segmentarNegrito } from "@/lib/edital-texto";
+import {
+  marcadoresDoTexto,
+  segmentarResolucao,
+  sobreporAncorasDoRascunho,
+  type ContextoDeResolucao,
+  type TipoDoTrecho,
+} from "@/lib/edital-documento";
+import { cn } from "@/lib/utils";
 import { avaliarRegra, descreverExpressao } from "@/lib/edital-regras";
 import { CAPITULO_POR_CHAVE } from "@/lib/edital-capitulos";
 import type { ArtigoEditado } from "@/hooks/useEditalItens";
@@ -60,6 +73,9 @@ import {
 /** Rascunho local: sem ele, cada tecla dispararia uma gravação. */
 export type Rascunhos = Record<string, { texto: string; ancora: string }>;
 
+/** "Marcadores": o texto cru, editável. "Valores": como sai no documento, só leitura. */
+type ModoDoTexto = "marcadores" | "valores";
+
 /** O que o artigo mostra à esquerda: `7.1`, `a)` ou nada. */
 function Marcador({ numero, nivel }: { numero: string; nivel: number }) {
   if (!numero) return <span className="w-14 shrink-0" />;
@@ -88,6 +104,10 @@ function CorpoDoArtigo({
   numero,
   fora = false,
   onMudar,
+  modo,
+  contexto,
+  focar,
+  onEditar,
 }: {
   item: ItemBruto;
   texto: string;
@@ -95,6 +115,12 @@ function CorpoDoArtigo({
   /** Fora do documento (E12): não tem número, e não é parágrafo — o rótulo diz isso. */
   fora?: boolean;
   onMudar: (campo: "texto" | "ancora", valor: string) => void;
+  modo: ModoDoTexto;
+  /** `undefined` enquanto o documento carrega: o modo "Valores" não abre sem ele. */
+  contexto: ContextoDeResolucao | undefined;
+  /** Este artigo recebe o foco ao voltar do modo "Valores" — foi nele que se clicou. */
+  focar: boolean;
+  onEditar: () => void;
 }) {
   // 🔵 Modelo 1.5 (2026-12-18). O artigo gerado é SOMENTE LEITURA: o texto dele é só a legenda,
   // e um campo editável faria alguém reescrevê-la achando que redige o capítulo. Quem escreve o
@@ -132,15 +158,164 @@ function CorpoDoArtigo({
     );
   }
 
+  const rotulo = numero ? `Texto do item ${numero}` : fora ? "Texto do artigo fora do documento" : "Texto do parágrafo";
+
+  if (modo === "valores" && contexto) {
+    return (
+      <TextoComValores
+        trechos={segmentarResolucao(texto, contexto)}
+        rotulo={`${rotulo}, com os valores`}
+        onEditar={onEditar}
+      />
+    );
+  }
+
   return (
-    <Textarea
-      value={texto}
-      onChange={(e) => onMudar("texto", e.target.value)}
-      rows={2}
-      className="min-h-[2.5rem] resize-y"
+    <CampoComMarcadores
+      texto={texto}
+      contexto={contexto}
+      focar={focar}
+      onMudar={(v) => onMudar("texto", v)}
       placeholder={item.tipo === "prosa" ? "Parágrafo sem número" : "Texto do artigo"}
-      aria-label={numero ? `Texto do item ${numero}` : fora ? "Texto do artigo fora do documento" : "Texto do parágrafo"}
+      rotulo={rotulo}
     />
+  );
+}
+
+/** Como cada trecho é pintado. Fundo azul: veio de marcador. Vermelho: não resolve, ou falta redigir. */
+const FUNDO_DO_TRECHO: Record<TipoDoTrecho, string> = {
+  literal: "",
+  resolvido: "rounded-sm bg-sky-100 dark:bg-sky-900/50",
+  nao_resolvido: "rounded-sm bg-red-100 dark:bg-red-900/50",
+  redigir: "rounded-sm bg-red-100 dark:bg-red-900/50",
+};
+
+/**
+ * O campo cresce com o texto: a altura é a do conteúdo, recalculada a cada tecla e quando a
+ * LARGURA muda (o painel encolhe, a linha quebra noutro ponto).
+ *
+ * ⚠️ Não é `field-sizing: content` porque o Firefox não o suporta.
+ */
+function useAlturaDoTexto(texto: string) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const ajustar = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = "auto";
+    // `scrollHeight` não conta a borda, e o `box-sizing` é `border-box`.
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  };
+  useLayoutEffect(() => ajustar(ref.current), [texto]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let largura = el.clientWidth;
+    const observador = new ResizeObserver(() => {
+      if (el.clientWidth === largura) return;
+      largura = el.clientWidth;
+      ajustar(el);
+    });
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, []);
+  return ref;
+}
+
+/**
+ * O campo de edição, com os marcadores pintados.
+ *
+ * 🔴 **A camada de trás tem de quebrar as linhas EXATAMENTE como o campo**, senão o fundo azul
+ * cai na palavra errada — e destaque deslocado é pior que nenhum. Por isso: mesma borda (só que
+ * transparente), mesmo padding, mesma fonte (`text-sm` nos dois), `pre-wrap` + `break-words`
+ * (o que o navegador já aplica num `<textarea>`), e o campo SEM barra de rolagem — a altura
+ * automática a torna desnecessária, e ela roubaria largura só do campo. ⚠️ Só COR DE FUNDO na
+ * camada: negrito ou itálico mudam a largura das letras e desalinhariam tudo depois deles. E
+ * nenhum padding horizontal nos `<span>`, pelo mesmo motivo. O jsdom não calcula layout: o
+ * alinhamento só se confere no navegador.
+ */
+function CampoComMarcadores({
+  texto,
+  contexto,
+  focar,
+  onMudar,
+  placeholder,
+  rotulo,
+}: {
+  texto: string;
+  contexto: ContextoDeResolucao | undefined;
+  focar: boolean;
+  onMudar: (valor: string) => void;
+  placeholder: string;
+  rotulo: string;
+}) {
+  const ref = useAlturaDoTexto(texto);
+  return (
+    <div className="relative">
+      <div
+        aria-hidden
+        data-testid="camada-dos-marcadores"
+        className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-transparent bg-background px-3 py-2 text-sm text-transparent"
+      >
+        {marcadoresDoTexto(texto, contexto).map((t, i) =>
+          t.tipo === "literal" ? (
+            <span key={i}>{t.texto}</span>
+          ) : (
+            <span key={i} data-tipo={t.tipo} className={FUNDO_DO_TRECHO[t.tipo]}>
+              {t.texto}
+            </span>
+          ),
+        )}
+      </div>
+      <Textarea
+        ref={ref}
+        value={texto}
+        onChange={(e) => onMudar(e.target.value)}
+        rows={1}
+        autoFocus={focar}
+        className="relative min-h-[2.5rem] resize-none overflow-hidden bg-transparent"
+        placeholder={placeholder}
+        aria-label={rotulo}
+      />
+    </div>
+  );
+}
+
+/**
+ * O artigo como sai no documento — SOMENTE LEITURA. Clicar (ou Enter) volta a editar.
+ *
+ * ⚠️ Não é campo editável de propósito: o que se vê aqui é o valor, e editar o valor apagaria
+ * o marcador e gravaria o texto fixo — o defeito que o `{{campo:}}` existe para impedir.
+ */
+function TextoComValores({
+  trechos,
+  rotulo,
+  onEditar,
+}: {
+  trechos: ReturnType<typeof segmentarResolucao>;
+  rotulo: string;
+  onEditar: () => void;
+}) {
+  return (
+    <div
+      role="textbox"
+      aria-readonly="true"
+      aria-label={rotulo}
+      tabIndex={0}
+      title="Clique para editar"
+      onClick={onEditar}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          onEditar();
+        }
+      }}
+      className="min-h-[2.5rem] cursor-text whitespace-pre-wrap break-words rounded-md border border-dashed border-input bg-muted/30 px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {trechos.map((t, i) => {
+        const conteudo =
+          t.tipo === "literal" ? t.texto : <span className={cn("italic", FUNDO_DO_TRECHO[t.tipo])}>{t.texto}</span>;
+        return t.negrito ? <strong key={i}>{conteudo}</strong> : <span key={i}>{conteudo}</span>;
+      })}
+    </div>
   );
 }
 
@@ -257,9 +432,17 @@ function LinhaDeArtigo({
   onRemover,
   travado,
   valores,
+  modo,
+  contexto,
+  focar,
+  onEditar,
 }: {
   item: ItemBruto;
   numero: string;
+  modo: ModoDoTexto;
+  contexto: ContextoDeResolucao | undefined;
+  focar: boolean;
+  onEditar: () => void;
   /**
    * O motivo que tira este artigo do documento, ou `null`: a chave do capítulo desligado, ou
    * `regra:<expressão>` (modelo 1.4).
@@ -294,6 +477,10 @@ function LinhaDeArtigo({
           fora={fora !== null}
           texto={rascunho?.texto ?? item.texto ?? ""}
           onMudar={onMudar}
+          modo={modo}
+          contexto={contexto}
+          focar={focar}
+          onEditar={onEditar}
         />
 
         <MarcasDoArtigo item={item} fora={fora} valores={valores} />
@@ -425,6 +612,12 @@ export interface ArtigosDoCapituloProps {
    * tira artigo.
    */
   valores?: ReadonlyMap<string, string>;
+  /**
+   * 🔵 2026-12-19: o contexto com que o DOCUMENTO resolve os marcadores (`useDocumentoDoEdital`),
+   * para o modo "Valores" mostrar os mesmos números e valores da prévia. `undefined` enquanto
+   * carrega — e aí o modo não abre.
+   */
+  contexto?: ContextoDeResolucao;
   numeroCapitulo: number | null;
   capituloChave: string;
   rascunhos: Rascunhos;
@@ -441,7 +634,9 @@ export function ArtigosDoCapitulo({
   itens,
   capitulosIncluidos,
   valores,
+  contexto,
   numeroCapitulo,
+  capituloChave,
   rascunhos,
   setRascunhos,
   onAdicionar,
@@ -459,6 +654,33 @@ export function ArtigosDoCapitulo({
   );
   const numerados = itens.map((item) => ({ ...item, numero: numeroDe.get(item.id) ?? "" }));
 
+  // O modo é do capítulo: trocar de capítulo volta a "Marcadores".
+  const [estadoDoModo, setEstadoDoModo] = useState<{ chave: string; modo: ModoDoTexto; focar: string | null }>({
+    chave: capituloChave,
+    modo: "marcadores",
+    focar: null,
+  });
+  const mesmoCapitulo = estadoDoModo.chave === capituloChave;
+  const modo: ModoDoTexto = mesmoCapitulo && contexto ? estadoDoModo.modo : "marcadores";
+  const focar = mesmoCapitulo ? estadoDoModo.focar : null;
+  const mudarModo = (novo: ModoDoTexto, focarId: string | null = null) =>
+    setEstadoDoModo({ chave: capituloChave, modo: novo, focar: focarId });
+
+  // O contexto vem do que está GRAVADO; a âncora em rascunho entra por cima, com o número que
+  // esta tela calcula — senão `{{item:nova}}` sairia `[?item:nova]` até salvar.
+  const contextoDaTela =
+    contexto &&
+    sobreporAncorasDoRascunho(
+      contexto,
+      numerados.map((item) => ({
+        ancoraGravada: item.ancora ?? "",
+        ancoraAtual: rascunhos[item.id]?.ancora ?? item.ancora ?? "",
+        numero: item.numero,
+        quadro: item.tipo === "quadro",
+      })),
+      capitulosIncluidos?.get(capituloChave) !== false,
+    );
+
   const mudar = (item: ItemBruto, campo: "texto" | "ancora", valor: string) => {
     const atual = rascunhos[item.id] ?? { texto: item.texto ?? "", ancora: item.ancora ?? "" };
     setRascunhos({ ...rascunhos, [item.id]: { ...atual, [campo]: valor } });
@@ -466,6 +688,36 @@ export function ArtigosDoCapitulo({
 
   return (
     <div className="space-y-3">
+      {numerados.length > 0 && (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>Mostrar o texto com:</span>
+          <div role="group" aria-label="Como mostrar o texto dos artigos" className="inline-flex rounded-md border p-0.5">
+            <Button
+              type="button"
+              size="sm"
+              variant={modo === "marcadores" ? "secondary" : "ghost"}
+              aria-pressed={modo === "marcadores"}
+              className="h-7 px-2 text-xs"
+              onClick={() => mudarModo("marcadores")}
+            >
+              Marcadores
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={modo === "valores" ? "secondary" : "ghost"}
+              aria-pressed={modo === "valores"}
+              disabled={!contextoDaTela}
+              className="h-7 px-2 text-xs"
+              onClick={() => mudarModo("valores")}
+            >
+              {contextoDaTela ? "Valores" : "Valores (carregando…)"}
+            </Button>
+          </div>
+          {modo === "valores" && <span>Somente leitura: clique num artigo para editá-lo.</span>}
+        </div>
+      )}
+
       {numerados.length === 0 ? (
         <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
           Este capítulo ainda não tem nenhum artigo.
@@ -487,6 +739,10 @@ export function ArtigosDoCapitulo({
               onRemover={() => onRemover(item.id)}
               travado={travado}
               valores={valores}
+              modo={modo}
+              contexto={contextoDaTela}
+              focar={focar === item.id}
+              onEditar={() => mudarModo("marcadores", item.id)}
             />
           ))}
         </ul>

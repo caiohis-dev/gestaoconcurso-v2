@@ -275,6 +275,56 @@ Três tipos de artigo, e os três existem nos editais reais:
 
 **As duas resoluções de referência convivem:** `{{cap:chave}}` para capítulo e `{{item:ancora}}` para artigo. As duas viram marcador visível (`[?…]`) quando não resolvem — nunca somem, nunca inventam número. Ver `src/lib/edital-itens.ts`.
 
+### 🔵 O campo do artigo: altura do texto, "Marcadores ↔ Valores" e destaque (2026-12-19)
+
+Pedido do usuário: o campo abrir **do tamanho do texto**, um botão que troque **marcador por
+valor e vice-versa**, e o que é variável **destacado**. Tudo em `ArtigosDoCapitulo.tsx`
+(`CorpoDoArtigo`), então vale para todos os capítulos. Nada mudou no banco.
+
+| peça | o que faz |
+|---|---|
+| `useAlturaDoTexto` | a altura do `<textarea>` é a do conteúdo, a cada tecla e quando a **largura** muda (`ResizeObserver`). ⚠️ Não é `field-sizing: content`: o Firefox não o suporta. A legenda do quadro (um `Input`) ficou como estava |
+| o alternador | **um por capítulo**, no alto da lista ("Mostrar o texto com: Marcadores · Valores"). Trocar de capítulo volta a Marcadores. Com o contexto `undefined` (carregando), "Valores" fica desabilitado e diz "carregando…" |
+| modo **Valores** | o artigo vira bloco **somente leitura** (`role="textbox"`, `aria-readonly`), com os **seis** marcadores resolvidos — capítulo, item, anexo, quadro, campo e redigir — e o negrito aplicado. Clicar (ou Enter) volta a Marcadores com o foco naquele artigo |
+| modo **Marcadores** | o campo de sempre, com uma camada atrás (`aria-hidden`) que pinta cada `{{…}}` |
+| as cores | azul claro = veio de marcador; vermelho claro = não resolve (`[?…]`) ou falta redigir. No modo Valores o trecho também vai em **itálico** (decisão do usuário: itálico com fundo azul — o negrito se confundiria com o `**negrito**` do documento) |
+
+🔴 **O modo Valores é somente leitura de propósito.** Editar o texto resolvido apagaria o
+marcador e gravaria o valor fixo — exatamente o defeito que o `{{campo:}}` existe para impedir.
+
+🔴 **A tela mostra o que a PRÉVIA mostra — não uma segunda resolução.** Três peças garantem isso:
+
+- **O contexto é o da montagem.** `contextoDeResolucao` (`edital-documento.ts`) foi extraída de
+  `montarEditalCompleto`, que passou a chamá-la; `useDocumentoDoEdital` devolve o `contexto`
+  (`undefined` junto com o documento) e o `PainelDoCapitulo` o repassa. Mesmo cache da prévia.
+- **Os trechos não resolvem nada por conta própria.** `segmentarResolucao` entrega cada marcador,
+  sozinho, ao resolvedor real do seu passo, na mesma ordem da cadeia, e só embrulha a saída num
+  par de caracteres de uso privado (U+E000/U+E001) para saber de onde veio cada pedaço. No fim
+  compara o texto e o negrito com `resolverMarcadores` + `segmentarNegrito`; se divergir, a tela
+  mostra o texto da cadeia **sem destaque**. Diverge só com marcador montado por concatenação
+  (`{{item:{{cap:x}}}}`): a cadeia resolve o capítulo e depois acha `{{item:2}}`.
+- **O teste do modelo inteiro** (`edital-documento-trechos.test.ts`): nos 388 artigos, com todos
+  os valores e com os valores carregando, a tela escreve letra por letra e negrito por negrito o
+  que a prévia escreve. E a marcação **nunca desiste** no modelo, senão o destaque sumiria calado.
+
+⚠️ **O contexto vem do que está GRAVADO, e o texto do artigo é rascunho.** O modo Valores resolve
+o rascunho (o que está digitado). A âncora em rascunho entra por cima com
+`sobreporAncorasDoRascunho`: só os artigos cuja âncora mudou são tocados (a gravada sai, a nova
+entra com o número que a tela calcula), a nova **não toma** a de outro artigo, e com o capítulo
+desligado ela não entra, porque o documento não a tem. Sem isso, `{{item:nova}}` sairia
+`[?item:nova]` até o "Salvar capítulo".
+
+🔴 **A camada do modo Marcadores tem de quebrar as linhas EXATAMENTE como o campo**, senão o fundo
+cai na palavra errada — e destaque deslocado é pior que nenhum. Por isso ela copia borda (só que
+transparente), padding, fonte (`text-sm`), `pre-wrap` + `break-words`, o campo não tem barra de
+rolagem (a altura automática a dispensa), e **só cor de fundo**: itálico, negrito ou padding
+horizontal num `<span>` mudam a largura e desalinham o resto. `marcadoresDoTexto` devolve o texto
+**cru**, letra por letra (`**` incluído). O teste de UI afirma que o texto da camada é igual ao do
+campo, mas **o jsdom não calcula layout**: o alinhamento em si foi conferido no Chromium em
+2026-12-19, sobrepondo a camada em vermelho ao texto do campo (artigo longo, quebra de linha,
+palavra sem espaço forçando quebra e `\n` no fim). **Firefox e Safari não foram conferidos.**
+Sem contexto, todo marcador sai na cor neutra (azul), nunca no vermelho de "não resolve".
+
 ### 🔵 O documento MONTADO — uma montagem, várias projeções (fatia 12, 2026-11-16)
 
 Até 16/11 o documento só existia **desenhado**: a prévia numerava, resolvia os marcadores e
@@ -287,10 +337,12 @@ projeção** dela, e o Markdown (`edital-markdown.ts`, etapa 3) é outra:
 
 | peça | o que faz |
 |---|---|
-| `resolverMarcadores` | a cadeia dos 4 marcadores, na ordem capítulo → item → campo → redigir. Saiu do `EditalStudio` sem mudar de comportamento |
+| `resolverMarcadores` | a cadeia dos marcadores. Saiu do `EditalStudio` sem mudar de comportamento. ⚠️ Esta linha dizia "4 marcadores, capítulo → item → campo → redigir" até 2026-12-19: desde a etapa 2 são **seis**, com anexo e quadro depois de item (ver abaixo) |
+| `contextoDeResolucao` | 🔵 2026-12-19 — o contexto com que a montagem resolve (números de capítulo, âncoras, anexos, quadros e valores), extraído de `montarEditalCompleto` para a tela de artigos usar o mesmo. Ver "O campo do artigo" |
+| `segmentarResolucao` · `marcadoresDoTexto` · `sobreporAncorasDoRascunho` | 🔵 2026-12-19 — o texto resolvido em trechos (modo Valores), o texto cru em trechos (a camada do campo) e as âncoras em rascunho por cima do contexto. Ver "O campo do artigo" |
 | `quadroDeCargos` · `matrizDaProva` · `quadroDeTitulos` · `vagasPorArea` · `quadroDoCronograma` | uma função por fonte: dado cru → `{ colunas, linhas }`, ou `pendencia` nomeada quando não há linha |
 | `montarEditalCompleto` | capítulos **incluídos**, artigos que saem (`itensQueSaem`, E12) numerados por `numerarItens`, texto resolvido, quadros montados |
-| `useDocumentoDoEdital` | o hook: `undefined` até capítulos, artigos, valores dos campos e quadros chegarem |
+| `useDocumentoDoEdital` | o hook: `undefined` até capítulos, artigos, valores dos campos e quadros chegarem. 🔵 Desde 2026-12-19 devolve também o `contexto`, com a mesma regra |
 
 🔴 **Não reimplemente nada disso num formato de saída.** Uma célula de quadro é texto com
 `**negrito**` — a mesma marcação dos artigos —, e cada formato só decide como desenhá-la.

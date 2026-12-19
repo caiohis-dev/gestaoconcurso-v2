@@ -240,6 +240,9 @@ function PainelDoCapitulo({
    */
   onSalvar: () => void;
 }) {
+  // 🔵 2026-12-19: o contexto do documento, para o modo "Valores" dos artigos. Sem prop
+  // drilling, como a prévia: é o mesmo cache do React Query que os painéis já usam.
+  const { contexto } = useDocumentoDoEdital(editalId);
   if (!capitulo) return null;
   const selecionado = capitulo;
 
@@ -308,6 +311,7 @@ function PainelDoCapitulo({
         itens={itens}
         capitulosIncluidos={capitulosIncluidos}
         valores={valoresDeCampo}
+        contexto={contexto}
         numeroCapitulo={selecionado.numero}
         capituloChave={selecionado.chave}
         rascunhos={rascunhos}
