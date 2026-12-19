@@ -98,6 +98,19 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.19.0` nasceu em 2026-12-19**, no commit `7d35e8d`. MINOR — **só site**, sem migration
+  nem Edge Function (`git diff v3.18.0 -- supabase/` vazio; sem `link`, sem `prod:push`). Editais:
+  o campo do artigo abre do tamanho do texto e cresce ao digitar; o alternador "Mostrar o texto
+  com: Marcadores · Valores" mostra o artigo como sai no documento (somente leitura, os seis
+  marcadores resolvidos em itálico com fundo azul, o que não resolve em vermelho) e, em
+  Marcadores, uma camada pinta cada `{{…}}`. Ritual, a pedido ("Resolva todo o git e deploy"):
+  commit → `git fetch . dev:main` → tag → `deploy.sh` → conferência → push (`main` + tag).
+  **Verificado ao vivo:** bundle `index-DX3XfI70.js` idêntico ao buildado (sha256), **0** de
+  `127.0.0.1`, 8 do projeto de produção, "Mostrar o texto com" presente, HTTPS 200, HTTP 301, logo
+  200. Antes: testado pelo usuário no navegador LOCAL; alinhamento da camada conferido no
+  Chromium. ⚠️ **Não verificado em produção:** nada num navegador, nenhum login. Firefox e Safari
+  não conferidos.
+
 - **`v3.18.0` nasceu em 2026-12-18**, no commit `0e43ccf`. MINOR, **com banco**: 4 migrations
   (`20261218215319` provas por área; `20261218224813` modelo 1.6; `20261218232939` ementa e
   desempate pela área, que APAGA ementas/critérios por disciplina e DROPA `provas_disciplinas` e

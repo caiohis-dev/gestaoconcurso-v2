@@ -6,7 +6,13 @@ Como o gestaoconcurso vai ao ar. Par de [`banco-producao.md`](./banco-producao.m
 >
 > O deploy foi executado em outra sessão; o ferramental vive fora deste repo, em `configura_server_gestaoconcurso`. 🟢 **O secret `SITE_URL` e as redirect URLs — que ficaram como ressalva aqui desde 13/08 — foram CONFIRMADOS em 2026-09-09**, por uma recuperação de senha real: o e-mail chegou com o visual da FEVRE e o link abriu `fevre.online/redefinir-senha`.
 >
-> 🟢 **Deploy mais recente: 2026-12-18, release `v3.18.0`** (commit `0e43ccf`) — a Prova Objetiva
+> 🟢 **Deploy mais recente: 2026-12-19, release `v3.19.0`** (commit `7d35e8d`) — o campo do
+> artigo do Editais cresce com o texto e alterna "Marcadores ↔ Valores", com destaque. **Só site**,
+> sem migration nem Edge Function. Conferido: bundle servido `index-DX3XfI70.js` igual ao buildado
+> (sha256), **0** de `127.0.0.1`, **8** da URL de produção, "Mostrar o texto com" presente, HTTPS
+> 200, HTTP 301, logo 200. Detalhe em [`versionamento.md`](./versionamento.md).
+>
+> 🔵 **Deploy anterior: 2026-12-18, release `v3.18.0`** (commit `0e43ccf`) — a Prova Objetiva
 > nova: áreas, provas e arrasto; Quadro II por prova; Anexo I e desempate pela área (modelos 1.6 e
 > 1.7). Banco antes do site (`prod:push` das 4 migrations, depois `deploy.sh`). Conferido: bundle
 > servido `index-BVfiHQcz.js` igual ao buildado (sha256), **0** de `127.0.0.1`, **4** da URL de
