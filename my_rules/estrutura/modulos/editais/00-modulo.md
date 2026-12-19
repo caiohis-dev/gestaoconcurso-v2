@@ -1550,7 +1550,7 @@ As 4 unidades de 3 vagas concordam **entre si**, então é regra da FEVRE, não 
 
 **As vagas são GRAVADAS, não recalculadas na leitura.** Um edital publica números; recalcular faria um edital antigo mudar sozinho se a regra mudasse. A `CHECK chk_edital_cargo_vagas_somam` garante que o total é a soma das partes — no banco, não só na tela.
 
-### ⏳ A Prova Objetiva nova: áreas, provas e arrasto (2026-12-18 — etapas 1 a 6 de 7: contrato, banco, tela, arrasto, documento e consumidores; falta a release)
+### 🟢 A Prova Objetiva nova: áreas, provas e arrasto (2026-12-18 — as 7 etapas feitas; no ar na v3.18.0)
 
 **Pedido do usuário:** *"A UI tem que ser totalmente diferente."* Na primeira parte, cadastrar as **Áreas de Prova** (ex.: Língua Portuguesa, Matemática, Específica). Abaixo, um quadro onde se criam **Prova 1, Prova 2…** — *"essa numeração aparecerá no Edital numa coluna com o número da linha da tabela de provas"*. Em cada prova se **arrastam** os cargos e as áreas, e para cada área se define a quantidade de questões.
 
@@ -1615,7 +1615,7 @@ Prova | Cargos                  | Língua Portuguesa | Matemática | Específica
 4. ✅ Tela, parte 2: ver "Etapa 4 — o arrasto" logo abaixo.
 5. ✅ Documento: ver "Etapa 5 — o documento" logo abaixo.
 6. ✅ Consumidores e limpeza: ver "Etapa 6 — o Anexo I e o desempate pela área" logo abaixo.
-7. Release.
+7. ✅ Release: **v3.18.0**, no ar em 2026-12-18 (ver `versionamento.md`). Em produção a migration da etapa 6 apagou 3 linhas da matriz antiga, todas do edital de teste "RPA Superior" (autorizado).
 
 #### Etapa 2 — o banco (2026-12-18, migration `20261218215319`)
 

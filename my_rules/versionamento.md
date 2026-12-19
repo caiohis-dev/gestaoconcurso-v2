@@ -98,6 +98,30 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.18.0` nasceu em 2026-12-18**, no commit `0e43ccf`. MINOR, **com banco**: 4 migrations
+  (`20261218215319` provas por área; `20261218224813` modelo 1.6; `20261218232939` ementa e
+  desempate pela área, que APAGA ementas/critérios por disciplina e DROPA `provas_disciplinas` e
+  `provas_objetivas_config`; `20261218232942` modelo 1.7), nenhuma Edge Function. Ritual inteiro, a
+  pedido ("Faça tudo"): `git fetch . dev:main` → tag → `link` → dry (as 4) → **contagem, só leitura,
+  do que a migration apagaria** → `prod:push` → dry "up to date" → `prod:unlink` → `deploy.sh` → push
+  de `main` + tag. Conferido:
+  - antes do push: **0** ementas, **0** critérios de desempate, e **3** linhas da matriz antiga (2
+    disciplinas + 1 configuração), todas do edital de teste "RPA Superior". 🔴 O usuário autorizou
+    apagar ("Editais de lá são teste. Se precisar apague"); o `NOTICE` da migration contou as mesmas
+    0/0/3;
+  - depois: modelo **1.7, 388 artigos** (a 1.6 é a única que muda a contagem, 387→388, então o número
+    também prova a troca da 1.6), `area_id` nas duas tabelas, as duas tabelas velhas ausentes;
+  - ao `anon`, as 6 tabelas (`edital_areas_prova`, `edital_provas`, `edital_prova_cargos`,
+    `edital_prova_areas`, `edital_regra_prova_objetiva`, `conteudo_programatico`) e a RPC
+    `acrescentar_prova_do_edital` dão **42501**; `provas_disciplinas` dá **PGRST205**, igual ao
+    controle de uma tabela que nunca existiu;
+  - bundle `index-BVfiHQcz.js` = build (sha256), 0 de `127.0.0.1`, 4 da URL de produção, o texto
+    "Áreas de prova" presente, HTTPS 200, HTTP 301.
+
+  Antes: `db reset` local completo e todas as `bateria-edital-*.sql` sem falha; as etapas 3 a 6
+  conferidas no navegador LOCAL. ⚠️ **Não verificado em produção:** nada no navegador, nenhum login.
+  **Subiu sem backup novo** (o mais recente é de 16/09; a parte destrutiva só tocou dado de teste).
+
 - **`v3.17.0` nasceu em 2026-12-18**, no commit `71ad25f` (cargos em `693eba6`). MINOR, **com banco**:
   4 migrations (`20261218154653` descrição sumária do cargo; `20261218155620` a cópia da descrição e
   das atribuições no edital; `20261218160843` o artigo `gerado`; `20261218160953` modelo 1.5),
