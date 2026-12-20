@@ -1,6 +1,6 @@
 /**
  * O edital em .docx — a QUARTA projeção do `DocumentoMontado`, ao lado da prévia e do .md
- * (roadmap `analises/roadmap-editais-exportar-docx.yaml`, etapa 2, 2026-12-20).
+ * (roadmap `analises/concluidos/roadmap-editais-exportar-docx.yaml`, etapa 2, 2026-12-20).
  *
  * 🔴 **Não numera nem resolve nada.** Número de capítulo, de item, de quadro e de anexo, os
  * marcadores, a caixa alta do cabeçalho e as pendências vêm de `edital-documento.ts`. Este

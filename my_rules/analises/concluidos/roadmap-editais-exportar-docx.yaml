@@ -1,6 +1,6 @@
 # Roadmap — Módulo Editais: exportar o edital em .docx
-# Criado em 2026-12-17. 🟡 EM ANDAMENTO — etapas 1 a 5 fechadas em 2026-12-20 (pacote, exportador, cabeçalho e fecho, testes, botões).
-# As decisões vêm de my_rules/analises/decisoes-exportar-docx.md, preenchido pelo usuário em
+# Criado em 2026-12-17. 🟢 CONCLUÍDO em 2026-12-20 (etapas 0 a 6), no ar na v3.20.0. Movido para concluidos/ no mesmo dia.
+# As decisões vêm de my_rules/analises/concluidos/decisoes-exportar-docx.md, preenchido pelo usuário em
 # 2026-12-17; o resumo delas está em `decisoes_do_usuario_2026_12_17`, abaixo.
 # Antecessor: concluidos/roadmap-editais-exportacao.yaml (fatia 12, só Markdown) — este roadmap
 # REVERTE a decisão D-PDF de lá no ponto do DOCX (o PDF continua fora).
@@ -9,7 +9,8 @@ roadmap:
   titulo: "Editais — exportar o edital em .docx (ao lado do .md)"
   criado: "2026-12-17"
   status: >
-    🟡 EM ANDAMENTO — etapas 0 a 5 fechadas; falta a 6 (conferência real no Word e docs finais). Desenho fechado
+    🟢 CONCLUÍDO em 2026-12-20 — etapas 0 a 6; no ar na v3.20.0, aberto no Word pelo usuário. ⚠️ Até
+    essa data dizia "EM ANDAMENTO". Desenho fechado
     pelas decisões do usuário; as duas que estavam a confirmar foram fechadas em 2026-12-17 (ver
     `a_confirmar`). Candidato a melhoria M16 no roadmap de melhorias. 🔵 A etapa 1 foi PAUSADA em
     17/12 para a release v3.14.0 (a instalação ficou num `git stash`) e RETOMADA em 2026-12-20, a
@@ -282,7 +283,21 @@ roadmap:
 
     - id: 6
       nome: "Conferência real e docs"
-      status: "⏳ pendente"
+      status: "✅ fechada em 2026-12-20"
+      feito_2026_12_20: |
+        · 🟢 O USUÁRIO abriu no Word um arquivo baixado de PRODUÇÃO (v3.20.0): "Testado. Tudo
+          certo." Era a entrega que pesava: é no Word que o arquivo vai ser usado.
+        · Restam "pequenos ajustes de formatação", que ele deixou para depois, sem detalhar. Viraram
+          item no backlog (bloco do Editais), à espera de ele dizer quais.
+        · O que substituiu as outras entregas: o modelo inteiro em PDF pelo LibreOffice (22 páginas
+          A4; logo e linhas em toda página, número no rodapé, fecho na página do último artigo,
+          preâmbulo normal; foi esse PDF que pegou o preâmbulo desenhado como assinatura) e o
+          gerador real no Chrome headless (etapa 5). ⚠️ NÃO feito: exportar pela TELA com o
+          Playwright no banco local, comparar lado a lado com o PDF publicado do 002 e conferir
+          o anexo de ruas grande do 004 (R4, 843 linhas). O controle do capítulo 6 do 002 (etapa 4)
+          cobre o texto em teste, mas não a página.
+        · Docs: 00-modulo.md (a seção do .docx virou 🟢), M16 registrada como feita no roadmap de
+          melhorias, backlog, e este roadmap e o das decisões foram para concluidos/.
       entrega:
         - "Exportar o 002 pela tela (Playwright, banco local) e converter com o LibreOffice (/snap/bin/libreoffice) para PDF; olhar páginas: cabeçalho, quadros que passam de página, anexo de ruas, assinatura."
         - "Comparar lado a lado com a referência (margens, fonte) e com o PDF publicado do 002 (texto)."

@@ -1,5 +1,5 @@
 /**
- * O .docx do edital (roadmap `analises/roadmap-editais-exportar-docx.yaml`).
+ * O .docx do edital (roadmap `analises/concluidos/roadmap-editais-exportar-docx.yaml`).
  *
  * Etapa 1 (2026-12-20): provar que o pacote `docx` gera o arquivo DENTRO do ambiente de
  * teste (Vitest + jsdom) e que dá para relê-lo. Etapa 2 (mesmo dia): o exportador,

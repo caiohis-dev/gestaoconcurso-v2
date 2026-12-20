@@ -194,7 +194,7 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `src/lib/edital-anexos.ts` | 🔵 **fatia 12, etapa 2** — função pura: numeração de ANEXO e de QUADRO, e os marcadores `{{anexo:}}`/`{{quadro:}}` |
 | `src/components/AnexoDoEdital.tsx` | 🔵 **fatia 12, etapa 2** — desenha um anexo (conteúdo programático ou abrangência) na prévia |
 | `src/lib/edital-markdown.ts` | 🔵 **fatia 12, etapa 3** — função pura: o documento montado em Markdown, com a numeração como TEXTO escapado. 🔵 Desde a etapa 5 da Prova Objetiva nova, quadro com `quebraNaCelula` sai em **tabela em grade** (`tabelaEmGrade`) |
-| `src/lib/edital-docx.ts` + `edital-docx.test.ts` | 🟡 **2026-12-20 (roadmap do .docx, etapas 1 a 5)** — o documento montado em .docx, a quarta projeção, baixado pelo botão "Exportar .docx" do Studio (`ExportarEdital`). Ver "O .docx" logo abaixo de "O Markdown" |
+| `src/lib/edital-docx.ts` + `edital-docx.test.ts` | 🟢 **2026-12-20 (roadmap do .docx, concluído; v3.20.0)** — o documento montado em .docx, a quarta projeção, baixado pelo botão "Exportar .docx" do Studio (`ExportarEdital`). Ver "O .docx" logo abaixo de "O Markdown" |
 | `src/lib/edital-exportacao.ts` | 🔵 **fatia 12, etapa 4** — função pura: o PORTÃO (`pendenciasDaExportacao`, `avaliarExportacao`) e o nome do arquivo |
 | `src/lib/edital-conferencias.ts` | 🔵 **fatia 12, etapa 4** — função pura: as DEZ conferências de painel juntas (`conferenciasDoEdital`), e as entradas que os painéis montavam no JSX (`cargosComTaxa`, `entradaDasAcoes`…), que hoje os painéis e o portão chamam |
 | `src/hooks/useConferenciasDoEdital.tsx` | 🔵 **fatia 12, etapa 4** — o dado dos dez painéis; `undefined` até tudo chegar |
@@ -434,12 +434,13 @@ só pelo teste, não por ele.
 🔵 **O botão entrou com o portão (etapa 4)** — ver a seção seguinte. Na etapa 3 o Markdown
 existia sem botão, de propósito: um caminho de exportar sem portão violaria a D-P1.
 
-### 🟡 O .docx — a quarta projeção (2026-12-20, em andamento: etapas 1 a 5)
+### 🟢 O .docx — a quarta projeção (concluído em 2026-12-20, no ar na v3.20.0)
 
 `montarDocx(d, documento, { titulo? })` e `documentoEmDocx(documento, opcoes)` → `Blob`, em
 `src/lib/edital-docx.ts`. Como o Markdown, **projeta o `DocumentoMontado` e não numera nem
-resolve nada**. Roadmap: [`roadmap-editais-exportar-docx.yaml`](../../../analises/roadmap-editais-exportar-docx.yaml)
-(etapas 1 a 5 feitas; falta a conferência no Word, etapa 6). 🔵 **Desde a etapa 5 o Studio tem o botão "Exportar .docx"**, ao lado do "Exportar .md", atrás do mesmo portão — ver a seção seguinte. ⚠️ Até então esta linha dizia *"Não há botão ainda"*.
+resolve nada**. Roadmap: [`concluidos/roadmap-editais-exportar-docx.yaml`](../../../analises/concluidos/roadmap-editais-exportar-docx.yaml)
+(🟢 as 6 etapas feitas; o usuário abriu no Word um arquivo baixado de produção. Ficaram "pequenos
+ajustes de formatação", à espera de ele dizer quais: item no backlog). 🔵 **Desde a etapa 5 o Studio tem o botão "Exportar .docx"**, ao lado do "Exportar .md", atrás do mesmo portão — ver a seção seguinte. ⚠️ Até então esta linha dizia *"Não há botão ainda"*.
 
 | decisão | como sai |
 |---|---|

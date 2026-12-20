@@ -167,7 +167,7 @@ roadmap:
         Diário). Não fazer sem o usuário reabrir a decisão.
         🔵 "a dependência `docx` foi recusada" ENVELHECEU: a decisão A1 (2026-12-17) a
         reverteu no ponto do .docx, e o pacote está instalado desde 2026-12-20 (etapa 1 de
-        roadmap-editais-exportar-docx.yaml). O PDF segue fora (A3), e este item com ele.
+        concluidos/roadmap-editais-exportar-docx.yaml). O PDF segue fora (A3), e este item com ele.
 
     - id: M11
       nome: "O marcador do número do edital imprime NÚMERO/ANO"
@@ -317,6 +317,14 @@ roadmap:
         padrão), a 1ª exportação do 002 omitia os títulos e numerava 13 a 16 fora do publicado —
         sem nenhuma pendência sobre isso. Regra de linter, severidade aviso: "o capítulo X está
         desligado, mas tem N linhas em <tabela>". Vale para distribuicao_geografica também.
+    - id: M16
+      nome: "Exportar o edital em .docx, ao lado do .md"
+      prioridade: "🟢 FEITA em 2026-12-20 (v3.20.0)"
+      contexto: >
+        Pedido do usuário (17/12), que reverteu a D-PDF no ponto do .docx (decisão A1; o PDF
+        segue fora, ver M10). Executada pelo próprio roadmap,
+        concluidos/roadmap-editais-exportar-docx.yaml, em 6 etapas. Ficaram "pequenos ajustes
+        de formatação" que o usuário deixou para depois, sem detalhar: item no backlog.
 
   # ═══════════════════════════════════════════════════════════════════════════
   ordem_recomendada: |

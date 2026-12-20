@@ -555,6 +555,10 @@ Funcionalidade nova. 🔵 Até 2026-12-17 abria com a fatia 12 do Editais, *"que
   carga~~ (🟢 E10) · ~~lembrete acusando "Todo"~~ (🟢 E11) · ~~artigo territorial acusado no portão~~ (🟢 E12,
   todas em 16/12) · ~~editores que gravam `{ ...linha }`~~ (🟢 E13, 17/12) · 🔴 **E14: edital com o texto da v3 não se exclui, e a tela culpa "provas vinculadas"** (aberta, 17/12 — bloqueia apagar os editais de teste de produção) · a decisão do e-mail da vista ·
   as dívidas de transição (E8, inventário, não execução).
+- 🟢 **O .docx (M16) ficou PRONTO em 2026-12-20, na v3.20.0** — aberto no Word pelo usuário, "tudo
+  certo". 🟡 **Aberto: "pequenos ajustes de formatação"** que ele deixou para depois, **sem dizer
+  quais**. Não adivinhar: perguntar quais antes de mexer. O mapa das decisões de formatação (margens,
+  recuos, fonte, assinatura, cabeçalho) está na seção "O .docx" de `estrutura/modulos/editais/00-modulo.md`.
 - **Melhorias (M1–M10):** as três fontes de quadro que faltam (`documentos_investidura`,
   `criterios_desempate`, taxas — absorvem 3 das 5 pendências do EDITAL PADRÃO abaixo) · as 4
   colunas de `provas_objetivas_config` na matriz · casa para os valores sem coluna · o modelo
