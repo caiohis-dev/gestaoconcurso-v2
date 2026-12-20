@@ -98,6 +98,22 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.20.0` nasceu em 2026-12-20**, no commit `ac2d276`. MINOR — **só site**, sem migration
+  nem Edge Function (`git diff v3.19.0 -- supabase/` vazio; sem `link`, sem `prod:push`). Editais:
+  exportar em .docx (roadmap do .docx, etapas 1 a 5: pacote `docx` 9.17.0 carregado só no clique,
+  cabeçalho com logo, quadros em tabela, assinatura; dois botões no Studio sobre o MESMO portão),
+  "Marcar todas" no diálogo de exportar (revertendo, a pedido, a parte da D-P1 que o proibia) e o
+  arrasto da Prova Objetiva com a peça no destino na hora e o X dentro do chip. Três commits
+  (`6c93be7`, `1b6b672`, `ac2d276`). ⚠️ **Ordem fora do ritual:** a pedido ("empurre a dev e
+  rode o script de deploy"), o `deploy.sh` publicou a `dev` antes de haver tag; depois, também a
+  pedido, `git fetch . dev:main` → tag → push (`main` + tag), sobre o MESMO commit que já estava
+  no ar. Sem banco envolvido, a ordem não quebrou nada, mas o site ficou alguns minutos rodando
+  código sem tag. **Verificado ao vivo:** bundle `index-CKWuIdjk.js` idêntico ao buildado (sha256),
+  **0** de `127.0.0.1`, 8 do projeto de produção, "Exportar .docx" e "Marcar todas" presentes,
+  chunk do docx servido, HTTPS 200, HTTP 301, logo 200. Antes: 2.840 testes; o .docx conferido
+  no LibreOffice (PDF de 22 páginas) e gerado no Chrome headless. ⚠️ **Não verificado:** nada no
+  navegador em produção, nenhum login, e o .docx não foi aberto no Word (é a etapa 6).
+
 - **`v3.19.0` nasceu em 2026-12-19**, no commit `7d35e8d`. MINOR — **só site**, sem migration
   nem Edge Function (`git diff v3.18.0 -- supabase/` vazio; sem `link`, sem `prod:push`). Editais:
   o campo do artigo abre do tamanho do texto e cresce ao digitar; o alternador "Mostrar o texto
