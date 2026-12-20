@@ -108,6 +108,9 @@ roadmap:
   # ═══════════════════════════════════════════════════════════════════════════
   decisoes_do_usuario_2026_11_16: |
     D-P1. ✅ BLOQUEAR, e liberar só com confirmação que NOMEIE cada pendência (a recomendação).
+          🔵 2026-12-20: o usuário pediu "marcar todas" e reverteu a parte que o proibia. Era
+          verdade e mudou: NÃO restaurar a proibição. O bloqueio e a confirmação por id seguem
+          (ver "O PORTÃO da exportação" no 00-modulo.md do Editais).
     D-P2. ✅ JSON ADIADO. Sem portal definido, seria contrato desenhado sem consumidor. Sai do
           escopo desta fatia; volta quando houver especificação do portal.
     D-PDF. ✅ SÓ MARKDOWN nesta fatia — sem PDF e sem DOCX (o DOCX exigiria dependência nova,

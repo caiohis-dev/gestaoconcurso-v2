@@ -505,11 +505,23 @@ Vite, sem login): o pacote carregou sob demanda, o logo veio pelo `fetch` e o ar
 número no cabeçalho, acento e nenhum `w:numPr`. Build: o pacote segue num chunk à parte (306 kB,
 o mesmo hash da etapa 1); o principal cresceu 7,6 kB (o exportador e o botão).
 
-🔴 **D-P1: confirmação NOMEADA.** Cada pendência tem a sua caixa, com o texto dela, e **não existe
-"marcar todas"**. A confirmação é por **id**, e o id inclui o texto. Por isso, quando um
-renumerar muda "o item 7.3" para "o item 7.4", a confirmação antiga deixa de valer. Ela foi
-falsificada: conferir **por contagem** passava na suíte até existir o caso da confirmação velha.
-Fechar o diálogo zera as confirmações.
+🔴 **D-P1: confirmação por pendência, por id.** Cada pendência tem a sua caixa, com o texto dela.
+A confirmação é por **id**, e o id inclui o texto. Por isso, quando um renumerar muda "o item 7.3"
+para "o item 7.4", a confirmação antiga deixa de valer. Ela foi falsificada: conferir **por
+contagem** passava na suíte até existir o caso da confirmação velha. Fechar o diálogo zera as
+confirmações.
+
+🔵 **"Marcar todas" existe desde 2026-12-20, a pedido do usuário**, que reverteu a parte da
+própria D-P1 que o proibia. ⚠️ Até essa data este parágrafo dizia *"não existe 'marcar
+todas'"*, e um teste o garantia. É uma caixa acima da lista, **fora da rolagem**, com
+*"Marcar todas (N de M)"*: vazia, cheia ou **indeterminada** quando parcial; clicar na vazia ou
+na indeterminada confirma todas, clicar na cheia desmarca todas. O que a decisão original
+guardava e **continua valendo**:
+- a lista segue à vista, e as caixas individuais também (desmarcar uma depois de "todas" trava);
+- o seletor marca os **ids listados agora**: uma pendência que aparecer depois (ou cujo texto
+  mudar) chega desmarcada, o seletor volta a indeterminado e o botão trava. A contagem do rótulo
+  é pelos ids da lista, nunca pelo tamanho do conjunto de confirmadas (falsificado);
+- as pendências saem visíveis no arquivo (citação no .md, fundo amarelo no .docx).
 
 **As pendências** (`pendenciasDaExportacao`) são quatro fontes somadas:
 - os achados do linter, **erros e avisos**;

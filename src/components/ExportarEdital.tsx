@@ -11,9 +11,12 @@
  * Um componente com os dois botões, e não dois componentes: assim o documento e as pendências
  * se calculam uma vez.
  *
- * 🔴 **Não existe "marcar todas".** A decisão D-P1 é liberar com uma confirmação que nomeie
- * CADA pendência. Uma caixa por pendência, com o texto dela ao lado, é isso; um botão que
- * marcasse todas seria a confirmação em bloco que a decisão recusou.
+ * 🔵 **"Marcar todas" EXISTE desde 2026-12-20, por pedido do usuário** — que reverteu a própria
+ * D-P1 (16/11: "liberar só com confirmação que nomeie cada pendência"). ⚠️ Até essa data este
+ * comentário dizia "Não existe 'marcar todas'", e um teste o garantia. O que continua valendo:
+ * a lista inteira segue À VISTA (o seletor marca as caixas, não as esconde), a confirmação
+ * continua presa ao ID (que inclui o texto) — uma pendência que aparecer DEPOIS de marcar todas
+ * chega desmarcada e trava o botão —, e as pendências saem visíveis no arquivo.
  *
  * ⚠️ As confirmações valem enquanto o diálogo está aberto: fechar zera. Uma confirmação
  * guardada de ontem cobriria uma pendência que hoje pode significar outra coisa.
@@ -90,6 +93,7 @@ export function PainelDaExportacao({
   confirmadas,
   alternar,
   aoBaixar,
+  definirTodas,
   formato = "md",
   gerando = false,
 }: {
@@ -97,6 +101,8 @@ export function PainelDaExportacao({
   confirmadas: ReadonlySet<string>;
   alternar: (id: string) => void;
   aoBaixar: () => void;
+  /** "Marcar todas": confirma os IDs listados AGORA (ou nenhum, ao desmarcar). */
+  definirTodas: (ids: ReadonlySet<string>) => void;
   formato?: FormatoDaExportacao;
   /** O .docx é gerado em segundo plano (e baixa o pacote na 1ª vez): o botão trava enquanto isso. */
   gerando?: boolean;
@@ -134,6 +140,10 @@ export function PainelDaExportacao({
 
   const pendencias = estado.pendencias;
   const livre = estado.tipo === "livre";
+  // Conta pelos IDs DA LISTA, não pelo tamanho do conjunto: uma confirmação velha (de um texto
+  // que mudou) não pode fazer o seletor parecer cheio.
+  const marcadas = pendencias.filter((p) => confirmadas.has(p.id)).length;
+  const estadoDoSeletor = marcadas === 0 ? false : marcadas === pendencias.length ? true : ("indeterminate" as const);
 
   return (
     <div className="space-y-3">
@@ -148,6 +158,18 @@ export function PainelDaExportacao({
             {pendencias.length} pendência(s) aberta(s). Elas saem <strong>visíveis</strong> no arquivo. Para exportar
             mesmo assim, confirme cada uma:
           </p>
+          <div className="flex items-center gap-2 px-3">
+            <Checkbox
+              id="confirma-todas"
+              checked={estadoDoSeletor}
+              onCheckedChange={() =>
+                definirTodas(estadoDoSeletor === true ? new Set() : new Set(pendencias.map((p) => p.id)))
+              }
+            />
+            <label htmlFor="confirma-todas" className="text-xs font-medium">
+              Marcar todas ({marcadas} de {pendencias.length})
+            </label>
+          </div>
           {/* 🔴 div com rolagem NATIVA, não <ScrollArea>: no Radix o max-h fica na raiz, mas quem rola é o
               viewport (h-full, cresce com o conteúdo) — a lista longa era cortada sem barra. */}
           <div className="max-h-[50vh] overflow-y-auto rounded-md border" data-testid="rolagem">
@@ -279,6 +301,7 @@ export function ExportarEdital({
             confirmadas={confirmadas}
             alternar={alternar}
             aoBaixar={aoBaixar}
+            definirTodas={setConfirmadas}
             formato={formato}
             gerando={gerando}
           />

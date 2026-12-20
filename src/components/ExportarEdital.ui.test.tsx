@@ -59,6 +59,7 @@ function Harness(props: {
         })
       }
       aoBaixar={props.aoBaixar}
+      definirTodas={setConfirmadas}
       formato={props.formato}
       gerando={props.gerando}
     />
@@ -99,15 +100,59 @@ describe("PainelDaExportacao", () => {
     const rolagem = screen.getByTestId("rolagem");
     expect(rolagem.className).toMatch(/\bmax-h-\[/);
     expect(rolagem.className).toMatch(/\boverflow-y-auto\b/);
-    const caixas = screen.getAllByRole("checkbox");
+    // O "Marcar todas" fica FORA da rolagem, acima da lista: tem de estar à vista sempre.
+    const todas = screen.getByRole("checkbox", { name: /marcar todas/i });
+    expect(rolagem).not.toContainElement(todas);
+    const caixas = screen.getAllByRole("checkbox").filter((c) => c !== todas);
     expect(caixas).toHaveLength(40);
     for (const c of caixas) expect(rolagem).toContainElement(c);
   });
 
-  it("não existe atalho para confirmar todas", () => {
-    render(<Harness pendencias={[pend("a", "A"), pend("b", "B")]} aoBaixar={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: /todas|tudo/i })).toBeNull();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+  // 🔵 2026-12-20: "Marcar todas" a pedido do usuário, revertendo a D-P1. ⚠️ Até essa data aqui
+  // havia o teste "não existe atalho para confirmar todas".
+  describe("Marcar todas", () => {
+    const seletor = () => screen.getByRole("checkbox", { name: /marcar todas/i });
+    const baixar = () => screen.getByRole("button", { name: /baixar com as pendências confirmadas/i });
+
+    it("marca todas de uma vez e libera; desmarcar todas trava de novo", async () => {
+      render(<Harness pendencias={[pend("a", "A"), pend("b", "B"), pend("c", "C")]} aoBaixar={vi.fn()} />);
+      expect(seletor()).toHaveAccessibleName("Marcar todas (0 de 3)");
+      await userEvent.click(seletor());
+      for (const n of ["A", "B", "C"]) expect(screen.getByRole("checkbox", { name: n })).toBeChecked();
+      expect(seletor()).toBeChecked();
+      expect(baixar()).toBeEnabled();
+      await userEvent.click(seletor());
+      for (const n of ["A", "B", "C"]) expect(screen.getByRole("checkbox", { name: n })).not.toBeChecked();
+      expect(baixar()).toBeDisabled();
+    });
+
+    it("parcial fica INDETERMINADO, e clicar nele completa; marcar uma a uma também enche o seletor", async () => {
+      render(<Harness pendencias={[pend("a", "A"), pend("b", "B")]} aoBaixar={vi.fn()} />);
+      await userEvent.click(screen.getByRole("checkbox", { name: "A" }));
+      expect(seletor()).toHaveAttribute("aria-checked", "mixed");
+      expect(seletor()).toHaveAccessibleName("Marcar todas (1 de 2)");
+      await userEvent.click(seletor());
+      expect(screen.getByRole("checkbox", { name: "B" })).toBeChecked();
+      expect(baixar()).toBeEnabled();
+      // Controle: desmarcar uma depois de "todas" volta a travar — o seletor não é um passe livre.
+      await userEvent.click(screen.getByRole("checkbox", { name: "A" }));
+      expect(baixar()).toBeDisabled();
+      await userEvent.click(screen.getByRole("checkbox", { name: "A" }));
+      expect(seletor()).toBeChecked();
+    });
+
+    it("🔴 pendência que aparece DEPOIS de marcar todas chega desmarcada e trava o botão", async () => {
+      const { rerender } = render(<Harness pendencias={[pend("a", "A"), pend("b", "B")]} aoBaixar={vi.fn()} />);
+      await userEvent.click(seletor());
+      expect(baixar()).toBeEnabled();
+      // O texto de "b" mudou (renumerou: o id muda junto) e surgiu "c".
+      rerender(<Harness pendencias={[pend("a", "A"), pend("b2", "B'"), pend("c", "C")]} aoBaixar={vi.fn()} />);
+      expect(screen.getByRole("checkbox", { name: "B'" })).not.toBeChecked();
+      expect(screen.getByRole("checkbox", { name: "C" })).not.toBeChecked();
+      expect(seletor()).toHaveAttribute("aria-checked", "mixed");
+      expect(seletor()).toHaveAccessibleName("Marcar todas (1 de 3)");
+      expect(baixar()).toBeDisabled();
+    });
   });
 
   it("controle positivo: sem pendência, baixa direto", async () => {
