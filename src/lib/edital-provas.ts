@@ -169,6 +169,56 @@ export function cargosSemProva<T extends { id: string }>(cargos: readonly T[], v
   return cargos.filter((c) => !comProva.has(c.id));
 }
 
+/** O id do vínculo que ainda NÃO existe no banco (soltura de peça nova, gravação em curso). */
+export const VINCULO_EM_CURSO = "em-curso";
+
+/**
+ * O quadro como fica DEPOIS da ação que está gravando, e qual vínculo está em trânsito
+ * (`emCurso`: o id do vínculo movido, `VINCULO_EM_CURSO` para peça nova, null para "tirar").
+ *
+ * 🔴 Existe porque o quadro desenhava só o que foi LIDO: entre a soltura e a releitura, a
+ * peça voltava para a origem e só depois saltava para a prova — parecia que não tinha ido
+ * (2026-12-20). Isto NÃO é gravação otimista: o cache não é tocado. A projeção vive só
+ * enquanto a mutação corre; se o banco recusar, ela some e o quadro volta ao que foi lido.
+ */
+export function comAcaoEmCurso(
+  dados: DadosDasProvas,
+  acao: AcaoDoArrasto,
+): { dados: DadosDasProvas; emCurso: string | null } {
+  const { cargosNasProvas: cargos, areasNasProvas: areas } = dados;
+  switch (acao.tipo) {
+    case "nada":
+      return { dados, emCurso: null };
+    case "vincularCargo":
+      return {
+        dados: { ...dados, cargosNasProvas: [...cargos, { id: VINCULO_EM_CURSO, prova_id: acao.provaId, edital_cargo_id: acao.editalCargoId }] },
+        emCurso: VINCULO_EM_CURSO,
+      };
+    case "moverCargo":
+      return {
+        dados: { ...dados, cargosNasProvas: cargos.map((c) => (c.id === acao.vinculoId ? { ...c, prova_id: acao.provaId } : c)) },
+        emCurso: acao.vinculoId,
+      };
+    case "tirarCargo":
+      return { dados: { ...dados, cargosNasProvas: cargos.filter((c) => c.id !== acao.vinculoId) }, emCurso: null };
+    case "acrescentarArea":
+      return {
+        dados: {
+          ...dados,
+          areasNasProvas: [...areas, { id: VINCULO_EM_CURSO, prova_id: acao.provaId, area_id: acao.areaId, quantidade_questoes: null }],
+        },
+        emCurso: VINCULO_EM_CURSO,
+      };
+    case "moverArea":
+      return {
+        dados: { ...dados, areasNasProvas: areas.map((a) => (a.id === acao.vinculoId ? { ...a, prova_id: acao.provaId } : a)) },
+        emCurso: acao.vinculoId,
+      };
+    case "tirarArea":
+      return { dados: { ...dados, areasNasProvas: areas.filter((a) => a.id !== acao.vinculoId) }, emCurso: null };
+  }
+}
+
 // ── O portão (etapa 5, 2026-12-18) ───────────────────────────────────────────────
 
 export interface AvisoDasProvas { severidade: "erro" | "aviso"; regra: string; mensagem: string }

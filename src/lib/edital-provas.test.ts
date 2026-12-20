@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  cargosSemProva, conferirProvas, mensagemErroProva, minimoParaAprovacao, moverUmaCasa, numeroDaProva, resultadoDoArrasto,
+  VINCULO_EM_CURSO, cargosSemProva, comAcaoEmCurso, conferirProvas, mensagemErroProva, minimoParaAprovacao, moverUmaCasa, numeroDaProva, resultadoDoArrasto,
   totalDaProva,
 } from "@/lib/edital-provas";
 
@@ -188,5 +188,48 @@ describe("conferirProvas — o portão do capítulo (etapa 5)", () => {
   it("regra geral: só o campo que falta; permanência ZERO não é falta", () => {
     const a = conferirProvas({ ...completo, regra: { ...regra, tempo_minimo_permanencia_minutos: 0, nota_corte_percentual: null } }, cargos);
     expect(a.map((x) => x.mensagem)).toEqual(["Regra geral do concurso: falta nota de corte."]);
+  });
+});
+
+describe("comAcaoEmCurso — o quadro enquanto a soltura grava (2026-12-20)", () => {
+  const base = {
+    areas: [{ id: "a1", nome: "Português", ordem: 0 }],
+    provas: [{ id: "p1", ordem: 0 }, { id: "p2", ordem: 1 }],
+    cargosNasProvas: [{ id: "v1", prova_id: "p1", edital_cargo_id: "c1" }],
+    areasNasProvas: [{ id: "w1", prova_id: "p1", area_id: "a1", quantidade_questoes: 20 }],
+    regra: null,
+  };
+
+  it("🔴 cargo sem prova solto na prova: aparece NELA já, e sai da coluna 'Cargos sem prova'", () => {
+    const { dados, emCurso } = comAcaoEmCurso(base, { tipo: "vincularCargo", provaId: "p2", editalCargoId: "c2" });
+    expect(dados.cargosNasProvas).toContainEqual({ id: VINCULO_EM_CURSO, prova_id: "p2", edital_cargo_id: "c2" });
+    expect(cargosSemProva([{ id: "c1" }, { id: "c2" }], dados.cargosNasProvas)).toEqual([]);
+    expect(emCurso).toBe(VINCULO_EM_CURSO);
+  });
+
+  it("mudar de prova troca SÓ o prova_id do vínculo movido, e as questões vão junto", () => {
+    const c = comAcaoEmCurso(base, { tipo: "moverCargo", vinculoId: "v1", provaId: "p2" });
+    expect(c.dados.cargosNasProvas).toEqual([{ id: "v1", prova_id: "p2", edital_cargo_id: "c1" }]);
+    expect(c.emCurso).toBe("v1");
+    const a = comAcaoEmCurso(base, { tipo: "moverArea", vinculoId: "w1", provaId: "p2" });
+    expect(a.dados.areasNasProvas).toEqual([{ id: "w1", prova_id: "p2", area_id: "a1", quantidade_questoes: 20 }]);
+  });
+
+  it("área nova entra 'a definir'; tirar some da prova e o cargo volta para a coluna", () => {
+    const a = comAcaoEmCurso(base, { tipo: "acrescentarArea", provaId: "p2", areaId: "a1" });
+    expect(a.dados.areasNasProvas).toHaveLength(2);
+    expect(a.dados.areasNasProvas[1]).toEqual({ id: VINCULO_EM_CURSO, prova_id: "p2", area_id: "a1", quantidade_questoes: null });
+    const t = comAcaoEmCurso(base, { tipo: "tirarCargo", vinculoId: "v1" });
+    expect(cargosSemProva([{ id: "c1" }], t.dados.cargosNasProvas)).toEqual([{ id: "c1" }]);
+    expect(t.emCurso).toBeNull();
+    expect(comAcaoEmCurso(base, { tipo: "tirarArea", vinculoId: "w1" }).dados.areasNasProvas).toEqual([]);
+  });
+
+  it("⭐ CONTROLE POSITIVO: não mexe no lido (o cache) — 'nada' devolve o mesmo objeto", () => {
+    const antes = JSON.stringify(base);
+    comAcaoEmCurso(base, { tipo: "moverCargo", vinculoId: "v1", provaId: "p2" });
+    comAcaoEmCurso(base, { tipo: "tirarArea", vinculoId: "w1" });
+    expect(JSON.stringify(base)).toBe(antes);
+    expect(comAcaoEmCurso(base, { tipo: "nada" })).toEqual({ dados: base, emCurso: null });
   });
 });

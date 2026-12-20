@@ -9,8 +9,11 @@
  *  - **O** — cargo arrastado de uma prova para outra MUDA direto.
  * O que cada arrasto faz é decidido por `resultadoDoArrasto` (função pura, testada sem React).
  *
- * 🔴 A peça só aparece no lugar novo quando o banco confirma: o quadro desenha o que foi
- * LIDO, e enquanto uma gravação está em curso os arrastos ficam travados.
+ * 🔴 O quadro desenha o que foi LIDO, mais a ação que está gravando (`comAcaoEmCurso`): a peça
+ * aparece no destino na hora da soltura, pulsando até a releitura, e o clone do overlay NÃO
+ * volta deslizando para a origem (`dropAnimation={null}`). Antes (até 2026-12-20) ela voltava
+ * para a coluna e só depois saltava para a prova — parecia que o arrasto não tinha ido.
+ * Enquanto uma gravação está em curso, os arrastos ficam travados.
  *
  * Escrito do zero para Editais (não importa os componentes da Alocação), seguindo as quatro
  * armadilhas do dnd-kit 6.3.1 documentadas em `alocacao-candidatos/00-modulo.md`:
@@ -20,7 +23,7 @@
  *     `detectarColisao`);
  *  4. sem `transform` no nó de origem — quem se move é o clone.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, rectIntersection,
   useDndContext, useDraggable, useDroppable, useSensor, useSensors,
@@ -28,7 +31,7 @@ import {
 } from "@dnd-kit/core";
 import type { useEdicaoDasProvas } from "@/hooks/useProvasDoEdital";
 import {
-  cargosSemProva, minimoParaAprovacao, resultadoDoArrasto, totalDaProva,
+  cargosSemProva, comAcaoEmCurso, minimoParaAprovacao, resultadoDoArrasto, totalDaProva,
   type AreaNaProva, type DadosDasProvas, type Destino, type PecaArrastada, type ProvaDoEdital,
 } from "@/lib/edital-provas";
 import { BotoesDeOrdem, CampoQueGravaAoSair } from "@/components/CamposDaProvaObjetiva";
@@ -74,26 +77,37 @@ const instrucoes = {
   draggable: "Para pegar, pressione espaço ou Enter. Use as setas para mover, espaço ou Enter para soltar, Esc para cancelar.",
 };
 
+/** A moldura da peça: borda e fundo (cargo no cinza claro do fundo da página, área no `muted`). */
+const moldura = (tipo: PecaArrastada["tipo"]) =>
+  cn("inline-flex items-center rounded-md border text-sm", tipo === "cargo" ? "bg-background" : "bg-muted");
+
 /** O visual da peça — também é o clone do overlay, por isso não chama `useDraggable`. */
 function VisualDaPeca({ nome, tipo, flutuando }: { nome: string; tipo: PecaArrastada["tipo"]; flutuando?: boolean }) {
   return (
-    <span className={cn(
-      "inline-flex items-center gap-1 rounded-md border px-2 py-1 text-sm",
-      tipo === "cargo" ? "bg-background" : "bg-muted",
-      flutuando && "shadow-lg ring-2 ring-primary",
-    )}>
+    <span className={cn(moldura(tipo), "gap-1 px-2 py-1", flutuando && "shadow-lg ring-2 ring-primary")}>
       <GripVertical className="h-3 w-3 text-muted-foreground" />
       {nome}
     </span>
   );
 }
 
-function Arrastavel({ id, peca, nome, travado }: { id: string; peca: PecaArrastada; nome: string; travado: boolean }) {
+/**
+ * A peça arrastável. `acessorio` (o X de tirar da prova) fica DENTRO da moldura, mas FORA do
+ * nó que recebe os `listeners`: dentro dele, o Enter no X começaria um arrasto pelo teclado,
+ * e o leitor de tela acharia um botão dentro de outro.
+ */
+function Arrastavel({ id, peca, nome, travado, emCurso, acessorio }: {
+  id: string; peca: PecaArrastada; nome: string; travado: boolean; emCurso?: boolean; acessorio?: ReactNode;
+}) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id, data: { peca, nome }, disabled: travado });
   return (
-    <span ref={setNodeRef} {...attributes} {...listeners} aria-label={`Arrastar ${nome}`}
-      className={cn("cursor-grab touch-none", isDragging && "opacity-40", travado && "cursor-wait")}>
-      <VisualDaPeca nome={nome} tipo={peca.tipo} />
+    <span className={cn(moldura(peca.tipo), isDragging && "opacity-40", emCurso && "animate-pulse")}>
+      <span ref={setNodeRef} {...attributes} {...listeners} aria-label={`Arrastar ${nome}`}
+        className={cn("inline-flex cursor-grab touch-none items-center gap-1 py-1 pl-2", acessorio ? "pr-1" : "pr-2", travado && "cursor-wait")}>
+        <GripVertical className="h-3 w-3 text-muted-foreground" />
+        {nome}
+      </span>
+      {acessorio}
     </span>
   );
 }
@@ -154,8 +168,8 @@ function ColunaDasPecas({ dados, cargos, travado }: { dados: DadosDasProvas; car
 
 // ── O cartão da prova ─────────────────────────────────────────────────────────────
 
-function CartaoDaProva({ prova, i, ids, dados, nomeDoCargo, edicao }: {
-  prova: ProvaDoEdital; i: number; ids: string[]; dados: DadosDasProvas;
+function CartaoDaProva({ prova, i, ids, dados, emCurso, nomeDoCargo, edicao }: {
+  prova: ProvaDoEdital; i: number; ids: string[]; dados: DadosDasProvas; emCurso: string | null;
   nomeDoCargo: (editalCargoId: string) => string; edicao: Edicao;
 }) {
   const titulo = `Prova ${i + 1}`;
@@ -210,13 +224,15 @@ function CartaoDaProva({ prova, i, ids, dados, nomeDoCargo, edicao }: {
           ) : (
             <ul className="flex flex-wrap gap-1">
               {cargos.map((c) => (
-                <li key={c.id} className="inline-flex items-center">
-                  <Arrastavel id={`vinculo-cargo:${c.id}`} nome={c.nome} travado={travado}
-                    peca={{ tipo: "cargo", editalCargoId: c.edital_cargo_id, vinculoId: c.id, provaId: prova.id }} />
-                  <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={`Tirar ${c.nome} da ${titulo}`}
-                    disabled={travado} onClick={() => edicao.aplicarArrasto({ tipo: "tirarCargo", vinculoId: c.id })}>
-                    <X className="h-3 w-3" />
-                  </Button>
+                <li key={c.id}>
+                  <Arrastavel id={`vinculo-cargo:${c.id}`} nome={c.nome} travado={travado} emCurso={c.id === emCurso}
+                    peca={{ tipo: "cargo", editalCargoId: c.edital_cargo_id, vinculoId: c.id, provaId: prova.id }}
+                    acessorio={
+                      <Button variant="ghost" size="icon" className="mr-0.5 h-5 w-5" aria-label={`Tirar ${c.nome} da ${titulo}`}
+                        disabled={travado} onClick={() => edicao.aplicarArrasto({ tipo: "tirarCargo", vinculoId: c.id })}>
+                        <X className="h-3 w-3" />
+                      </Button>
+                    } />
                 </li>
               ))}
             </ul>
@@ -234,10 +250,10 @@ function CartaoDaProva({ prova, i, ids, dados, nomeDoCargo, edicao }: {
                 return (
                   <li key={a.id} className="flex items-center gap-2">
                     <span className="flex-1">
-                      <Arrastavel id={`vinculo-area:${a.id}`} nome={nome} travado={travado}
+                      <Arrastavel id={`vinculo-area:${a.id}`} nome={nome} travado={travado} emCurso={a.id === emCurso}
                         peca={{ tipo: "area", areaId: a.area_id, vinculoId: a.id, provaId: prova.id }} />
                     </span>
-                    <CampoQueGravaAoSair type="number" min={1} className="h-8 w-24" placeholder="a definir"
+                    <CampoQueGravaAoSair type="number" min={1} className="h-8 w-24" placeholder="a definir" disabled={a.id === emCurso}
                       rotulo={`Questões de ${nome} na ${titulo}`}
                       valor={a.quantidade_questoes === null ? "" : String(a.quantidade_questoes)}
                       gravar={(texto) => {
@@ -283,6 +299,11 @@ export function QuadroDasProvas({ dados, cargos, edicao }: { dados: DadosDasProv
   const nomes = new Map(cargos.map((c) => [c.id, c.cargo_nome]));
   const nomeDoCargo = (id: string) => nomes.get(id) ?? "(cargo)";
 
+  // O que se DESENHA: o lido mais a ação gravando. As decisões (`aoSoltar`) usam só o lido.
+  const { dados: vistos, emCurso } = edicao.arrastoEmCurso
+    ? comAcaoEmCurso(dados, edicao.arrastoEmCurso)
+    : { dados, emCurso: null };
+
   const aoComecar = (e: DragStartEvent) => setArrastando(lerPeca(e.active.data.current));
   const aoSoltar = (e: DragEndEvent) => {
     setArrastando(null);
@@ -304,16 +325,17 @@ export function QuadroDasProvas({ dados, cargos, edicao }: { dados: DadosDasProv
       <DndContext sensors={sensors} collisionDetection={detectarColisao} onDragStart={aoComecar} onDragEnd={aoSoltar}
         onDragCancel={() => setArrastando(null)} accessibility={{ announcements: anuncios, screenReaderInstructions: instrucoes }}>
         <div className="grid items-start gap-4 md:grid-cols-[16rem_1fr]">
-          <ColunaDasPecas dados={dados} cargos={cargos} travado={edicao.isAplicandoArrasto} />
+          <ColunaDasPecas dados={vistos} cargos={cargos} travado={edicao.isAplicandoArrasto} />
           <div className="space-y-3">
             {dados.provas.length === 0
               ? <p className="text-sm text-muted-foreground">Nenhuma prova criada.</p>
               : dados.provas.map((p, i) => (
-                <CartaoDaProva key={p.id} prova={p} i={i} ids={ids} dados={dados} nomeDoCargo={nomeDoCargo} edicao={edicao} />
+                <CartaoDaProva key={p.id} prova={p} i={i} ids={ids} dados={vistos} emCurso={emCurso} nomeDoCargo={nomeDoCargo} edicao={edicao} />
               ))}
           </div>
         </div>
-        <DragOverlay>
+        {/* Sem animação de soltura: a padrão leva o clone de volta à ORIGEM, e a peça parecia não ter ido. */}
+        <DragOverlay dropAnimation={null}>
           {arrastando && <VisualDaPeca nome={arrastando.nome} tipo={arrastando.peca.tipo} flutuando />}
         </DragOverlay>
       </DndContext>

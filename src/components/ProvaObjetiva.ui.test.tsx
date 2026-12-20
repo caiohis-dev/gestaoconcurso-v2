@@ -281,6 +281,39 @@ describe("ProvaObjetiva", () => {
     expect(() => builderQueChamou("edital_cargos", "delete")).toThrow();
   });
 
+  it("🔴 o X de cargo fica DENTRO da moldura da peça, e fora do nó arrastável (2026-12-20)", async () => {
+    montar();
+    const x = await screen.findByRole("button", { name: "Tirar Vigia da Prova 1" });
+    const arrastavel = screen.getByLabelText("Arrastar Vigia");
+    expect(x.parentElement).toBe(arrastavel.parentElement);
+    expect(x.parentElement).toHaveClass("border");
+    expect(arrastavel).not.toContainElement(x);
+  });
+
+  it("🔴 enquanto grava, o quadro já mostra o resultado; se o banco recusar, volta ao lido (2026-12-20)", async () => {
+    let responder: (r: { data: unknown; error: unknown }) => void = () => {};
+    const gravando = new Promise<{ data: unknown; error: unknown }>((r) => { responder = r; });
+    const user = userEvent.setup();
+    montar();
+    const prova1 = await screen.findByRole("region", { name: "Prova 1" });
+    await within(prova1).findByLabelText("Arrastar Vigia");
+    // A próxima chamada a `from` é a do DELETE; ela fica pendurada até `responder`.
+    supabaseMock.from.mockImplementationOnce((() => ({
+      delete: () => ({ eq: () => ({ select: () => gravando }) }),
+    })) as never);
+    await user.click(screen.getByRole("button", { name: "Tirar Vigia da Prova 1" }));
+
+    const pecas = screen.getByRole("region", { name: "Peças" });
+    expect(await within(pecas).findByLabelText("Arrastar Vigia")).toBeInTheDocument();
+    expect(within(prova1).queryByLabelText("Arrastar Vigia")).not.toBeInTheDocument();
+    expect(screen.getByText("Gravando…")).toBeInTheDocument();
+
+    responder({ data: null, error: erroPostgrest("42501", "permission denied") });
+    expect(await within(prova1).findByLabelText("Arrastar Vigia")).toBeInTheDocument();
+    expect(within(pecas).queryByLabelText("Arrastar Vigia")).not.toBeInTheDocument();
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: "A mudança na prova não foi gravada" }));
+  });
+
   it("o X tira a área da prova", async () => {
     setTableResultSequence("edital_prova_areas", [
       { data: [{ id: "x1", prova_id: "p-a", area_id: "ar-m", quantidade_questoes: 10 }], error: null },

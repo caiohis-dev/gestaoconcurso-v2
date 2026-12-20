@@ -184,6 +184,9 @@ export function useEdicaoDasProvas(editalId: string | undefined) {
   return {
     aplicarArrasto: aplicarArrasto.mutate,
     isAplicandoArrasto: aplicarArrasto.isPending,
+    // A ação gravando AGORA. Fica até a releitura terminar: o `onSuccess` devolve a promessa
+    // do `invalidateQueries`, e o TanStack 5 a aguarda antes de sair de `isPending`.
+    arrastoEmCurso: aplicarArrasto.isPending ? (aplicarArrasto.variables ?? null) : null,
     salvarQuestoes: salvarQuestoes.mutateAsync,
     acrescentarArea: acrescentarArea.mutateAsync,
     isAcrescentandoArea: acrescentarArea.isPending,
