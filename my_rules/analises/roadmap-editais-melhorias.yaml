@@ -165,6 +165,9 @@ roadmap:
         é conhecido: seria a quarta projeção do documento montado, reusando
         pdf-timbre.ts — e reabriria o R1 (número errado vira defeito público no
         Diário). Não fazer sem o usuário reabrir a decisão.
+        🔵 "a dependência `docx` foi recusada" ENVELHECEU: a decisão A1 (2026-12-17) a
+        reverteu no ponto do .docx, e o pacote está instalado desde 2026-12-20 (etapa 1 de
+        roadmap-editais-exportar-docx.yaml). O PDF segue fora (A3), e este item com ele.
 
     - id: M11
       nome: "O marcador do número do edital imprime NÚMERO/ANO"

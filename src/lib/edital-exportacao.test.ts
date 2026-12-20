@@ -193,3 +193,12 @@ describe("nomeDoArquivo — recebe o número JÁ COMPOSTO (M11)", () => {
     [null, "edital.md"],
   ])("%j → %s", (e, nome) => expect(nomeDoArquivo(e)).toBe(nome));
 });
+
+describe("nomeDoArquivo — o .docx tem o MESMO nome, outra extensão (2026-12-20)", () => {
+  it("só a extensão muda; sem ela, continua .md", () => {
+    const e = { numeroComposto: "002/2026-SMA", nome: "Concurso" };
+    expect(nomeDoArquivo(e, "docx")).toBe("edital-002-2026-sma.docx");
+    expect(nomeDoArquivo(null, "docx")).toBe("edital.docx");
+    expect(nomeDoArquivo(e)).toBe("edital-002-2026-sma.md");
+  });
+});

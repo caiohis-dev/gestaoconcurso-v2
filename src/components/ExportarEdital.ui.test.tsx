@@ -4,12 +4,24 @@
  * O harness usa o portão DE VERDADE (`avaliarExportacao`), não um estado fabricado: o que
  * se afirma é que clicar nas caixas libera o botão exatamente quando o portão libera.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { PainelDaExportacao } from "@/components/ExportarEdital";
+import { ExportarEdital, PainelDaExportacao, type FormatoDaExportacao } from "@/components/ExportarEdital";
 import { avaliarExportacao, type PendenciaDeExportacao } from "@/lib/edital-exportacao";
+import type { DocumentoMontado } from "@/lib/edital-documento";
+
+// O componente inteiro (os dois botões) lê o documento e as consultas por hook; aqui eles são
+// simulados, e o PORTÃO continua o de verdade — é ele que o teste exercita.
+const doDocumento = vi.hoisted(() => ({ atual: { documento: undefined as unknown, pendencias: undefined as unknown } }));
+const consultasComErro = vi.hoisted(() => ({ atual: [] as string[] }));
+const documentoEmDocx = vi.hoisted(() => vi.fn());
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/hooks/useDocumentoDoEdital", () => ({ useDocumentoDoEdital: () => doDocumento.atual }));
+vi.mock("@/hooks/useConsultasComErro", () => ({ useConsultasComErro: () => consultasComErro.atual }));
+vi.mock("@/lib/edital-docx", () => ({ documentoEmDocx }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }), toast }));
 
 const pend = (id: string, texto: string): PendenciaDeExportacao => ({
   id,
@@ -24,6 +36,8 @@ function Harness(props: {
   consultasComErro?: string[];
   rascunhosSujos?: number;
   aoBaixar: () => void;
+  formato?: FormatoDaExportacao;
+  gerando?: boolean;
 }) {
   const [confirmadas, setConfirmadas] = useState<ReadonlySet<string>>(new Set());
   const estado = avaliarExportacao({
@@ -45,6 +59,8 @@ function Harness(props: {
         })
       }
       aoBaixar={props.aoBaixar}
+      formato={props.formato}
+      gerando={props.gerando}
     />
   );
 }
@@ -117,5 +133,129 @@ describe("PainelDaExportacao", () => {
     render(<Harness pendencias={undefined} aoBaixar={vi.fn()} />);
     expect(screen.getByLabelText("Montando o documento")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 🔵 .docx, etapa 5 (2026-12-20) — dois botões, UM portão
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe("PainelDaExportacao no formato .docx — o MESMO portão do .md", () => {
+  it("🔴 com pendência, o botão só habilita quando CADA uma é confirmada pelo nome", async () => {
+    const aoBaixar = vi.fn();
+    render(<Harness formato="docx" pendencias={[pend("a", "Quadro I sem cargo."), pend("b", "Falta o número.")]} aoBaixar={aoBaixar} />);
+    const botao = screen.getByRole("button", { name: /baixar com as pendências confirmadas/i });
+    expect(botao).toBeDisabled();
+    await userEvent.click(screen.getByLabelText("Quadro I sem cargo."));
+    expect(botao).toBeDisabled();
+    await userEvent.click(screen.getByLabelText("Falta o número."));
+    expect(botao).toBeEnabled();
+  });
+
+  it("🔴 consulta que falhou e rascunho não salvo: recusa sem botão nenhum", () => {
+    const { unmount } = render(<Harness formato="docx" consultasComErro={["edital_itens"]} pendencias={[]} aoBaixar={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /baixar/i })).toBeNull();
+    unmount();
+    render(<Harness formato="docx" rascunhosSujos={1} pendencias={[]} aoBaixar={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: /baixar/i })).toBeNull();
+  });
+
+  it("sem pendência: 'Baixar Word'; gerando: travado e dizendo isso", () => {
+    const { rerender } = render(<Harness formato="docx" pendencias={[]} aoBaixar={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Baixar Word" })).toBeEnabled();
+    rerender(<Harness formato="docx" pendencias={[]} aoBaixar={vi.fn()} gerando />);
+    expect(screen.getByRole("button", { name: /gerando o arquivo/i })).toBeDisabled();
+  });
+});
+
+describe("ExportarEdital — os dois botões (decisão F1)", () => {
+  const DOCUMENTO = {
+    cabecalho: { linhas: ["MUNICÍPIO DE VOLTA REDONDA"], pendencias: [] },
+    capitulos: [{ chave: "inscricao", titulo: "Das inscrições", numero: 7, artigos: [] }],
+    anexos: [],
+  } as DocumentoMontado;
+  const EDITAL = { nome: "Concurso SME", numero_edital: "002", ano: 2026, secretaria_sigla: "SMA" };
+  let baixados: string[];
+
+  beforeEach(() => {
+    doDocumento.atual = { documento: DOCUMENTO, pendencias: [] };
+    consultasComErro.atual = [];
+    documentoEmDocx.mockReset().mockResolvedValue(new Blob(["docx"]));
+    toast.mockReset();
+    baixados = [];
+    // O jsdom não tem `createObjectURL`; o nome do arquivo baixado é o `download` da âncora.
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      baixados.push(this.download);
+    });
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const montar = (rascunhosSujos = 0) =>
+    render(<ExportarEdital editalId="ed-1" edital={EDITAL} rascunhosSujos={rascunhosSujos} />);
+
+  it("dois botões no cabeçalho, um por formato", () => {
+    montar();
+    expect(screen.getByRole("button", { name: "Exportar .md" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar .docx" })).toBeInTheDocument();
+  });
+
+  it("🔴 .docx: gera pelo exportador do Word, com o título, e baixa com o MESMO nome do .md", async () => {
+    const user = userEvent.setup();
+    montar();
+    await user.click(screen.getByRole("button", { name: "Exportar .docx" }));
+    const dialogo = screen.getByRole("dialog", { name: "Exportar o edital em Word (.docx)" });
+    await user.click(within(dialogo).getByRole("button", { name: "Baixar Word" }));
+    await waitFor(() => expect(baixados).toEqual(["edital-002-2026-sma.docx"]));
+    expect(documentoEmDocx).toHaveBeenCalledWith(DOCUMENTO, { titulo: "Concurso SME" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("⭐ CONTROLE: .md segue baixando Markdown, sem tocar no exportador do Word", async () => {
+    const user = userEvent.setup();
+    montar();
+    await user.click(screen.getByRole("button", { name: "Exportar .md" }));
+    await user.click(within(screen.getByRole("dialog", { name: /markdown/i })).getByRole("button", { name: "Baixar Markdown" }));
+    expect(baixados).toEqual(["edital-002-2026-sma.md"]);
+    expect(documentoEmDocx).not.toHaveBeenCalled();
+  });
+
+  it("🔴 o portão vale para o .docx: rascunho sujo recusa, sem botão de baixar", async () => {
+    const user = userEvent.setup();
+    montar(1);
+    await user.click(screen.getByRole("button", { name: "Exportar .docx" }));
+    const dialogo = screen.getByRole("dialog", { name: /word/i });
+    expect(within(dialogo).getByRole("alert")).toHaveTextContent("não salvo");
+    expect(within(dialogo).queryByRole("button", { name: /baixar/i })).toBeNull();
+  });
+
+  // ⚠️ Duas barreiras guardam isto: fechar o diálogo zera, e abrir pelo outro botão também zera.
+  // Como o diálogo é modal, só se troca de formato FECHANDO — então tirar só uma das duas não
+  // derruba este teste (medido em 2026-12-20); tirar as duas, derruba.
+  it("🔴 trocar de formato ZERA as confirmações — uma confirmação não vale para o outro arquivo", async () => {
+    doDocumento.atual = { documento: DOCUMENTO, pendencias: [pend("a", "Quadro I sem cargo.")] };
+    const user = userEvent.setup();
+    montar();
+    await user.click(screen.getByRole("button", { name: "Exportar .md" }));
+    await user.click(screen.getByLabelText("Quadro I sem cargo."));
+    expect(screen.getByRole("button", { name: /baixar com as pendências/i })).toBeEnabled();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Exportar .docx" }));
+    expect(screen.getByLabelText("Quadro I sem cargo.")).not.toBeChecked();
+    expect(screen.getByRole("button", { name: /baixar com as pendências/i })).toBeDisabled();
+  });
+
+  it("🔴 falha ao gerar o .docx: avisa, NÃO baixa e mantém o diálogo aberto", async () => {
+    documentoEmDocx.mockRejectedValue(new Error("Não foi possível carregar o logo do cabeçalho (HTTP 404)."));
+    const user = userEvent.setup();
+    montar();
+    await user.click(screen.getByRole("button", { name: "Exportar .docx" }));
+    await user.click(screen.getByRole("button", { name: "Baixar Word" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
+      title: "Não foi possível gerar o .docx", description: "Não foi possível carregar o logo do cabeçalho (HTTP 404).", variant: "destructive",
+    })));
+    expect(baixados).toEqual([]);
+    expect(screen.getByRole("dialog", { name: /word/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Baixar Word" })).toBeEnabled();
   });
 });

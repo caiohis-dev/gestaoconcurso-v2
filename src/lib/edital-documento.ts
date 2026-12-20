@@ -28,6 +28,7 @@ import {
   type QuadroFonte,
 } from "@/lib/edital-itens";
 import {
+  camposDoTexto,
   comporNumeroDoEdital,
   formatarNatureza,
   formatarTexto,
@@ -599,6 +600,30 @@ export interface ArtigoMontado {
    * mesmo sem o dado da tabela: a numeração depende só da posição. `null` nos demais.
    */
   numeroDoQuadro: string | null;
+  /**
+   * 🔵 2026-12-20 (.docx, etapa 3) — o artigo é o bloco de ASSINATURA do fecho: o texto CRU é
+   * SÓ `{{campo:signatario_nome}}` e/ou `{{campo:signatario_cargo}}` (com negrito e quebras).
+   * Depois de resolvido, o texto não diz mais isso, e o .docx o desenha centralizado com a linha
+   * acima (decisão E2). Lido dos marcadores e não da posição: o fecho é artigo editável, e a
+   * pessoa pode movê-lo. Opcional: ausente = não é assinatura. A prévia e o .md ainda não o usam.
+   * ⚠️ "Usa um campo do signatário" NÃO basta: o Preâmbulo diz "através do
+   * {{campo:signatario_cargo}}, no uso de suas atribuições…" e saiu desenhado como assinatura
+   * (pego ao olhar o PDF, 2026-12-20).
+   */
+  assinatura?: boolean;
+}
+
+/** Os campos que fazem de um artigo o bloco de assinatura (ver `ArtigoMontado.assinatura`). */
+const CAMPOS_DA_ASSINATURA = new Set(["signatario_nome", "signatario_cargo"]);
+/**
+ * O texto cru é SÓ o signatário: tirados os seus marcadores, sobram apenas `*` e espaço. Um
+ * artigo que CITA o signatário no meio de uma frase não é assinatura. Na dúvida, não é — e sai
+ * como texto comum, que é a falha segura.
+ */
+export function ehAssinatura(textoCru: string): boolean {
+  const campos = camposDoTexto(textoCru);
+  if (campos.length === 0 || !campos.every((c) => CAMPOS_DA_ASSINATURA.has(c.chave))) return false;
+  return textoCru.replace(RE_REFERENCIA_CAMPO, "").replace(/[*\s]/g, "") === "";
 }
 
 export interface CapituloMontado {
@@ -923,6 +948,7 @@ export function montarEditalCompleto(entrada: {
           texto: resolverMarcadores(i.texto ?? "", ctx),
           quadro: i.tipo === "quadro" && quadros ? montarQuadro(i.quadro_fonte ?? "", quadros) : null,
           numeroDoQuadro: quadroDoItem.get(i.id) ?? null,
+          ...(ehAssinatura(i.texto ?? "") ? { assinatura: true } : {}),
         })),
       })),
   };

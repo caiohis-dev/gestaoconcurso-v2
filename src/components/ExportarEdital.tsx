@@ -1,9 +1,15 @@
 /**
- * O botão "Exportar" do Studio — o arquivo `.md` do edital, atrás do PORTÃO.
+ * Os botões "Exportar .md" e "Exportar .docx" do Studio — o arquivo do edital, atrás do PORTÃO.
  *
  * 🔵 Fatia 12, etapa 4 (2026-11-16). O portão é `avaliarExportacao`
  * (`src/lib/edital-exportacao.ts`); aqui só se desenha o estado que ele devolve e se
  * guarda QUAIS pendências a pessoa confirmou.
+ *
+ * 🔵 2026-12-20 (.docx, etapa 5, decisão F1): DOIS BOTÕES, um por formato, abrindo o MESMO
+ * diálogo — o portão é um código só, não uma cópia por formato. O formato escolhido só muda o
+ * que sai no clique de baixar (`documentoEmMarkdown` ou `documentoEmDocx`) e o nome do arquivo.
+ * Um componente com os dois botões, e não dois componentes: assim o documento e as pendências
+ * se calculam uma vez.
  *
  * 🔴 **Não existe "marcar todas".** A decisão D-P1 é liberar com uma confirmação que nomeie
  * CADA pendência. Uma caixa por pendência, com o texto dela ao lado, é isso; um botão que
@@ -15,7 +21,9 @@
 import { useState } from "react";
 import { useDocumentoDoEdital } from "@/hooks/useDocumentoDoEdital";
 import { useConsultasComErro } from "@/hooks/useConsultasComErro";
+import { useToast } from "@/hooks/use-toast";
 import { documentoEmMarkdown } from "@/lib/edital-markdown";
+import { documentoEmDocx } from "@/lib/edital-docx";
 import { avaliarExportacao, nomeDoArquivo, type EstadoDaExportacao } from "@/lib/edital-exportacao";
 import { comporNumeroDoEdital } from "@/lib/edital-campos";
 import type { EditalMetadados } from "@/hooks/useEdital";
@@ -26,14 +34,32 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CheckCircle2, CircleAlert, Download, Loader2 } from "lucide-react";
 
-function baixarTexto(nome: string, conteudo: string) {
-  const url = URL.createObjectURL(new Blob([conteudo], { type: "text/markdown;charset=utf-8" }));
+export type FormatoDaExportacao = "md" | "docx";
+
+const ROTULO: Record<FormatoDaExportacao, { botao: string; titulo: string; baixar: string; descricao: string }> = {
+  md: {
+    botao: "Exportar .md",
+    titulo: "Exportar o edital em Markdown (.md)",
+    baixar: "Baixar Markdown",
+    descricao:
+      "Gera o arquivo Markdown do documento montado — o mesmo da prévia —, com a numeração escrita como texto para o Word não renumerar.",
+  },
+  docx: {
+    botao: "Exportar .docx",
+    titulo: "Exportar o edital em Word (.docx)",
+    baixar: "Baixar Word",
+    descricao:
+      "Gera o arquivo do Word do documento montado — o mesmo da prévia —, com cabeçalho, quadros em tabela e a numeração escrita como texto.",
+  },
+};
+
+function baixarArquivo(nome: string, conteudo: Blob) {
+  const url = URL.createObjectURL(conteudo);
   const a = document.createElement("a");
   a.href = url;
   a.download = nome;
@@ -64,11 +90,16 @@ export function PainelDaExportacao({
   confirmadas,
   alternar,
   aoBaixar,
+  formato = "md",
+  gerando = false,
 }: {
   estado: EstadoDaExportacao;
   confirmadas: ReadonlySet<string>;
   alternar: (id: string) => void;
   aoBaixar: () => void;
+  formato?: FormatoDaExportacao;
+  /** O .docx é gerado em segundo plano (e baixa o pacote na 1ª vez): o botão trava enquanto isso. */
+  gerando?: boolean;
 }) {
   if (estado.tipo === "carregando") {
     return (
@@ -145,9 +176,13 @@ export function PainelDaExportacao({
         </>
       )}
       <DialogFooter>
-        <Button onClick={aoBaixar} disabled={!livre} className="gap-2">
-          <Download className="h-4 w-4" />
-          {pendencias.length === 0 ? "Baixar Markdown" : "Baixar com as pendências confirmadas"}
+        <Button onClick={aoBaixar} disabled={!livre || gerando} className="gap-2">
+          {gerando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          {gerando
+            ? "Gerando o arquivo…"
+            : pendencias.length === 0
+              ? ROTULO[formato].baixar
+              : "Baixar com as pendências confirmadas"}
         </Button>
       </DialogFooter>
     </div>
@@ -165,7 +200,10 @@ export function ExportarEdital({
 }) {
   const { documento, pendencias } = useDocumentoDoEdital(editalId);
   const consultasComErro = useConsultasComErro();
+  const { toast } = useToast();
   const [aberto, setAberto] = useState(false);
+  const [formato, setFormato] = useState<FormatoDaExportacao>("md");
+  const [gerando, setGerando] = useState(false);
   const [confirmadas, setConfirmadas] = useState<ReadonlySet<string>>(new Set());
 
   const estado = avaliarExportacao({ consultasComErro, pendencias, rascunhosSujos, confirmadas });
@@ -178,41 +216,74 @@ export function ExportarEdital({
       return novo;
     });
 
-  const aoBaixar = () => {
+  const aoBaixar = async () => {
     // Reavalia na hora do clique: o botão só habilita em "livre", mas a decisão final não
     // pode depender de um render que já passou.
-    if (estado.tipo !== "livre" || !documento) return;
+    if (estado.tipo !== "livre" || !documento || gerando) return;
     const numeroComposto = edital
       ? comporNumeroDoEdital({ numero: edital.numero_edital, ano: edital.ano, sigla: edital.secretaria_sigla })
       : null;
-    baixarTexto(nomeDoArquivo({ nome: edital?.nome, numeroComposto }), documentoEmMarkdown(documento, { titulo: edital?.nome ?? undefined }));
-    setAberto(false);
+    const nome = nomeDoArquivo({ nome: edital?.nome, numeroComposto }, formato);
+    const titulo = edital?.nome ?? undefined;
+    if (formato === "md") {
+      baixarArquivo(nome, new Blob([documentoEmMarkdown(documento, { titulo })], { type: "text/markdown;charset=utf-8" }));
+      setAberto(false);
+      return;
+    }
+    setGerando(true);
+    try {
+      baixarArquivo(nome, await documentoEmDocx(documento, { titulo }));
+      setAberto(false);
+    } catch (e) {
+      // O diálogo fica aberto, com as confirmações: falhar ao gerar não é motivo para refazê-las.
+      toast({
+        title: "Não foi possível gerar o .docx",
+        description: e instanceof Error ? e.message : String(e),
+        variant: "destructive",
+      });
+    } finally {
+      setGerando(false);
+    }
+  };
+
+  const abrir = (f: FormatoDaExportacao) => {
+    setFormato(f);
+    setConfirmadas(new Set());
+    setAberto(true);
   };
 
   return (
-    <Dialog
-      open={aberto}
-      onOpenChange={(v) => {
-        setAberto(v);
-        setConfirmadas(new Set());
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="outline" className="gap-2">
+    <>
+      {(["md", "docx"] as const).map((f) => (
+        <Button key={f} variant="outline" className="gap-2" onClick={() => abrir(f)}>
           <Download className="h-4 w-4" />
-          Exportar
+          {ROTULO[f].botao}
         </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>Exportar o edital</DialogTitle>
-          <DialogDescription>
-            Gera o arquivo Markdown do documento montado — o mesmo da prévia —, com a numeração escrita como texto para
-            o Word não renumerar.
-          </DialogDescription>
-        </DialogHeader>
-        <PainelDaExportacao estado={estado} confirmadas={confirmadas} alternar={alternar} aoBaixar={aoBaixar} />
-      </DialogContent>
-    </Dialog>
+      ))}
+      <Dialog
+        open={aberto}
+        onOpenChange={(v) => {
+          // Enquanto gera, fechar perderia o aviso de falha e deixaria o download chegar "do nada".
+          if (gerando) return;
+          setAberto(v);
+          setConfirmadas(new Set());
+        }}
+      >
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{ROTULO[formato].titulo}</DialogTitle>
+            <DialogDescription>{ROTULO[formato].descricao}</DialogDescription>
+          </DialogHeader>
+          <PainelDaExportacao
+            estado={estado}
+            confirmadas={confirmadas}
+            alternar={alternar}
+            aoBaixar={aoBaixar}
+            formato={formato}
+            gerando={gerando}
+          />
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

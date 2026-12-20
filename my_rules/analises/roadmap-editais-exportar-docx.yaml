@@ -1,5 +1,5 @@
 # Roadmap — Módulo Editais: exportar o edital em .docx
-# Criado em 2026-12-17. ⏳ NÃO INICIADO — nenhuma linha de código escrita.
+# Criado em 2026-12-17. 🟡 EM ANDAMENTO — etapas 1 a 5 fechadas em 2026-12-20 (pacote, exportador, cabeçalho e fecho, testes, botões).
 # As decisões vêm de my_rules/analises/decisoes-exportar-docx.md, preenchido pelo usuário em
 # 2026-12-17; o resumo delas está em `decisoes_do_usuario_2026_12_17`, abaixo.
 # Antecessor: concluidos/roadmap-editais-exportacao.yaml (fatia 12, só Markdown) — este roadmap
@@ -9,10 +9,11 @@ roadmap:
   titulo: "Editais — exportar o edital em .docx (ao lado do .md)"
   criado: "2026-12-17"
   status: >
-    ⏳ NÃO INICIADO. Desenho fechado pelas decisões do usuário; as duas que estavam a confirmar
-    foram fechadas em 2026-12-17 (ver `a_confirmar`). Candidato a melhoria M16 no roadmap de
-    melhorias. 🔵 A etapa 1 chegou a instalar o pacote e foi PAUSADA no mesmo dia para a release
-    v3.14.0 — a instalação ficou num `git stash` ("docx: pacote instalado…"), fora da release.
+    🟡 EM ANDAMENTO — etapas 0 a 5 fechadas; falta a 6 (conferência real no Word e docs finais). Desenho fechado
+    pelas decisões do usuário; as duas que estavam a confirmar foram fechadas em 2026-12-17 (ver
+    `a_confirmar`). Candidato a melhoria M16 no roadmap de melhorias. 🔵 A etapa 1 foi PAUSADA em
+    17/12 para a release v3.14.0 (a instalação ficou num `git stash`) e RETOMADA em 2026-12-20, a
+    pedido do usuário: o stash foi aplicado e removido.
   depende_de: "Fatia 12 (o documento montado e o portão), concluída em 2026-12-17."
 
   origem: >
@@ -96,7 +97,12 @@ roadmap:
   medido_no_pacote_2026_12_17: |
     npm `docx` 9.17.0 · licença MIT · dependências fflate, nanoid e (estranho) @types/node ·
     20,8 MB desempacotado (fontes, mapas e várias builds — NÃO é o peso no site).
-    ⏳ O peso real no bundle se mede na etapa 1, com o import dinâmico.
+    🟢 Medido na etapa 1 (2026-12-20): no site, o pacote pesa 306,08 kB (gzip 91,77 kB), num
+    chunk SEPARADO, carregado só no import dinâmico. Não trouxe script de instalação nem
+    dependência nativa (os 4 `hasInstallScript` do lock são de @swc/core, core-js, esbuild e
+    fsevents, de antes). @types/node, nanoid e undici-types ficam aninhados em
+    node_modules/docx/. ⚠️ Elevou o `fflate` compartilhado com o jspdf de 0.8.2 para 0.8.4
+    (uma cópia só, deduplicada).
 
   # ═══════════════════════════════════════════════════════════════════════════
   etapas:
@@ -108,7 +114,27 @@ roadmap:
 
     - id: 1
       nome: "O pacote e o peso no site"
-      status: "🟡 começada e PAUSADA em 2026-12-17 — `docx@9.17.0` instalado com versão fixa (sem dependência nativa; fflate deduplicado com o do jspdf) e guardado em `git stash` para não entrar na v3.14.0. Build ANTES, para comparar: chunk principal index-*.js 2.726,49 kB (gzip 810,45 kB)."
+      status: "✅ fechada em 2026-12-20 (começada em 17/12, pausada num `git stash` para a v3.14.0 e retomada a pedido)"
+      feito_2026_12_20: |
+        · `docx` 9.17.0 com versão fixa em dependencies; `fflate` 0.8.4, também fixo, em
+          devDependencies — só o TESTE o importa (para abrir o zip). Ele já estava na árvore,
+          trazido por jspdf, docx e @vitest/ui; declarado para o teste não depender de
+          dependência transitiva.
+        · Peso, com um `import("docx")` TEMPORÁRIO em ExportarEdital.tsx (desfeito depois da
+          medição; o botão de verdade é a etapa 5):
+            antes   chunk principal 2.795,47 kB (gzip 830,74 kB)
+            depois  chunk principal 2.795,52 kB (gzip 830,74 kB) — +0,05 kB, a referência ao chunk
+                    chunk do docx     306,08 kB (gzip  91,77 kB) — à parte, com
+                    "wordprocessingml" dentro; o principal não tem nenhuma ocorrência
+          ⚠️ O "antes" de 17/12 (2.726,49 kB) ficou VELHO: o código cresceu 69 kB nas releases
+          v3.14 a v3.19. Medido de novo, com a árvore de hoje.
+        · `src/lib/edital-docx.test.ts`: o "olá mundo" gera o Blob por `Packer.toBlob` (o caminho
+          do navegador) dentro do jsdom e relê o `word/document.xml` com o fflate. Afirma texto
+          com acento, negrito e nenhum `w:numPr`. Falsificado: sem o negrito e com `bullet`
+          (lista automática), o teste CAI.
+        · 🔴 Achado: o `Blob` do jsdom NÃO tem `arrayBuffer()` ("is not a function"). A
+          releitura usa `FileReader.readAsArrayBuffer`. O exportador da etapa 2 devolve Blob; o
+          teste da etapa 4 reaproveita o mesmo ajudante (`bytes`/`xmlDoCorpo`).
       entrega:
         - "npm install docx (versão fixada); conferir o package-lock (nenhuma dependência nativa)."
         - "Import DINÂMICO (`await import('docx')`) só no clique do botão: medir o build antes e depois — o chunk principal não pode crescer; o docx vira chunk à parte."
@@ -117,7 +143,33 @@ roadmap:
 
     - id: 2
       nome: "O exportador: src/lib/edital-docx.ts"
-      status: "⏳ pendente"
+      status: "✅ fechada em 2026-12-20"
+      feito_2026_12_20: |
+        · `montarDocx(d, documento, opcoes)` → Document (recebe o módulo carregado) e
+          `documentoEmDocx(documento, opcoes)` → Blob (faz o `await import("docx")`). O módulo
+          só tem `import type`; nenhuma tela o importa ainda (botão = etapa 5).
+        · Tudo da lista de entrega abaixo, com duas escolhas nossas, ajustáveis em constantes:
+          recuo 0/10/20 mm (`RECUO_POR_NIVEL_MM`) e 6 pt depois do parágrafo.
+        · 🔴 Margens: os twips do `w:pgMar` da referência, COPIADOS (851/851/851/1134, cabeçalho
+          425, rodapé 431). A conversão de 1,5 cm dá 850, e o `convertMillimetersToTwip` do
+          pacote arredonda para BAIXO (20 mm → 1133; 10 mm → 566) — medido; o recuo usa
+          `twips()`, que arredonda.
+        · Abrangência: colunas Unidade · Bairro · Nº · Logradouro, larguras FIXAS (27/22/7/44%);
+          unidade e bairro repetidos em toda linha, porque a tabela passa de página. Quadros:
+          largura automática.
+        · O cabeçalho pré-textual saiu PROVISORIAMENTE no topo do corpo (centralizado, negrito);
+          a etapa 3 o leva ao cabeçalho de página.
+        · `edital-docx.test.ts`: +13 testes, que leem o XML do arquivo pelo `DOMParser`. 11
+          falsificações (lista automática, sem negrito, linha de quadro cortada, sem cabeçalho
+          repetido, anexo sem página nova, pendência sem fundo, recuo plano, título com ponto,
+          quebra na célula ignorada, número à esquerda, numeração de ruas que não reinicia) —
+          cada uma derruba teste. ⚠️ A de cabeçalho repetido PASSOU na primeira vez: com
+          `tableHeader: false` o pacote grava `<w:tblHeader w:val="off"/>`, e o teste só contava
+          o elemento. Hoje afirma o valor.
+        · Conferido no LibreOffice (snap; ⚠️ ele não lê o /tmp, o arquivo tem de estar na home): o
+          modelo inteiro + Quadro II com cargos empilhados + 120 ruas → PDF A4 de 21 páginas;
+          cabeçalho da tabela repetido na página seguinte. Os testes do modelo inteiro e do 002
+          continuam na etapa 4.
       entrega:
         - "`documentoEmDocx(documento, opcoes)` → Blob; função pura sobre o DocumentoMontado, no papel do edital-markdown.ts."
         - "Página: A4, margens 1,5/1,5/1,5/2,0 cm (esq. 2,0), cabeçalho 0,75 cm. Corpo Arial 10, justificado, espaço simples."
@@ -134,7 +186,33 @@ roadmap:
 
     - id: 3
       nome: "Cabeçalho, rodapé e fecho"
-      status: "⏳ pendente"
+      status: "✅ fechada em 2026-12-20"
+      feito_2026_12_20: |
+        · Cabeçalho de página em toda página: logo da FEVRE (fetch do asset, como o timbre do PDF;
+          tamanho pelo IHDR do PNG, 60 px de altura) + as linhas do `CabecalhoMontado`,
+          centralizadas e em negrito, numa tabela sem borda. As PENDÊNCIAS do cabeçalho ficam no
+          topo do corpo. Logo que não carrega RECUSA o .docx (falha alto).
+        · Rodapé: só o campo PAGE, centralizado.
+        · Fecho: o texto já estava no modelo (capítulo `anexos`: "Volta Redonda, {data}." e
+          "**{nome}**\n{cargo}") — o .docx não o reescreve, só o desenha. A data segue texto
+          comum; a assinatura sai centralizada com a linha acima (borda superior, 50 mm de recuo
+          de cada lado) e espaço antes.
+        · 🔴 Pelo risco desta etapa ("dado que falta entra no DOCUMENTO MONTADO"), a marca de
+          assinatura nasceu em `edital-documento.ts`: `ArtigoMontado.assinatura` (opcional),
+          via `ehAssinatura(textoCru)`. A prévia e o .md ainda não a usam.
+        · ⚠️ A primeira regra ("o texto usa signatario_nome/cargo") desenhou o PREÂMBULO como
+          assinatura: ele diz "através do {{campo:signatario_cargo}}". Os testes passavam (só
+          testavam o fecho isolado); quem pegou foi o PDF. Regra de hoje: o texto cru é SÓ esses
+          campos (mais `*` e espaço). Teste novo: no modelo inteiro, exatamente 1 artigo é
+          assinatura, o de `anexos`.
+        · ⚠️ Segundo achado do PDF: `keepNext` na assinatura a amarrava ao anexo seguinte (que
+          abre página nova) e empurrava o fecho para uma página sozinho. Tirado.
+        · +11 testes (25 no arquivo); 11 falsificações + a regra antiga da assinatura, cada uma
+          derruba teste. Conferido no LibreOffice: 22 páginas, logo e linhas em toda página,
+          número no rodapé, fecho na mesma página do último artigo.
+        · E2 foi lida como (a) — "nome e cargo centralizados, linha acima" (o texto da opção no
+          arquivo de decisões foi sobrescrito pelo do E1). Se a intenção era outra, é só trocar a
+          função `assinatura` em edital-docx.ts.
       entrega:
         - "Cabeçalho em toda página: logo (C2, a confirmar) + as linhas institucionais vindas de `CabecalhoMontado` (os mesmos campos do preâmbulo, E2)."
         - "Rodapé: só o número da página (C3)."
@@ -142,7 +220,29 @@ roadmap:
 
     - id: 4
       nome: "Testes"
-      status: "⏳ pendente"
+      status: "✅ fechada em 2026-12-20"
+      feito_2026_12_20: |
+        · O que a lista abaixo pede já vinha sendo afirmado nas etapas 2 e 3 (nenhum w:numPr,
+          '7.2.1' e 'a)' como texto, negrito, linhas dos quadros, margens e fonte, cabeçalho com
+          o número). Esta etapa acrescentou os dois CONTROLES POSITIVOS (+10 testes, 35 no
+          arquivo):
+        · O MODELO INTEIRO (19 capítulos, todos ligados, cabeçalho do 002, fecho preenchido):
+          nenhum w:numPr; todo artigo numerado abre parágrafo com o número E a primeira linha do
+          documento montado, na ordem (mais de 300); um título "N – …" por capítulo, na ordem;
+          anexos em página nova; todo trecho em negrito do texto (mais de 100) sai em negrito, na
+          ordem; texto em NFC; "Edital Nº. 002/2026-SMA" no cabeçalho de página; um "Quadro N" e
+          uma pendência amarela por quadro sem dado; exatamente UMA assinatura.
+          O esperado sai do DOCUMENTO MONTADO, nunca do exportador (senão seria tautologia).
+        · O CAPÍTULO 6 DO 002 PUBLICADO (a colagem de edital-itens.test.ts): a sequência inteira
+          de rótulos e recuos é afirmada contra uma lista escrita à mão — 6.1, a–c, 6.2…6.6,
+          a–d, o parágrafo sem número, 6.7…6.17 —, mais os textos com acento e a referência
+          {{item:entrega_envelope}} resolvida para 6.6. ⚠️ "O Edital 002 montado" do plano
+          virou este capítulo: não existe fixture do 002 inteiro, e o banco (cópia de produção)
+          só tem editais de teste. O capítulo 6 é o trecho real que exercita os três tipos de
+          linha de uma vez.
+        · Falsificado: alínea sem letra, negrito só no 1º trecho, acentos em NFD, um artigo
+          omitido, alínea sem recuo próprio, número do edital fora do cabeçalho, prosa ganhando
+          marcador, anexo sem página nova — cada um derruba teste.
       entrega:
         - "src/lib/edital-docx.test.ts: abrir o .docx (zip) e ler o word/document.xml. Afirmar: nenhum `w:numPr`; '7.2.1' e 'a)' presentes como texto; negritos nos trechos certos; tabelas com o nº de linhas do quadro; acentos íntegros; margens e fonte; cabeçalho com o número do edital."
         - "Controles positivos: o modelo inteiro (377 artigos) e o Edital 002 montado."
@@ -150,7 +250,32 @@ roadmap:
 
     - id: 5
       nome: "Os dois botões no Studio (F1)"
-      status: "⏳ pendente"
+      status: "✅ fechada em 2026-12-20"
+      feito_2026_12_20: |
+        · `ExportarEdital` desenha "Exportar .md" e "Exportar .docx", que abrem o MESMO diálogo:
+          um componente só, que guarda o formato. O portão (`avaliarExportacao`) é um código só, e
+          o documento e as pendências se calculam uma vez. Não são dois componentes, porque cada
+          um rodaria o linter e as conferências do edital inteiro.
+        · `nomeDoArquivo(edital, extensao)`: o mesmo nome, outra extensão.
+        · .docx no clique: `documentoEmDocx` (carrega o pacote e o logo na hora), o botão vira
+          "Gerando o arquivo…", e o diálogo não fecha enquanto gera. Se falhar: toast com a
+          mensagem, nada baixado, o diálogo fica aberto com as confirmações.
+        · Testes: +3 do painel no formato .docx (confirmação nomeada, falha/rascunho sem botão,
+          "Baixar Word"/"Gerando"), +6 do componente inteiro (os dois botões; .docx chama o
+          exportador com o título e baixa `edital-002-2026-sma.docx`; controle: .md não toca no
+          exportador; rascunho recusa no .docx; trocar de formato zera; falha avisa e não baixa)
+          e +1 do nome. Falsificados: .docx baixando Markdown, extensão ignorada, falha engolida,
+          "gerando" sem travar, portão pulado no .docx, título que não chega. ⚠️ O de "trocar de
+          formato zera" PASSOU tirando só o reset do `abrir`: o diálogo é modal, só se troca de
+          formato fechando, e fechar também zera. Tirando as duas barreiras, cai.
+        · Build: o chunk do docx segue à parte, com o MESMO hash da etapa 1 (`index-CSJEv712.js`,
+          306,08 kB); o principal foi de 2.795,47 para 2.803,03 kB (+7,6 kB: o exportador e o
+          botão). Nenhuma ocorrência de "wordprocessingml" no principal.
+        · Conferido no Chrome headless: uma página no scratchpad, servida por `createServer` do
+          Vite (`fs.allow` com o scratchpad), chamando `documentoEmDocx` de verdade. O pacote
+          carregou sob demanda, o logo veio pelo `fetch` do asset (`word/media/image1.png`), e o
+          arquivo saiu com "002/2026-SMA" no cabeçalho, "7.1." com acento e sem `w:numPr`. O
+          Studio em si não foi aberto: exige login.
       entrega:
         - "ExportarEdital ganha o formato como parâmetro; o Studio mostra 'Exportar .md' e 'Exportar .docx'. O PORTÃO é o mesmo código, não uma cópia."
         - "Teste de UI: o botão .docx recusa com rascunho sujo / consulta em erro e pede confirmação nomeada, igual ao .md."
@@ -170,6 +295,9 @@ roadmap:
         "nenhum w:numPr" e pelo teste que a afirma.
     R2. Divergência entre .md e .docx (um formato ganhar conserto que o outro não tem). Os dois
         projetam o mesmo DocumentoMontado; a única diferença deliberada é o título (D2).
-    R3. Peso do pacote no site — import dinâmico e medição no build (etapa 1).
+    R3. Peso do pacote no site — import dinâmico e medição no build (etapa 1). 🟢 Medido em
+        2026-12-20: 306 kB em chunk à parte, o principal +0,05 kB. ⚠️ Vale só enquanto o
+        import for DINÂMICO: um `import { … } from "docx"` estático em qualquer módulo puxa
+        os 306 kB para o chunk principal. A etapa 2 tem de manter o pacote atrás de `await import`.
     R4. Anexo de ruas grande (843 linhas no 004): tabela de ~20 páginas; conferir que o Word
         abre e o cabeçalho da tabela repete.

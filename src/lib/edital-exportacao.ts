@@ -149,8 +149,14 @@ export function avaliarExportacao(entrada: {
  * 🔵 Desde 2026-11-20 (M11) recebe o número já composto (`002/2026-SMA`, de
  * `comporNumeroDoEdital`), não a coluna crua: um nome de arquivo com outra regra de
  * composição seria a terceira cópia que a M11 proíbe.
+ *
+ * 🔵 Desde 2026-12-20 (.docx, etapa 5) a extensão é parâmetro: o .docx tem o MESMO nome, como
+ * o roadmap pede — um arquivo de cada formato, lado a lado na pasta.
  */
-export function nomeDoArquivo(edital: { nome?: string | null; numeroComposto?: string | null } | null | undefined): string {
+export function nomeDoArquivo(
+  edital: { nome?: string | null; numeroComposto?: string | null } | null | undefined,
+  extensao: "md" | "docx" = "md",
+): string {
   const base = edital?.numeroComposto?.trim() ? `edital-${edital.numeroComposto}` : edital?.nome?.trim() || "edital";
   const slug = base
     .normalize("NFD")
@@ -158,5 +164,5 @@ export function nomeDoArquivo(edital: { nome?: string | null; numeroComposto?: s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-  return `${slug || "edital"}.md`;
+  return `${slug || "edital"}.${extensao}`;
 }

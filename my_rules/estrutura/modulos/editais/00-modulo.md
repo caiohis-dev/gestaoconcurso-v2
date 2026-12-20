@@ -194,6 +194,7 @@ defeito do texto: ver "🔴 O local de atendimento NÃO é o órgão demandante"
 | `src/lib/edital-anexos.ts` | 🔵 **fatia 12, etapa 2** — função pura: numeração de ANEXO e de QUADRO, e os marcadores `{{anexo:}}`/`{{quadro:}}` |
 | `src/components/AnexoDoEdital.tsx` | 🔵 **fatia 12, etapa 2** — desenha um anexo (conteúdo programático ou abrangência) na prévia |
 | `src/lib/edital-markdown.ts` | 🔵 **fatia 12, etapa 3** — função pura: o documento montado em Markdown, com a numeração como TEXTO escapado. 🔵 Desde a etapa 5 da Prova Objetiva nova, quadro com `quebraNaCelula` sai em **tabela em grade** (`tabelaEmGrade`) |
+| `src/lib/edital-docx.ts` + `edital-docx.test.ts` | 🟡 **2026-12-20 (roadmap do .docx, etapas 1 a 5)** — o documento montado em .docx, a quarta projeção, baixado pelo botão "Exportar .docx" do Studio (`ExportarEdital`). Ver "O .docx" logo abaixo de "O Markdown" |
 | `src/lib/edital-exportacao.ts` | 🔵 **fatia 12, etapa 4** — função pura: o PORTÃO (`pendenciasDaExportacao`, `avaliarExportacao`) e o nome do arquivo |
 | `src/lib/edital-conferencias.ts` | 🔵 **fatia 12, etapa 4** — função pura: as DEZ conferências de painel juntas (`conferenciasDoEdital`), e as entradas que os painéis montavam no JSX (`cargosComTaxa`, `entradaDasAcoes`…), que hoje os painéis e o portão chamam |
 | `src/hooks/useConferenciasDoEdital.tsx` | 🔵 **fatia 12, etapa 4** — o dado dos dez painéis; `undefined` até tudo chegar |
@@ -433,10 +434,57 @@ só pelo teste, não por ele.
 🔵 **O botão entrou com o portão (etapa 4)** — ver a seção seguinte. Na etapa 3 o Markdown
 existia sem botão, de propósito: um caminho de exportar sem portão violaria a D-P1.
 
+### 🟡 O .docx — a quarta projeção (2026-12-20, em andamento: etapas 1 a 5)
+
+`montarDocx(d, documento, { titulo? })` e `documentoEmDocx(documento, opcoes)` → `Blob`, em
+`src/lib/edital-docx.ts`. Como o Markdown, **projeta o `DocumentoMontado` e não numera nem
+resolve nada**. Roadmap: [`roadmap-editais-exportar-docx.yaml`](../../../analises/roadmap-editais-exportar-docx.yaml)
+(etapas 1 a 5 feitas; falta a conferência no Word, etapa 6). 🔵 **Desde a etapa 5 o Studio tem o botão "Exportar .docx"**, ao lado do "Exportar .md", atrás do mesmo portão — ver a seção seguinte. ⚠️ Até então esta linha dizia *"Não há botão ainda"*.
+
+| decisão | como sai |
+|---|---|
+| **número como TEXTO, nenhum `w:numPr`** | o rótulo (`7.1. `, `a) `) é o primeiro trecho do parágrafo. Lista automática do Word se renumeraria ao inserir um parágrafo — o mesmo risco que o .md guarda com `1\.` |
+| **título do capítulo (D2)** | `7 – DAS INSCRIÇÕES`, negrito, à esquerda, no fluxo (D3). ⚠️ **A única diferença deliberada** para a prévia e o .md, que escrevem `7. DAS INSCRIÇÕES` |
+| **recuo por nível (D1)** | 0, 10 e 20 mm para item, subitem e alínea (`RECUO_POR_NIVEL_MM`). Valor escolhido por nós: o usuário vetou a referência como modelo de recuo |
+| **página (B2, B3, B4)** | A4, Arial 10, justificado, espaço simples, 6 pt depois do parágrafo. Margens em twips **copiadas** do `w:pgMar` da referência (851/851/851/1134, cabeçalho 425, rodapé 431) — converter 1,5 cm dá 850. ⚠️ O `convertMillimetersToTwip` do pacote arredonda para BAIXO (20 mm → 1133); o recuo usa `twips()`, que arredonda |
+| **negrito** | `segmentarNegrito`, o mesmo das outras projeções; `**` solto sai literal |
+| **quebra** | linha em branco = parágrafo novo; quebra simples = `w:br` |
+| **quadros (D6)** | tabela nativa, 100% da largura, Arial 10, cabeçalho repetido por página, número à direita, `Quadro N` em negrito acima. Com `quebraNaCelula`, cada linha da célula é um parágrafo dela; sem a marca, a quebra vira espaço |
+| **anexos (D4, D5)** | cada um em página nova, título centralizado. Abrangência em tabela `Unidade · Bairro · Nº · Logradouro` com larguras fixas, unidade e bairro repetidos em toda linha (a tabela passa de página), numeração por unidade |
+| **pendência (E1)** | `PENDÊNCIA:` em negrito, fundo amarelo e caixa. Quadro e anexo com pendência ou sem dado nunca saem em branco |
+| **cabeçalho de página (C1, C2)** | as linhas do `CabecalhoMontado` em negrito, centralizadas, ao lado do logo da FEVRE, numa tabela sem borda, em **toda** página. As **pendências** do cabeçalho ficam no topo do **corpo** (no cabeçalho de página ninguém as leria como pendência). 🔵 Até a etapa 2, as linhas saíam provisoriamente no corpo |
+| **logo** | `src/assets/fevre-logo.png`, buscado por `fetch` como o timbre do PDF faz; tamanho lido do `IHDR` do PNG (`logoDoPng`), 60 px de altura. 🔴 **Falha alto:** logo que não carrega recusa o .docx, nunca sai sem ele calado |
+| **rodapé (C3)** | só o número da página (campo `PAGE`), centralizado |
+| **assinatura (E2)** | o artigo com `assinatura: true` sai centralizado, com a linha acima (borda superior de um parágrafo com 50 mm de recuo de cada lado) e espaço antes. A marca vem da **montagem** (`ehAssinatura`, sobre o texto CRU): só o artigo cujo texto é **apenas** os campos `signatario_nome`/`signatario_cargo`. ⚠️ A primeira regra ("usa um campo do signatário") desenhou o **Preâmbulo** como assinatura — ele cita "através do {{campo:signatario_cargo}}" — e só o PDF mostrou. No modelo, exatamente 1 artigo é assinatura (testado). A data ("Volta Redonda, …") segue texto comum |
+
+🔴 **O pacote entra só por `await import("docx")`** (`documentoEmDocx`); o módulo tem só
+`import type`. Medido na etapa 1: o pacote pesa 306 kB e vira chunk à parte. Um `import`
+estático em qualquer módulo o puxaria para o chunk principal.
+
+⚠️ **Testar lendo o XML, não o objeto do pacote.** `edital-docx.test.ts` abre o zip com o
+`fflate` e lê o `word/document.xml` com o `DOMParser`. Duas lições: o `Blob` do jsdom **não
+tem `arrayBuffer()`** (lê-se com `FileReader`); e **contar o elemento não basta** — com
+`tableHeader: false` o pacote grava `<w:tblHeader w:val="off"/>`, e o teste que só contava
+passou com o cabeçalho desligado. Conferido também no LibreOffice (o modelo inteiro em PDF, 22
+páginas, com logo e fecho) — e foi o PDF, não os testes, que pegou a assinatura no Preâmbulo e o
+fecho empurrado para uma página sozinho por um `keepNext`.
+
+**Os controles positivos (etapa 4):** o **modelo inteiro** (todo artigo numerado abre parágrafo
+com o número e a primeira linha do documento montado, na ordem; todo negrito sai negrito; um
+título por capítulo; uma assinatura) e o **capítulo 6 do Edital 002 publicado** (a sequência de
+rótulos e recuos contra uma lista escrita à mão, com alíneas sob o 6.1 e o 6.6 e o parágrafo sem
+número). O esperado sai sempre do documento montado ou do publicado, nunca do exportador. ⚠️ O LibreOffice mostra a largura automática dos quadros como colunas iguais; o Word
+ajusta ao conteúdo, e a etapa 6 confere no Word.
+
 ### 🔵 O PORTÃO da exportação (fatia 12, etapa 4, 2026-11-16)
 
-Botão **"Exportar"** no cabeçalho do Studio, ao lado da prévia. Abre um diálogo cujo estado sai
-de `avaliarExportacao` (`src/lib/edital-exportacao.ts`), nesta ordem:
+🔵 **Dois botões desde 2026-12-20, "Exportar .md" e "Exportar .docx"** (decisão F1: dois botões,
+não um diálogo com escolha), no cabeçalho do Studio, ao lado da prévia. ⚠️ Até essa data era um
+botão só, **"Exportar"**. Os dois abrem **o mesmo diálogo**: é um componente só
+(`ExportarEdital`), que guarda o formato do botão clicado. O portão é um código só, e o documento
+e as pendências se calculam uma vez. O formato muda só o título do diálogo, o rótulo de baixar
+("Baixar Markdown" / "Baixar Word") e o que sai no clique. O estado do diálogo sai de
+`avaliarExportacao` (`src/lib/edital-exportacao.ts`), nesta ordem:
 
 | estado | quando | saída |
 |---|---|---|
@@ -444,7 +492,18 @@ de `avaliarExportacao` (`src/lib/edital-exportacao.ts`), nesta ordem:
 | **carregando** | o documento ainda não está montado | spinner, sem botão |
 | **rascunho** | há artigo não salvo no capítulo aberto | ❌ recusa. Não se confirma. **Decisão de 16/11:** recusar, não avisar |
 | **pendente** | há pendência sem confirmação | lista com UMA caixa por pendência, numa caixa que rola sozinha (teto de 50vh); botão desabilitado. ⚠️ Até 2026-12-17 a lista ficava num `<ScrollArea className="max-h-…">`, que **corta sem barra** — com muitas pendências, as últimas não apareciam e não se confirmavam. Ver a armadilha em `testes.md` |
-| **livre** | sem pendência, ou todas confirmadas | baixa `edital-<número>.md` |
+| **livre** | sem pendência, ou todas confirmadas | baixa `edital-<número>.md` ou `.docx` — o MESMO nome (`nomeDoArquivo(edital, extensao)`) |
+
+**O .docx no clique (etapa 5):** `documentoEmDocx` carrega o pacote e o logo **na hora**
+(nunca no carregamento do site); o botão vira "Gerando o arquivo…" e trava, e o diálogo não
+fecha enquanto isso. Se falhar (o logo não carregou, por exemplo), um aviso nomeia o erro, nada é
+baixado, e o diálogo fica aberto **com as confirmações**. Abrir pelo outro botão zera as
+confirmações: uma confirmação dada para um arquivo não vale para o outro. ⚠️ Duas barreiras
+guardam isso (fechar zera, abrir zera) e o diálogo é modal. Tirar só uma não derruba o teste
+(medido); tirar as duas, derruba. **Conferido no Chrome headless** (página de teste servida pelo
+Vite, sem login): o pacote carregou sob demanda, o logo veio pelo `fetch` e o arquivo saiu com o
+número no cabeçalho, acento e nenhum `w:numPr`. Build: o pacote segue num chunk à parte (306 kB,
+o mesmo hash da etapa 1); o principal cresceu 7,6 kB (o exportador e o botão).
 
 🔴 **D-P1: confirmação NOMEADA.** Cada pendência tem a sua caixa, com o texto dela, e **não existe
 "marcar todas"**. A confirmação é por **id**, e o id inclui o texto. Por isso, quando um
