@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +22,11 @@ import { Button } from "@/components/ui/button";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Cargo } from "@/hooks/useCargos";
+import type { Cargo, DadosDoCargo } from "@/hooks/useCargos";
+import {
+  cargoFormSchema, dadosDoFormulario, valoresDoFormulario, MEDIDAS_DA_CARGA, PERIODOS_DA_CARGA,
+  type CargoFormData,
+} from "@/lib/cargo-formulario";
 import { useConselhos } from "@/hooks/useConselhos";
 
 /** Os quatro níveis do `chk_cargo_escolaridade_minima`. */
@@ -37,32 +40,7 @@ const ESCOLARIDADES = [
 /** Marcador do "ainda não declarado" nos selects — `<SelectItem>` não aceita valor vazio. */
 const NAO_DECLARADO = "__nao_declarado__";
 
-/**
- * ⭐ Exportado porque os testes o importam — é o padrão do repo desde 2026-07-25, e o
- * custo aceito é o aviso de `react-refresh/only-export-components`.
- *
- * Só o nome é validado aqui, e o mínimo: o `chk_cargo_nome_preenchido` do banco é a
- * barreira de verdade, e a unicidade (sobre a coluna gerada `nome_chave`) só o banco
- * sabe conferir. Duplicar essas regras no Zod criaria duas fontes que divergem.
- */
-export const cargoFormSchema = z.object({
-  nome: z.string().trim().min(1, "O nome do cargo é obrigatório"),
-  // 🔵 Os dois entraram em 2026-09-17, com a fatia 8. Eles existiam no banco desde
-  // 16/09 e eram ÓRFÃOS — nenhuma tela os escrevia e nenhum código os lia, embora o
-  // cabeçalho do `QuadroDeCargos` já afirmasse haver uma "trava de conselho de classe".
-  //
-  // 🔴 `conselho_classe_obrigatorio` é o que torna impossível o defeito do Edital 004
-  // (Certidão do COREN exigida de Agente Comunitário de Saúde): sem ele declarado, o
-  // checklist de investidura não tem sobre o que decidir. Ver `edital-investidura.ts`.
-  //
-  // ⚠️ Os dois são OPCIONAIS aqui, e é escolha: quem cadastra um cargo às pressas não
-  // deve ser barrado. Quem acusa a falta é o linter do edital, que distingue "não
-  // declarado" (nulo) de "declarado: não tem conselho" ('NENHUM').
-  escolaridade_minima: z.string().nullable().default(null),
-  conselho_classe_obrigatorio: z.string().nullable().default(null),
-});
-
-type FormData = z.infer<typeof cargoFormSchema>;
+type FormData = CargoFormData;
 
 interface CargoDialogProps {
   open: boolean;
@@ -74,11 +52,7 @@ interface CargoDialogProps {
    * própria cópia de nome, escolaridade e conselho, e editar aqui não o altera.
    */
   editaisDoCargo?: number;
-  onSubmit: (dados: {
-    nome: string;
-    escolaridade_minima: string | null;
-    conselho_classe_obrigatorio: string | null;
-  }) => void;
+  onSubmit: (dados: DadosDoCargo) => void;
   isLoading?: boolean;
 }
 
@@ -90,18 +64,14 @@ export function CargoDialog({ open, onOpenChange, cargo, editaisDoCargo = 0, isL
 
   const form = useForm<FormData>({
     resolver: zodResolver(cargoFormSchema),
-    defaultValues: { nome: "", escolaridade_minima: null, conselho_classe_obrigatorio: null },
+    defaultValues: valoresDoFormulario(null),
   });
 
   // ⚠️ O ramo `else` NÃO é redundante: sem ele, abrir "Novo cargo" depois de ter editado
   // um traz o formulário preenchido com o cargo anterior — e o usuário renomeia sem
   // querer, ou cria um duplicado. Mesma armadilha documentada no EditalDialog.
   useEffect(() => {
-    form.reset({
-      nome: cargo?.nome ?? "",
-      escolaridade_minima: cargo?.escolaridade_minima ?? null,
-      conselho_classe_obrigatorio: cargo?.conselho_classe_obrigatorio ?? null,
-    });
+    form.reset(valoresDoFormulario(cargo));
   }, [cargo, form]);
 
   return (
@@ -134,19 +104,14 @@ export function CargoDialog({ open, onOpenChange, cargo, editaisDoCargo = 0, isL
             Mudanças no nome, na escolaridade ou no conselho valem para os editais em que o
             cargo entrar <strong>daqui em diante</strong> — os editais existentes não mudam.
             Para levar a mudança a um edital, use <strong>Puxar do cadastro</strong> no Quadro
-            de Cargos dele.
+            de Cargos dele. A carga horária também só chega aos editais novos, e num edital
+            existente se ajusta no próprio Quadro de Cargos.
           </p>
         )}
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit((d) =>
-              onSubmit({
-                nome: d.nome.trim(),
-                escolaridade_minima: d.escolaridade_minima,
-                conselho_classe_obrigatorio: d.conselho_classe_obrigatorio,
-              }),
-            )}
+            onSubmit={form.handleSubmit((d) => onSubmit(dadosDoFormulario(cargoFormSchema.parse(d))))}
             className="space-y-4"
           >
             <FormField
@@ -166,6 +131,107 @@ export function CargoDialog({ open, onOpenChange, cargo, editaisDoCargo = 0, isL
                 </FormItem>
               )}
             />
+
+            <div className="grid grid-cols-2 gap-3">
+              <FormField
+                control={form.control}
+                name="codigo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Código</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Opcional" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="grupo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Grupo</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Opcional" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            {/* ⚠️ O código do CADASTRO não é o código de inscrição do edital ("MT 22"), que
+                varia por edital e se preenche no Quadro de Cargos. Este não vai para o edital. */}
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Carga horária</legend>
+              <div className="flex items-start gap-2">
+                <FormField
+                  control={form.control}
+                  name="carga_horaria_valor"
+                  render={({ field }) => (
+                    <FormItem className="w-24">
+                      <FormControl>
+                        <Input type="text" inputMode="decimal" placeholder="Ex.: 40"
+                          aria-label="Carga horária — número" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="carga_horaria_medida"
+                  render={({ field }) => (
+                    <FormItem className="flex-1">
+                      <Select
+                        value={field.value ?? NAO_DECLARADO}
+                        onValueChange={(v) => field.onChange(v === NAO_DECLARADO ? null : v)}
+                      >
+                        <FormControl>
+                          <SelectTrigger aria-label="Carga horária — medida"><SelectValue placeholder="medida" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={NAO_DECLARADO}>—</SelectItem>
+                          {MEDIDAS_DA_CARGA.map((m) => (
+                            <SelectItem key={m.valor} value={m.valor}>{m.rotulo}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="carga_horaria_periodo"
+                  render={({ field }) => (
+                    <FormItem className="flex-1">
+                      <Select
+                        value={field.value ?? NAO_DECLARADO}
+                        onValueChange={(v) => field.onChange(v === NAO_DECLARADO ? null : v)}
+                      >
+                        <FormControl>
+                          <SelectTrigger aria-label="Carga horária — período"><SelectValue placeholder="período" /></SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value={NAO_DECLARADO}>—</SelectItem>
+                          {PERIODOS_DA_CARGA.map((p) => (
+                            <SelectItem key={p.valor} value={p.valor}>{p.rotulo}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Opcional; se preenchida, vai inteira (número, medida e período). Ao incluir o
+                cargo num edital, a carga é copiada para o Quadro de Cargos dele, onde pode
+                ser ajustada.
+              </p>
+            </fieldset>
 
             <FormField
               control={form.control}

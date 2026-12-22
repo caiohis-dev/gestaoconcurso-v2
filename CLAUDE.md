@@ -156,14 +156,14 @@ sg docker -c 'npx supabase db reset'    # aplica migrations + os 3 seeds
 🔵 **Há CI desde 2026-11-04** — [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) roda `tsc`, `npm test`, `build` e o portão de lint a cada push e PR, sem segredo e sem banco. ⚠️ **Ele só roda no GitHub, e só quando alguém empurra** — e empurrar `dev` é decisão do usuário (§6). Até lá, o que vale é rodar à mão. E ele **não cobre** `docs:conferir` (precisa do banco local), `test:ef` (Deno, e envia e-mail) nem as baterias SQL.
 
 ```bash
-npm test                                  # 2787 testes em 150 arquivos (2026-12-19)
+npm test                                  # 2859 testes em 151 arquivos (2026-12-22)
 npx tsc --noEmit -p tsconfig.app.json     # tem de sair limpo
 npm run build
-npm run lint:baseline                     # falha só se passar do baseline (51 erros, 51 avisos)
+npm run lint:baseline                     # falha só se passar do baseline (51 erros, 50 avisos)
 npm run docs:conferir                     # docs × código/banco — tem de sair sem divergência
 ```
 
-**O lint tem 102 problemas pré-existentes** (51 erros, 51 avisos), registrados por regra em `scripts/lint-baseline.json`. Só importa se **subir** — e é isso que `npm run lint:baseline` confere, dizendo QUAL regra subiu (`npm run lint` dá arquivo e linha). Quando o número **cair**, regrave no mesmo commit com `npm run lint:baseline -- --atualizar`, senão a folga vira espaço para problema novo entrar calado. ⚠️ O portão é por **total**: corrigir um e criar outro passa. 🔵 Até 2026-11-03 este parágrafo dizia **107** (52/55): a diferença eram 5 problemas em `my_rules/.vitepress/cache/`, JS gerado e fora do git, que o `eslint .` varria aqui e o checkout limpo não tem — o cache passou a ser ignorado no `eslint.config.js`.
+**O lint tem 101 problemas pré-existentes** (51 erros, 50 avisos; regravado em 2026-12-22, quando o schema do `CargoDialog` saiu do componente), registrados por regra em `scripts/lint-baseline.json`. Só importa se **subir** — e é isso que `npm run lint:baseline` confere, dizendo QUAL regra subiu (`npm run lint` dá arquivo e linha). Quando o número **cair**, regrave no mesmo commit com `npm run lint:baseline -- --atualizar`, senão a folga vira espaço para problema novo entrar calado. ⚠️ O portão é por **total**: corrigir um e criar outro passa. 🔵 Até 2026-11-03 este parágrafo dizia **107** (52/55): a diferença eram 5 problemas em `my_rules/.vitepress/cache/`, JS gerado e fora do git, que o `eslint .` varria aqui e o checkout limpo não tem — o cache passou a ser ignorado no `eslint.config.js`.
 
 ### `npm run docs:conferir` — o que ele pega, e o que não pega
 

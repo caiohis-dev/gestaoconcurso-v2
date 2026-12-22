@@ -87,12 +87,31 @@ import Cargos from "./Cargos";
  * afirmava `null` contra `null`: verde, guardando o defeito de que renomear APAGAVA a
  * declaração do cargo (armadilha 8 de `testes.md`).
  */
+/** Código, grupo e carga da fixture — fora de `linha` só para ela não passar do teto de complexidade. */
+function camposDe2026_12_22(d: { codigo?: string | null; grupo?: string | null; carga?: [number, string, string] | null }) {
+  const [valor, medida, periodo] = d.carga ?? [null, null, null];
+  return {
+    codigo: d.codigo ?? null,
+    grupo: d.grupo ?? null,
+    carga_horaria_valor: valor,
+    carga_horaria_medida: medida,
+    carga_horaria_periodo: periodo,
+  };
+}
+
 function linha(
   nome: string,
   candidatos: number,
   apelidos: number,
   id = nome.toLowerCase(),
-  declaracao: { escolaridade?: string | null; conselho?: string | null } = {},
+  declaracao: {
+    escolaridade?: string | null;
+    conselho?: string | null;
+    // 🔵 2026-12-22 — na fixture desde o 1º dia, pela lição do bloco acima.
+    codigo?: string | null;
+    grupo?: string | null;
+    carga?: [number, string, string] | null;
+  } = {},
   uso: { editais?: string[]; atribuicoes?: number; descricao?: string | null } = {},
 ) {
   return {
@@ -103,6 +122,7 @@ function linha(
     escolaridade_minima: declaracao.escolaridade ?? null,
     conselho_classe_obrigatorio: declaracao.conselho ?? null,
     descricao_sumaria: uso.descricao ?? null,
+    ...camposDe2026_12_22(declaracao),
     created_at: null,
     updated_at: null,
     candidatos: [{ count: candidatos }],
@@ -133,6 +153,9 @@ const EM_EDITAL = linha("ENGENHEIRO", 0, 0, "cargo-engenheiro", {}, { editais: [
 const DECLARADO = linha("ENFERMEIRO", 0, 0, "cargo-enfermeiro", {
   escolaridade: "SUPERIOR",
   conselho: "COREN",
+  codigo: "ENF 7",
+  grupo: "SAÚDE",
+  carga: [37.5, "HORAS", "SEMANA"],
 });
 
 function abrir() {
@@ -274,6 +297,11 @@ describe("Cargos (interação)", () => {
           nome: "DOCENTE I - ARTE",
           escolaridade_minima: null,
           conselho_classe_obrigatorio: null,
+          codigo: null,
+          grupo: null,
+          carga_horaria_valor: null,
+          carga_horaria_medida: null,
+          carga_horaria_periodo: null,
         }),
       );
       expect(buildersDaTabela("cargos").some((b) => b.upsert.mock.calls.length > 0)).toBe(false);
@@ -381,7 +409,110 @@ describe("Cargos (interação)", () => {
           nome: "ENFERMEIRO PLANTONISTA",
           escolaridade_minima: "SUPERIOR",
           conselho_classe_obrigatorio: "COREN",
+          // 🔵 2026-12-22 — o mesmo defeito, campos novos: renomear não pode apagá-los.
+          codigo: "ENF 7",
+          grupo: "SAÚDE",
+          carga_horaria_valor: 37.5,
+          carga_horaria_medida: "HORAS",
+          carga_horaria_periodo: "SEMANA",
         }),
+      );
+    });
+  });
+
+  describe("código, grupo e carga horária (2026-12-22)", () => {
+    it("editar abre COM código, grupo e carga já salvos", async () => {
+      setTableResult("cargos", { data: [DECLARADO, SEM_USO], error: null });
+      const user = abrir();
+      await screen.findByText("ENFERMEIRO");
+
+      await user.click(screen.getByRole("button", { name: "Editar ENFERMEIRO" }));
+      const dialogo = await screen.findByRole("dialog");
+      expect(within(dialogo).getByLabelText("Código")).toHaveValue("ENF 7");
+      expect(within(dialogo).getByLabelText("Grupo")).toHaveValue("SAÚDE");
+      expect(within(dialogo).getByLabelText(/Carga horária — número/)).toHaveValue("37.5");
+      expect(within(dialogo).getByLabelText(/Carga horária — medida/)).toHaveTextContent("horas");
+      expect(within(dialogo).getByLabelText(/Carga horária — período/)).toHaveTextContent("por semana");
+    });
+
+    it("criar com tudo grava numa gravação só; vírgula decimal vale; código aparado", async () => {
+      const user = abrir();
+      await screen.findByText("DOCENTE II");
+
+      await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
+      await user.type(await screen.findByLabelText(/Nome do cargo/i), "PROFESSOR");
+      await user.type(screen.getByLabelText("Código"), "  P-01  ");
+      await user.type(screen.getByLabelText("Grupo"), "MAGISTÉRIO");
+      await user.type(screen.getByLabelText(/Carga horária — número/), "16,5");
+      await user.click(screen.getByLabelText(/Carga horária — medida/));
+      await user.click(await screen.findByRole("option", { name: "horas-aula" }));
+      await user.click(screen.getByLabelText(/Carga horária — período/));
+      await user.click(await screen.findByRole("option", { name: "por mês" }));
+      await user.click(screen.getByRole("button", { name: "Criar" }));
+
+      await waitFor(() =>
+        expect(builderQueChamou("cargos", "insert").insert).toHaveBeenCalledWith(
+          expect.objectContaining({
+            nome: "PROFESSOR",
+            codigo: "P-01",
+            grupo: "MAGISTÉRIO",
+            carga_horaria_valor: 16.5,
+            carga_horaria_medida: "HORAS_AULA",
+            carga_horaria_periodo: "MES",
+          }),
+        ),
+      );
+    });
+
+    it("🔴 carga incompleta NÃO grava e aponta os campos que faltam", async () => {
+      // Espelha `chk_cargo_carga_horaria_completa`: "40" sem medida nem período sairia no
+      // edital como "40h", com a unidade inventada pela formatação.
+      const user = abrir();
+      await screen.findByText("DOCENTE II");
+
+      await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
+      await user.type(await screen.findByLabelText(/Nome do cargo/i), "VIGIA");
+      await user.type(screen.getByLabelText(/Carga horária — número/), "40");
+      await user.click(screen.getByRole("button", { name: "Criar" }));
+
+      expect(await screen.findByText("Escolha minutos, horas ou horas-aula")).toBeInTheDocument();
+      expect(screen.getByText("Escolha por semana ou por mês")).toBeInTheDocument();
+      expect(buildersDaTabela("cargos").some((b) => b.insert.mock.calls.length > 0)).toBe(false);
+    });
+
+    it("🔴 carga zero NÃO grava", async () => {
+      const user = abrir();
+      await screen.findByText("DOCENTE II");
+
+      await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
+      await user.type(await screen.findByLabelText(/Nome do cargo/i), "VIGIA");
+      await user.type(screen.getByLabelText(/Carga horária — número/), "0");
+      await user.click(screen.getByLabelText(/Carga horária — medida/));
+      await user.click(await screen.findByRole("option", { name: "horas" }));
+      await user.click(screen.getByLabelText(/Carga horária — período/));
+      await user.click(await screen.findByRole("option", { name: "por semana" }));
+      await user.click(screen.getByRole("button", { name: "Criar" }));
+
+      expect(await screen.findByText("Informe um número maior que zero")).toBeInTheDocument();
+      expect(buildersDaTabela("cargos").some((b) => b.insert.mock.calls.length > 0)).toBe(false);
+    });
+
+    it("controle: sem código, grupo nem carga, grava com os três `null`", async () => {
+      const user = abrir();
+      await screen.findByText("DOCENTE II");
+
+      await user.click(screen.getByRole("button", { name: /Novo cargo/i }));
+      await user.type(await screen.findByLabelText(/Nome do cargo/i), "VIGIA");
+      await user.type(screen.getByLabelText("Código"), "   ");
+      await user.click(screen.getByRole("button", { name: "Criar" }));
+
+      await waitFor(() =>
+        expect(builderQueChamou("cargos", "insert").insert).toHaveBeenCalledWith(
+          expect.objectContaining({
+            nome: "VIGIA", codigo: null, grupo: null,
+            carga_horaria_valor: null, carga_horaria_medida: null, carga_horaria_periodo: null,
+          }),
+        ),
       );
     });
   });

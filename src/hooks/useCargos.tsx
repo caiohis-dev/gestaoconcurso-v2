@@ -42,8 +42,39 @@ export interface Cargo {
    * então "vazio" tem uma forma só). O edital a COPIA na inclusão do cargo — nunca a lê daqui.
    */
   descricao_sumaria: string | null;
+  /**
+   * 🔵 2026-12-22 (migration `20261222225813`). Código e grupo do cargo NO CADASTRO — texto,
+   * `null` = não informado. ⚠️ O código NÃO é o código de inscrição do edital
+   * (`edital_cargos.codigo_inscricao`, que varia por edital) e não vai para o edital.
+   */
+  codigo: string | null;
+  grupo: string | null;
+  /**
+   * A carga horária: os três juntos ou nenhum (`chk_cargo_carga_horaria_completa`). O edital
+   * a COPIA na inclusão do cargo (cópia editável, trigger `edital_cargo_copia_a_carga_horaria`).
+   */
+  carga_horaria_valor: number | null;
+  carga_horaria_medida: MedidaDaCarga | null;
+  carga_horaria_periodo: PeriodoDaCarga | null;
   created_at: string | null;
   updated_at: string | null;
+}
+
+/** O domínio de `chk_cargo_carga_horaria_medida`. */
+export type MedidaDaCarga = "MINUTOS" | "HORAS" | "HORAS_AULA";
+/** O domínio de `chk_cargo_carga_horaria_periodo`. */
+export type PeriodoDaCarga = "SEMANA" | "MES";
+
+/** Os campos do cadastro que o diálogo de cargo grava — criar e editar mandam os mesmos. */
+export interface DadosDoCargo {
+  nome: string;
+  escolaridade_minima: string | null;
+  conselho_classe_obrigatorio: string | null;
+  codigo: string | null;
+  grupo: string | null;
+  carga_horaria_valor: number | null;
+  carga_horaria_medida: MedidaDaCarga | null;
+  carga_horaria_periodo: PeriodoDaCarga | null;
 }
 
 /**
@@ -56,7 +87,7 @@ export interface Cargo {
  * As outras três leituras traziam os campos; a quarta, escrita à parte, não.
  */
 const COLUNAS_CARGO =
-  "id, nome, nome_chave, ativo, escolaridade_minima, conselho_classe_obrigatorio, descricao_sumaria, created_at, updated_at";
+  "id, nome, nome_chave, ativo, escolaridade_minima, conselho_classe_obrigatorio, descricao_sumaria, codigo, grupo, carga_horaria_valor, carga_horaria_medida, carga_horaria_periodo, created_at, updated_at";
 
 /** Um texto de planilha e o cargo que ele significa. */
 export interface CargoApelido {
@@ -149,6 +180,14 @@ export function mensagemErroCargo(mensagem: string): string {
   if (m.includes("chk_cargo_descricao_sumaria")) {
     return "A descrição não pode ser só espaços. Para apagá-la, esvazie o campo.";
   }
+  // 🔵 2026-12-22. O diálogo não deixa chegar a estas (manda `null` no vazio e a carga
+  // inteira ou nada), mas, por outro caminho, a mensagem tem de chegar legível.
+  if (m.includes("chk_cargo_codigo")) return "O código não pode ser só espaços. Para apagá-lo, esvazie o campo.";
+  if (m.includes("chk_cargo_grupo")) return "O grupo não pode ser só espaços. Para apagá-lo, esvazie o campo.";
+  if (m.includes("chk_cargo_carga_horaria_completa")) {
+    return "Carga horária incompleta: informe o número, a medida (minutos, horas ou horas-aula) e o período (semana ou mês) — ou deixe os três vazios.";
+  }
+  if (m.includes("chk_cargo_carga_horaria_valor")) return "A carga horária tem de ser maior que zero.";
   if (m.includes("row-level security") || m.includes("permission denied")) {
     return "Sem permissão para alterar cargos. É necessário ser administrador.";
   }
@@ -322,11 +361,7 @@ export function useCadastrarCargo() {
   const { toast } = useToast();
 
   const mutation = useMutation({
-    mutationFn: async (dados: {
-      nome: string;
-      escolaridade_minima: string | null;
-      conselho_classe_obrigatorio: string | null;
-    }): Promise<Cargo> => {
+    mutationFn: async (dados: DadosDoCargo): Promise<Cargo> => {
       const { data: userData } = await supabase.auth.getUser();
       const { data, error } = await supabase
         .from("cargos")
@@ -334,6 +369,11 @@ export function useCadastrarCargo() {
           nome: dados.nome.trim(),
           escolaridade_minima: dados.escolaridade_minima,
           conselho_classe_obrigatorio: dados.conselho_classe_obrigatorio,
+          codigo: dados.codigo,
+          grupo: dados.grupo,
+          carga_horaria_valor: dados.carga_horaria_valor,
+          carga_horaria_medida: dados.carga_horaria_medida,
+          carga_horaria_periodo: dados.carga_horaria_periodo,
           created_by: userData.user?.id ?? null,
         })
         .select(COLUNAS_CARGO)
@@ -416,6 +456,11 @@ export function useCargosComUso() {
         escolaridade_minima: c.escolaridade_minima,
         conselho_classe_obrigatorio: c.conselho_classe_obrigatorio,
         descricao_sumaria: c.descricao_sumaria,
+        codigo: c.codigo,
+        grupo: c.grupo,
+        carga_horaria_valor: c.carga_horaria_valor,
+        carga_horaria_medida: c.carga_horaria_medida,
+        carga_horaria_periodo: c.carga_horaria_periodo,
         created_at: c.created_at,
         updated_at: c.updated_at,
         candidatos: c.candidatos?.[0]?.count ?? 0,
@@ -450,22 +495,15 @@ export function useAtualizarCargo() {
 
   const mutation = useMutation({
     mutationFn: async ({
-      id, nome, escolaridade_minima, conselho_classe_obrigatorio,
-    }: {
-      id: string;
-      nome: string;
-      // 🔵 Os dois entraram em 2026-09-17 (fatia 8) e são OPCIONAIS na assinatura de
-      // propósito: `criarCargo` segue recebendo só o nome, porque a importação de
-      // candidatos o chama assim para 481 cargos e não tem esses dados.
-      escolaridade_minima?: string | null;
-      conselho_classe_obrigatorio?: string | null;
-    }): Promise<void> => {
+      id, nome, ...opcionais
+    }: { id: string; nome: string } & Partial<Omit<DadosDoCargo, "nome">>): Promise<void> => {
+      // 🔵 Os campos além do nome são OPCIONAIS na assinatura de propósito (escolaridade e
+      // conselho desde 2026-09-17; código, grupo e carga desde 2026-12-22).
       const campos: Record<string, unknown> = { nome: nome.trim() };
-      // ⚠️ `undefined` é "não mexer" e `null` é "apagar a declaração" — os dois precisam
-      // ser distinguíveis, senão editar o nome de um cargo apagaria o conselho dele.
-      if (escolaridade_minima !== undefined) campos.escolaridade_minima = escolaridade_minima;
-      if (conselho_classe_obrigatorio !== undefined) {
-        campos.conselho_classe_obrigatorio = conselho_classe_obrigatorio;
+      // ⚠️ `undefined` é "não mexer" e `null` é "apagar" — os dois precisam ser
+      // distinguíveis, senão editar o nome de um cargo apagaria o conselho dele.
+      for (const [coluna, valor] of Object.entries(opcionais)) {
+        if (valor !== undefined) campos[coluna] = valor;
       }
       const { error } = await supabase.from("cargos").update(campos).eq("id", id);
       if (error) throw error;

@@ -298,6 +298,14 @@ describe("os quadros", () => {
     expect(cargaHoraria(null, "HORAS_SEMANAIS")).toBe("—");
   });
 
+  it("🔵 as 3 unidades de 2026-12-22 — as que a herança do cadastro de cargos pode trazer", () => {
+    // Sem elas, a carga herdada de um cargo em minutos sairia "30h" no Quadro I: o sufixo
+    // desconhecido cai no "h" genérico, e a unidade mentiria.
+    expect(cargaHoraria(30, "MINUTOS_SEMANAIS")).toBe("30min/semana");
+    expect(cargaHoraria(90, "MINUTOS_MENSAIS")).toBe("90min/mês");
+    expect(cargaHoraria(72, "HORAS_AULA_MENSAIS")).toBe("72h-aula/mês");
+  });
+
   // ── 🔵 Quadro II da Prova Objetiva nova (modelo 1.6, 2026-12-18) ─────────────────────
   // Uma linha por prova (D), cargos um por linha na célula, uma coluna por área do edital na
   // ordem do cadastro com "—" onde a prova não a usa, total = soma (C), mínimo para cima.

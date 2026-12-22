@@ -409,12 +409,17 @@ export type Database = {
       cargos: {
         Row: {
           ativo: boolean
+          carga_horaria_medida: string | null
+          carga_horaria_periodo: string | null
+          carga_horaria_valor: number | null
+          codigo: string | null
           conselho_classe_obrigatorio: string | null
           conselho_classe_sigla: string | null
           created_at: string | null
           created_by: string | null
           descricao_sumaria: string | null
           escolaridade_minima: string | null
+          grupo: string | null
           id: string
           nome: string
           nome_chave: string | null
@@ -422,12 +427,17 @@ export type Database = {
         }
         Insert: {
           ativo?: boolean
+          carga_horaria_medida?: string | null
+          carga_horaria_periodo?: string | null
+          carga_horaria_valor?: number | null
+          codigo?: string | null
           conselho_classe_obrigatorio?: string | null
           conselho_classe_sigla?: string | null
           created_at?: string | null
           created_by?: string | null
           descricao_sumaria?: string | null
           escolaridade_minima?: string | null
+          grupo?: string | null
           id?: string
           nome: string
           nome_chave?: string | null
@@ -435,12 +445,17 @@ export type Database = {
         }
         Update: {
           ativo?: boolean
+          carga_horaria_medida?: string | null
+          carga_horaria_periodo?: string | null
+          carga_horaria_valor?: number | null
+          codigo?: string | null
           conselho_classe_obrigatorio?: string | null
           conselho_classe_sigla?: string | null
           created_at?: string | null
           created_by?: string | null
           descricao_sumaria?: string | null
           escolaridade_minima?: string | null
+          grupo?: string | null
           id?: string
           nome?: string
           nome_chave?: string | null

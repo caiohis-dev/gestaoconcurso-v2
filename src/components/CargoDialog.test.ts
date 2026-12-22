@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cargoFormSchema } from "@/components/CargoDialog";
+import { cargoFormSchema, dadosDoFormulario } from "@/lib/cargo-formulario";
 
 /**
  * Contrato de validação do cadastro de Cargo.
@@ -45,5 +45,57 @@ describe("cargoFormSchema do CargoDialog", () => {
     // acrescentar unicidade aqui, vai precisar do catálogo inteiro no cliente e a regra
     // vai divergir da do banco no primeiro cargo criado em outra aba.
     expect(cargoFormSchema.safeParse({ nome: "docente ii" }).success).toBe(true);
+  });
+});
+
+/**
+ * 🔵 2026-12-22 — código, grupo e carga horária. A carga espelha FIELMENTE as CHECKs
+ * `chk_cargo_carga_horaria_completa` (toda ou nada) e `chk_cargo_carga_horaria_valor` (> 0);
+ * a prova de que o banco recusa está em `docs/bateria-cargo-carga-horaria.sql`.
+ */
+describe("cargoFormSchema — código, grupo e carga horária", () => {
+  const carga = (valor: string, medida: string | null, periodo: string | null) =>
+    cargoFormSchema.safeParse({
+      nome: "X", carga_horaria_valor: valor, carga_horaria_medida: medida, carga_horaria_periodo: periodo,
+    });
+  const caminhos = (r: ReturnType<typeof carga>) =>
+    r.success ? [] : r.error.issues.map((i) => i.path.join("."));
+
+  it("controle: tudo vazio passa (os campos são opcionais)", () => {
+    expect(carga("", null, null).success).toBe(true);
+  });
+
+  it("controle: completa passa, com vírgula ou ponto", () => {
+    expect(carga("37,5", "HORAS", "SEMANA").success).toBe(true);
+    expect(carga("37.5", "MINUTOS", "MES").success).toBe(true);
+  });
+
+  it("toda ou nada: cada parte que falta é apontada no SEU campo", () => {
+    expect(caminhos(carga("40", null, null))).toEqual(["carga_horaria_medida", "carga_horaria_periodo"]);
+    expect(caminhos(carga("", "HORAS", null))).toEqual(["carga_horaria_valor", "carga_horaria_periodo"]);
+    expect(caminhos(carga("", null, "MES"))).toEqual(["carga_horaria_valor", "carga_horaria_medida"]);
+  });
+
+  it("zero, negativo e texto não são carga", () => {
+    for (const v of ["0", "-5", "abc"]) {
+      expect(caminhos(carga(v, "HORAS", "SEMANA"))).toEqual(["carga_horaria_valor"]);
+    }
+  });
+
+  it("medida e período fora do domínio são recusados", () => {
+    expect(carga("40", "DIAS", "SEMANA").success).toBe(false);
+    expect(carga("40", "HORAS", "ANO").success).toBe(false);
+  });
+
+  it("dadosDoFormulario: vazio vira null, texto é aparado, número vira número", () => {
+    const d = cargoFormSchema.parse({
+      nome: " X ", codigo: "  ", grupo: " G1 ",
+      carga_horaria_valor: "16,5", carga_horaria_medida: "HORAS_AULA", carga_horaria_periodo: "MES",
+    });
+    expect(dadosDoFormulario(d)).toEqual({
+      nome: "X", escolaridade_minima: null, conselho_classe_obrigatorio: null,
+      codigo: null, grupo: "G1",
+      carga_horaria_valor: 16.5, carga_horaria_medida: "HORAS_AULA", carga_horaria_periodo: "MES",
+    });
   });
 });

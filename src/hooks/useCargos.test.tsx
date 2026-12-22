@@ -69,6 +69,11 @@ const cargo = (id: string, nome: string): Cargo => ({
   escolaridade_minima: null,
   conselho_classe_obrigatorio: null,
   descricao_sumaria: null,
+  codigo: null,
+  grupo: null,
+  carga_horaria_valor: null,
+  carga_horaria_medida: null,
+  carga_horaria_periodo: null,
   ativo: true,
   created_at: "2026-07-27T00:00:00Z",
   updated_at: "2026-07-27T00:00:00Z",
@@ -416,14 +421,26 @@ describe("useCadastrarCargo — a criação pela TELA DE GESTÃO", () => {
         nome: "  ENFERMEIRO  ",
         escolaridade_minima: "SUPERIOR",
         conselho_classe_obrigatorio: "COREN",
+        codigo: "ENF-1",
+        grupo: "SAÚDE",
+        carga_horaria_valor: 30,
+        carga_horaria_medida: "HORAS",
+        carga_horaria_periodo: "SEMANA",
       });
     });
 
+    // 🔵 2026-12-22: código, grupo e carga vão na MESMA gravação — um 2º passo que falhasse
+    // deixaria o cargo criado sem eles.
     expect(builderQueChamou("cargos", "insert").insert).toHaveBeenCalledWith(
       expect.objectContaining({
         nome: "ENFERMEIRO",
         escolaridade_minima: "SUPERIOR",
         conselho_classe_obrigatorio: "COREN",
+        codigo: "ENF-1",
+        grupo: "SAÚDE",
+        carga_horaria_valor: 30,
+        carga_horaria_medida: "HORAS",
+        carga_horaria_periodo: "SEMANA",
       }),
     );
     expect(buildersDaTabela("cargos").some((b) => b.upsert.mock.calls.length > 0)).toBe(false);
@@ -445,7 +462,10 @@ describe("useCadastrarCargo — a criação pela TELA DE GESTÃO", () => {
     let rejeitou = false;
     await act(async () => {
       await result.current
-        .cadastrarCargo({ nome: "DOCENTE II", escolaridade_minima: null, conselho_classe_obrigatorio: null })
+        .cadastrarCargo({
+          nome: "DOCENTE II", escolaridade_minima: null, conselho_classe_obrigatorio: null,
+          codigo: null, grupo: null, carga_horaria_valor: null, carga_horaria_medida: null, carga_horaria_periodo: null,
+        })
         .catch(() => { rejeitou = true; });
     });
 
@@ -589,6 +609,25 @@ describe("useAtualizarCargo", () => {
     const builder = builderQueChamou("cargos", "update");
     expect(builder.update).toHaveBeenCalledWith({ nome: "DOCENTE I — ARTE" });
     expect(builder.eq).toHaveBeenCalledWith("id", "c1");
+  });
+
+  it("🔵 código, grupo e carga: `undefined` não mexe, `null` apaga", async () => {
+    // A mesma distinção que protege o conselho (editar só o nome não pode apagá-lo) vale
+    // para os campos de 2026-12-22.
+    setTableResult("cargos", { data: null, error: null });
+    const { result } = renderHookWithProviders(() => useAtualizarCargo());
+
+    await act(async () => {
+      await result.current.atualizarCargo({
+        id: "c1", nome: "X", codigo: "C2", grupo: null,
+        carga_horaria_valor: 40, carga_horaria_medida: "HORAS_AULA", carga_horaria_periodo: "MES",
+      });
+    });
+
+    expect(builderQueChamou("cargos", "update").update).toHaveBeenCalledWith({
+      nome: "X", codigo: "C2", grupo: null,
+      carga_horaria_valor: 40, carga_horaria_medida: "HORAS_AULA", carga_horaria_periodo: "MES",
+    });
   });
 
   it("🔴 invalida TAMBÉM `candidatos` — senão o nome novo não aparece na lista", async () => {
@@ -770,6 +809,14 @@ describe("useExcluirCargo", () => {
 
 
 describe("mensagemErroCargo", () => {
+  it("🔵 traduz as CHECKs de código, grupo e carga horária (2026-12-22)", () => {
+    const m = (c: string) => mensagemErroCargo(`new row for relation "cargos" violates check constraint "${c}"`);
+    expect(m("chk_cargo_codigo")).toMatch(/código não pode ser só espaços/);
+    expect(m("chk_cargo_grupo")).toMatch(/grupo não pode ser só espaços/);
+    expect(m("chk_cargo_carga_horaria_completa")).toMatch(/incompleta.*número.*medida.*período/);
+    expect(m("chk_cargo_carga_horaria_valor")).toMatch(/maior que zero/);
+  });
+
   it("traduz a CHECK da descrição sumária", () => {
     expect(
       mensagemErroCargo('new row for relation "cargos" violates check constraint "chk_cargo_descricao_sumaria"'),

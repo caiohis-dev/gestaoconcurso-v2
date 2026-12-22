@@ -60,6 +60,10 @@ const ROTULO_DA_UNIDADE: Record<keyof typeof UNIDADES_DE_CARGA_HORARIA, string> 
   HORAS_AULA_SEMANAIS: "horas-aula por semana",
   HORAS_SEMANAIS: "horas por semana",
   HORAS_MENSAIS: "horas por mês",
+  // 🔵 2026-12-22 — as que a herança do cadastro de cargos pode trazer.
+  HORAS_AULA_MENSAIS: "horas-aula por mês",
+  MINUTOS_SEMANAIS: "minutos por semana",
+  MINUTOS_MENSAIS: "minutos por mês",
 };
 
 function numeroOuNulo(v: string): number | null {

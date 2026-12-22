@@ -7,6 +7,7 @@ import {
   cargoTemInscritos,
   Cargo,
   CargoComUso,
+  type DadosDoCargo,
 } from "@/hooks/useCargos";
 import Layout from "@/components/Layout";
 import { useToast } from "@/hooks/use-toast";
@@ -113,11 +114,7 @@ export default function Cargos() {
 
   // Um diálogo só: a presença de `cargoEmEdicao` é que decide criar vs. editar. Dois
   // diálogos separados duplicariam o formulário e as regras de validação.
-  const salvar = async (d: {
-    nome: string;
-    escolaridade_minima: string | null;
-    conselho_classe_obrigatorio: string | null;
-  }) => {
+  const salvar = async (d: DadosDoCargo) => {
     try {
       if (cargoEmEdicao) {
         await atualizarCargo({ id: cargoEmEdicao.id, ...d });

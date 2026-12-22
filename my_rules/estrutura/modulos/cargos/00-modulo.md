@@ -26,13 +26,13 @@ O **catálogo global de cargos** — a lista canônica de nomes (`DOCENTE II`, `
 | Quem lê | Para quê | Doc |
 |---|---|---|
 | **Candidatos** | O passo "Cargos" do assistente associa cada texto da planilha a um cargo (e pode **criar** cargo); a listagem exibe `cargos.nome` | [`../candidatos/cargos.md`](../candidatos/cargos.md) |
-| **Editais** | O Quadro de Cargos do edital (`edital_cargos`) referencia o catálogo, e vários editores do edital (matriz, conteúdo programático, investidura, territorialidade, taxas) leem dele. **Escolaridade mínima e conselho de classe** são campos do **cargo**, editados no `CargoDialog` deste módulo; ⚠️ habilitação, carga horária, código e vencimento **não** — são de `edital_cargos`, por edital, e se editam no Quadro I do Editais | [`../editais/00-modulo.md`](../editais/00-modulo.md) |
+| **Editais** | O Quadro de Cargos do edital (`edital_cargos`) referencia o catálogo, e vários editores do edital (matriz, conteúdo programático, investidura, territorialidade, taxas) leem dele. **Escolaridade mínima e conselho de classe** são campos do **cargo**, editados no `CargoDialog` deste módulo. 🔵 **Desde 2026-12-22 a carga horária também** — e o edital a **herda** na inclusão do cargo, como cópia editável no Quadro I (ver "Código, grupo e carga horária"). ⚠️ Habilitação, vencimento e o **código de inscrição** (`codigo_inscricao`, "MT 22") continuam de `edital_cargos`, por edital. O **código do cargo** deste cadastro é outra coisa e não vai para o edital. Até 2026-12-22 esta célula dizia que carga horária e código "**não** são do cargo" | [`../editais/00-modulo.md`](../editais/00-modulo.md) |
 
 ⚠️ **A dependência é de mão única:** este módulo não sabe de edital nem de importação — ele só **informa** quantos inscritos usam cada cargo, porque é isso que tranca a edição (`CG001`).
 
 ### O que vale hoje
 
-🔴 **Cargo com INSCRITO em algum edital é IMUTÁVEL** — não se altera nem se exclui (migration `20260801103940`, SQLSTATE `CG001`). 🔵 **Desde 2026-12-17, cargo associado a EDITAL também não se exclui, e excluir pede SENHA** — ver "Excluir pede SENHA". **Apelido NÃO tranca**: cargo com textos memorizados e nenhum inscrito é renomeável e excluível. A janela para corrigir um nome vai até a primeira importação que o use.
+🔴 **Cargo com INSCRITO em algum edital não se RENOMEIA nem se exclui** (migration `20260801103940`, SQLSTATE `CG001`). ⚠️ Até 2026-12-22 esta frase dizia *"é IMUTÁVEL — não se altera"*: desde 2026-09-16 (`20260916184254`) o trigger só olha o **nome**, e as demais colunas se alteram livremente. 🔵 **Desde 2026-12-17, cargo associado a EDITAL também não se exclui, e excluir pede SENHA** — ver "Excluir pede SENHA". **Apelido NÃO tranca**: cargo com textos memorizados e nenhum inscrito é renomeável e excluível. A janela para corrigir um nome vai até a primeira importação que o use.
 
 🔴 **Desde 2026-12-18, editar um cargo NÃO muda edital nenhum.** O edital guarda uma cópia do nome, da escolaridade e do conselho feita quando o cargo entra no Quadro I (`edital_cargos`, migration `20261218101146`); a mudança aqui vale para os editais em que o cargo entrar **daqui em diante**. Para levá-la a um edital existente, usa-se **"Puxar do cadastro"** no Quadro I dele. O diálogo de editar avisa isso, com a contagem de editais. Até então o edital lia o catálogo ao vivo e esta tela alterava editais já publicados — ver o doc do módulo Editais, "O edital guarda a PRÓPRIA cópia do cargo".
 
@@ -67,6 +67,8 @@ O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros
 | `supabase/migrations/20261218012129_cargo_atribuicoes_e_exclusao_com_senha.sql` | `cargo_atribuicoes` + 2 RPCs dela, e a exclusão de cargo pela RPC `excluir_cargo` (com senha) |
 | `docs/bateria-cargo-atribuicoes.sql` | 28 casos: atribuições (CHECK, UNIQUE, fim da lista, reordenação, RLS), exclusão com senha e, na parte 3, a descrição sumária |
 | `supabase/migrations/20261218154653_cargo_descricao_sumaria.sql` | `cargos.descricao_sumaria` + `chk_cargo_descricao_sumaria` — ver "A descrição sumária" |
+| `supabase/migrations/20261222225813_cargo_codigo_grupo_carga_horaria.sql` | 🔵 **2026-12-22** — código, grupo e carga horária do cargo, as 6 unidades no edital e a herança da carga (trigger `edital_cargo_copia_a_carga_horaria`) — ver "Código, grupo e carga horária" |
+| `docs/bateria-cargo-carga-horaria.sql` | 35 vereditos, todos `OK` em 2026-12-22: as CHECKs (cada recusa nomeia a sua), a CG001 com os campos novos, a RLS e a herança pelo edital |
 
 ## Ordem dos cards no hub
 
@@ -106,6 +108,37 @@ cargos.descricao_sumaria  text NULL                  -- migration 20261218154653
 - **Tela: no topo do diálogo de atribuições** (decisão do usuário), que passou a se chamar **"Descrição e atribuições — <cargo>"** e mostra o bloco como o edital o mostrará. Grava ao sair do campo e só se mudou (E13: só `descricao_sumaria`). **Esvaziar APAGA** (grava `null`) — o contrário da atribuição, de propósito: a descrição não tem botão de excluir. Falha ao gravar mantém o texto digitado no campo; falha de carga não é descrição vazia (não há campo para reescrever).
 - **`useDescricaoDoCargo(cargoId)`** (em `useCargos.tsx`) lê a descrição **pelo id**, e não do objeto que a tela passou ao abrir o diálogo: aquele é uma foto da listagem e, depois de gravar, mostraria o texto antigo. A gravação faz `.select("id")` para que um UPDATE barrado pela RLS (0 linhas, sem erro) vire erro, e não "gravou".
 - **Listagem:** a coluna de atribuições mostra **"· sem descrição"** no cargo sem ela (decisão do usuário) — sem a descrição, o bloco do cargo no edital sai incompleto.
+
+## Código, grupo e carga horária (2026-12-22)
+
+**Pedido do usuário:** *"Cada cargo deve ter código alfanumérico, grupo alfanumérico, carga horária numérica e carga horária (minutos ou horas), carga horária (semana ou mês)."*
+
+```sql
+cargos (alterada)                                   -- migration 20261222225813
+  codigo                 text NULL  CHECK chk_cargo_codigo (NULL ou btrim <> '')
+  grupo                  text NULL  CHECK chk_cargo_grupo  (idem)
+  carga_horaria_valor    numeric(8,2) NULL  CHECK chk_cargo_carga_horaria_valor (> 0)
+  carga_horaria_medida   text NULL  CHECK chk_cargo_carga_horaria_medida ('MINUTOS','HORAS','HORAS_AULA')
+  carga_horaria_periodo  text NULL  CHECK chk_cargo_carga_horaria_periodo ('SEMANA','MES')
+  CHECK chk_cargo_carga_horaria_completa  -- os três de carga: todos ou nenhum
+```
+
+**As decisões do usuário (2026-12-22):**
+
+- 🔴 **O código do cargo NÃO é o código de inscrição.** `edital_cargos.codigo_inscricao` ("MT 22", "EF 4") é o código da inscrição para o cargo naquele edital, varia por edital e fica onde está. O código deste cadastro é do cargo e **não vai para o edital**. **Sem unicidade**: o usuário não a pediu. Se pedir, é índice único aditivo, e antes se mede a repetição.
+- **O grupo é só do cadastro.**
+- **A carga horária é do cargo, e o edital a HERDA** na inclusão, como **cópia editável** (o molde da descrição sumária, e não o da cópia travada pela `EC001`). Motivo: o catálogo é global, e o mesmo cargo pode ter carga diferente em outro concurso. Mudar a carga aqui **não** altera edital nenhum, e o **"Puxar do cadastro" não a traz**: trazê-la apagaria a que o autor ajustou no edital. Editais existentes não recebem a carga de forma retroativa.
+- **Hora-aula entra na medida**, ao lado de minutos e horas.
+- **Tudo opcional.** Cargo existente fica vazio até alguém editá-lo.
+
+**A herança, e por que ela é `AFTER INSERT`.** O edital guarda a unidade numa coluna só (`carga_horaria_unidade`), e o domínio dela foi de 3 para **6** valores (`HORAS_AULA_MENSAIS`, `MINUTOS_SEMANAIS` e `MINUTOS_MENSAIS` se juntaram aos 3 antigos), um para cada combinação medida × período. O trigger `edital_cargo_copia_a_carga_horaria` faz a tradução.
+
+- ⚠️ **Não pode morar no `BEFORE INSERT`** que copia nome, escolaridade e descrição. O Quadro I grava cada campo por **upsert**, e no conflito o valor gravado é o `EXCLUDED`, que já passou pelo BEFORE INSERT. Com a cópia ali, **digitar a carga no Quadro I gravaria a do cadastro por cima, sem aviso**. O AFTER INSERT não dispara no ramo de conflito. A bateria (CASO 13) prova isso, e foi falsificada movendo a cópia para o BEFORE.
+- ⚠️ **Só copia se a linha chegar SEM carga.** O dump carrega `edital_cargos` com a carga digitada; copiar sempre a trocaria pela do cadastro (vazia) a cada `db reset` e no bootstrap de produção (CASO 12, também falsificado).
+
+**Tela:** no `CargoDialog`, código e grupo lado a lado e a linha "Carga horária" (número · medida · período). O número aceita vírgula ("37,5"). O Zod espelha **fielmente** as duas CHECKs de carga e aponta o campo que falta. O aviso de edição diz que a carga só chega aos editais novos. A listagem **não** mostra os campos novos: o usuário não pediu coluna.
+
+**Hooks:** os cinco campos estão em `COLUNAS_CARGO` (toda leitura do catálogo) e no tipo `DadosDoCargo`, que criar e editar compartilham. `useAtualizarCargo` mantém a regra: `undefined` não mexe, `null` apaga. 🔴 A fixture de `Cargos.ui.test.tsx` traz os campos novos desde o primeiro dia, e o teste "renomear NÃO apaga a declaração" cobra que eles voltem intactos. Ao falsificar o `form.reset` sem eles, o teste cai, que é a lição do defeito de 2026-12-17.
 
 ## Conselhos de classe (2026-12-17) — `/cargos/conselhos`
 
@@ -156,6 +189,8 @@ cargos                                    -- o catálogo canônico
   ativo       boolean NOT NULL DEFAULT true
   escolaridade_minima / conselho_classe_obrigatorio   -- ver "Conselhos de classe"
   descricao_sumaria  text NULL            -- 2026-12-18; ver "A descrição sumária"
+  codigo / grupo     text NULL            -- 2026-12-22; ver "Código, grupo e carga horária"
+  carga_horaria_valor numeric(8,2) / carga_horaria_medida text / carga_horaria_periodo text   -- idem
   created_at / updated_at / created_by
   CHECK btrim(nome) <> ''
 
@@ -370,7 +405,7 @@ Hoje o hook só invalida as queries, e o erro tem título neutro (**"Erro ao sal
 
 | Barreira | O quê |
 |---|---|
-| Trigger `check_cargo_nao_alteravel_com_inscritos` (`CG001`) | Recusa **qualquer UPDATE** em cargo com inscritos. É sobre a LINHA, não sobre a coluna — trocar `ativo` também é recusado |
+| Trigger `check_cargo_nao_alteravel_com_inscritos` (`CG001`) | Recusa **renomear** cargo com inscritos. ⚠️ Até 2026-12-22 esta célula dizia *"Recusa qualquer UPDATE… trocar `ativo` também é recusado"* — valia até 2026-09-16, quando a migration `20260916184254` a estreitou para o **nome** (escolaridade e conselho precisavam se editar em cargo com inscrito) |
 | `candidatos_cargo_id_fkey` RESTRICT | Inscrito barra a exclusão. ⚠️ Até 2026-12-17 era a **única** barreira; hoje a RPC `excluir_cargo` barra antes (CA014), e cargo em edital também não se exclui (CA013) |
 | `cargo_apelidos_cargo_id_fkey` CASCADE | **Não barra**: o apelido é apagado junto. A tela avisa antes |
 

@@ -381,6 +381,13 @@ export const UNIDADES_DE_CARGA_HORARIA = {
   HORAS_AULA_SEMANAIS: "h-aula/semana",
   HORAS_SEMANAIS: "h/semana",
   HORAS_MENSAIS: "h/mês",
+  // 🔵 2026-12-22 (migration 20261222225813): o cadastro de cargos passou a ter medida
+  // (minutos · horas · horas-aula) × período (semana · mês), e o edital herda a carga na
+  // inclusão do cargo — então as 6 combinações têm de caber aqui e em
+  // `chk_edital_cargo_carga_unidade`.
+  HORAS_AULA_MENSAIS: "h-aula/mês",
+  MINUTOS_SEMANAIS: "min/semana",
+  MINUTOS_MENSAIS: "min/mês",
 } as const;
 
 /** "18h-aula/semana". Sem unidade declarada sai só "18h" — o número não some. */

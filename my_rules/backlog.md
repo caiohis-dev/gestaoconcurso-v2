@@ -306,7 +306,7 @@ O que **existe** hoje é verificação manual da autorização de duas delas, em
 ### Dívida de contexto que a suíte carrega
 
 - **Mudança de produção feita para viabilizar os testes:** os 9 schemas Zod passaram a ser `export`ados dos componentes (**8 arquivos**; só a palavra `export`). Custo aceito: os 8 entram nos avisos de `react-refresh/only-export-components` — que somavam **19 no repo** em 26/07, a maioria pré-existente (`components/ui/*`, hooks e páginas que exportam constantes).
-- **Baseline de lint do repo: 102 problemas (51 erros, 51 avisos)**, registrado por regra em `scripts/lint-baseline.json` e conferido por `npm run lint:baseline` — medido em 2026-11-04 (era 93 = 69/24 em 26/07; o "107" de 03/11 contava 5 do cache do VitePress). Se subir, é coisa nova.
+- **Baseline de lint do repo: 101 problemas (51 erros, 50 avisos)**, registrado por regra em `scripts/lint-baseline.json` e conferido por `npm run lint:baseline` — regravado em 2026-12-22 (102 = 51/51 desde 2026-11-04) (era 93 = 69/24 em 26/07; o "107" de 03/11 contava 5 do cache do VitePress). Se subir, é coisa nova.
 - **Enquanto o CI não rodar no GitHub** (só roda no push), fechar tema inclui rodar à mão o que o `CLAUDE.md` §5 lista.
 
 ### A automação ficou para o fim, por decisão
