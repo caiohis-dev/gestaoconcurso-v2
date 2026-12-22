@@ -262,6 +262,98 @@ describe("useAuth", () => {
     });
   });
 
+  /**
+   * 🔴 2026-12-22. O Supabase reanuncia a sessão ao voltar para a aba (SIGNED_IN) e a
+   * cada refresh de token. Se isso reabrisse a janela do `rolesLoaded`, o
+   * `RequireAcesso` trocaria a página pelo spinner e a DESMONTARIA: o Studio de Editais
+   * voltava ao primeiro capítulo e perdia rascunho. Registra-se aqui cada valor que
+   * `rolesLoaded` assumiu, porque um `false` de um render só já desmonta a página.
+   */
+  describe("reanúncio da sessão", () => {
+    /** Monta, guarda o callback do onAuthStateChange e o histórico de `rolesLoaded`. */
+    async function montarComEventos() {
+      const historico: boolean[] = [];
+      const hook = renderHook(
+        () => {
+          const auth = useAuth();
+          historico.push(auth.rolesLoaded);
+          return auth;
+        },
+        { wrapper },
+      );
+      await waitFor(() => expect(hook.result.current.rolesLoaded).toBe(true));
+      const chamadas = supabaseMock.auth.onAuthStateChange.mock.calls as unknown as unknown[][];
+      const callback = chamadas[0][0] as (
+        evento: string,
+        sessao: unknown,
+      ) => void;
+      historico.length = 0;
+      return { ...hook, historico, emitir: (evento: string, sessao: unknown) => act(async () => callback(evento, sessao)) };
+    }
+
+    it("a mesma pessoa: rolesLoaded NUNCA volta a false", async () => {
+      comSessao(["admin"]);
+      const { result, historico, emitir } = await montarComEventos();
+      const consultasAntes = supabaseMock.from.mock.calls.length;
+
+      await emitir("SIGNED_IN", SESSAO);
+      await emitir("TOKEN_REFRESHED", SESSAO);
+
+      expect(historico).not.toContain(false);
+      expect(result.current.role).toBe("admin");
+      // Reconsulta em silêncio — não deixa de consultar.
+      expect(supabaseMock.from.mock.calls.length).toBe(consultasAntes + 2);
+    });
+
+    it("a mesma pessoa com papel revogado: a reconsulta silenciosa atualiza", async () => {
+      comSessao(["admin"]);
+      const { result, emitir } = await montarComEventos();
+
+      setTableResult("user_roles", { data: [{ role: "colaborador" }], error: null });
+      await emitir("SIGNED_IN", SESSAO);
+
+      await waitFor(() => expect(result.current.isAdmin).toBe(false));
+      expect(result.current.roles).toEqual(["colaborador"]);
+    });
+
+    it("a mesma pessoa com a reconsulta FALHANDO: mantém os papéis (falha não é revogação)", async () => {
+      comSessao(["admin"]);
+      const { result, emitir } = await montarComEventos();
+
+      setTableResult("user_roles", {
+        data: null,
+        error: { code: "08006", message: "connection failure", details: "", hint: "" },
+      });
+      await emitir("SIGNED_IN", SESSAO);
+
+      expect(result.current.role).toBe("admin");
+      expect(result.current.rolesLoaded).toBe(true);
+    });
+
+    it("controle: OUTRA pessoa reabre a janela e troca os papéis", async () => {
+      comSessao(["admin"]);
+      const { result, historico, emitir } = await montarComEventos();
+
+      setTableResult("user_roles", { data: [{ role: "coordenador" }], error: null });
+      await emitir("SIGNED_IN", { user: { id: "u2", email: "outra@fevre.test" }, access_token: "t2" });
+
+      expect(historico).toContain(false);
+      expect(result.current.rolesLoaded).toBe(true);
+      expect(result.current.role).toBe("coordenador");
+    });
+
+    it("controle: saiu e entrou de novo — a volta reabre a janela", async () => {
+      comSessao(["admin"]);
+      const { historico, emitir } = await montarComEventos();
+
+      await emitir("SIGNED_OUT", null);
+      historico.length = 0;
+      await emitir("SIGNED_IN", SESSAO);
+
+      expect(historico).toContain(false);
+    });
+  });
+
   describe("signIn", () => {
     it("delega ao Supabase Auth e devolve o erro sem interpretar", async () => {
       comSessao(null);

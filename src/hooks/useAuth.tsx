@@ -58,7 +58,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return null;
   };
 
-  const fetchUserRoles = async (userId: string): Promise<AppRole[]> => {
+  /**
+   * `manterSeFalhar`: na reconsulta silenciosa (mesmo usuário, ver `applySession`), uma
+   * falha de rede NÃO é evidência de papel revogado — zerar os papéis ali mandaria a
+   * pessoa para o hub no meio do trabalho. Na primeira carga, falha continua virando
+   * "sem papel" (e `rolesLoaded` vira true do mesmo jeito, para não travar o login).
+   */
+  const fetchUserRoles = async (userId: string, manterSeFalhar = false): Promise<void> => {
     try {
       const { data, error } = await supabase
         .from('user_roles')
@@ -69,18 +75,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const all = data.map(r => r.role as AppRole);
         setRoles(all);
         setRole(resolveRoleGestao(all));
-        return all;
+        return;
       }
+      if (manterSeFalhar) return;
       setRoles([]);
       setRole(null);
-      return [];
     } catch (err) {
       console.error('Error fetching user roles:', err);
+      if (manterSeFalhar) return;
       setRoles([]);
       setRole(null);
-      return [];
     }
   };
+
+  // De quem são os papéis que estão carregados agora. É o que separa "outra pessoa
+  // entrou" (reabre a janela do `rolesLoaded`) de "a mesma sessão foi reanunciada".
+  const papeisCarregadosDeRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,7 +102,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(session);
       setUser(session?.user ?? null);
 
-      if (session?.user) {
+      if (session?.user && papeisCarregadosDeRef.current === session.user.id) {
+        // 🔴 A MESMA pessoa: o Supabase reanuncia a sessão (SIGNED_IN ao voltar para a
+        // aba, TOKEN_REFRESHED a cada hora). Os papéis carregados continuam sendo dela,
+        // então NÃO se reabre a janela do `rolesLoaded` — reabri-la fazia o
+        // `RequireAcesso` trocar a página pelo spinner, e a página era DESMONTADA:
+        // voltar de outra janela levava o Studio de Editais ao primeiro capítulo e
+        // jogava fora os rascunhos não gravados (2026-12-22). Reconsulta em silêncio,
+        // para que um papel revogado ainda caia aqui.
+        await fetchUserRoles(session.user.id, true);
+      } else if (session?.user) {
         // Entre `setUser` e o fim do fetch existe uma janela em que o usuário já
         // está setado e os papéis ainda não. Quem decide para onde navegar precisa
         // esperar `rolesLoaded`, senão decide sobre um conjunto vazio.
@@ -102,8 +121,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (err) {
           console.error('Error resolving roles:', err);
         }
+        papeisCarregadosDeRef.current = session.user.id;
         if (!cancelled) setRolesLoaded(true);
       } else {
+        papeisCarregadosDeRef.current = null;
         setRole(null);
         setRoles([]);
         setRolesLoaded(true);

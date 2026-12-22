@@ -56,10 +56,15 @@ export function RequireAcesso({ papeis, children }: RequireAcessoProps) {
   // próprio redirecionamento no meio do caminho.
   if (isLoggingOut) return null;
 
-  // Esperar `rolesLoaded`, não só `loading`: cada `applySession` (todo refresh de token)
-  // reabre a janela em que o usuário já existe e os papéis ainda não. Decidir ali é
-  // decidir sobre um conjunto vazio — e foi o que prendeu o colaborador numa tela
-  // branca no Dashboard, que usava `role !== null` como proxy disto.
+  // Esperar `rolesLoaded`, não só `loading`: quando uma pessoa NOVA entra, há uma janela
+  // em que o usuário já existe e os papéis ainda não. Decidir ali é decidir sobre um
+  // conjunto vazio — e foi o que prendeu o colaborador numa tela branca no Dashboard,
+  // que usava `role !== null` como proxy disto.
+  //
+  // ⚠️ Até 2026-12-22 este comentário dizia que *todo refresh de token* reabria a janela.
+  // Reabria — e este spinner DESMONTAVA a página a cada volta para a aba (o Studio de
+  // Editais voltava ao primeiro capítulo e perdia rascunho). Hoje o `useAuth` só reabre
+  // para usuário diferente; o reanúncio da mesma sessão reconsulta em silêncio.
   if (loading || !rolesLoaded) {
     return (
       <div className="flex h-screen items-center justify-center">
