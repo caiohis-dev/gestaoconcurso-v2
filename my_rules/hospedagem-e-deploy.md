@@ -6,7 +6,15 @@ Como o gestaoconcurso vai ao ar. Par de [`banco-producao.md`](./banco-producao.m
 >
 > O deploy foi executado em outra sessão; o ferramental vive fora deste repo, em `configura_server_gestaoconcurso`. 🟢 **O secret `SITE_URL` e as redirect URLs — que ficaram como ressalva aqui desde 13/08 — foram CONFIRMADOS em 2026-09-09**, por uma recuperação de senha real: o e-mail chegou com o visual da FEVRE e o link abriu `fevre.online/redefinir-senha`.
 >
-> 🟢 **Deploy mais recente: 2026-12-20, release `v3.20.0`** (commit `ac2d276`) — Editais:
+> 🟢 **Deploy mais recente: 2026-12-22, release `v3.21.0`** (commit `ec69388`) — Cargos: código,
+> grupo e carga horária no cadastro, e o edital herda a carga na inclusão do cargo; e voltar para a
+> aba não desmonta mais a página (o Studio voltava ao 1º capítulo). Ritual inteiro, banco antes do
+> site: `link` → `prod:push:dry` (só a `20261222225813`) → `prod:push` → dry (*"up to date"*) →
+> `prod:unlink` → `deploy.sh`. Conferido: bundle servido `index-TbUVi25H.js` igual ao buildado
+> (sha256), **0** de `127.0.0.1`, **8** da URL de produção, os rótulos novos presentes, HTTPS 200,
+> HTTP 301, logo 200. Detalhe em [`versionamento.md`](./versionamento.md).
+>
+> 🔵 **Deploy anterior: 2026-12-20, release `v3.20.0`** (commit `ac2d276`) — Editais:
 > exportar o edital em .docx (botões "Exportar .md" e "Exportar .docx", mesmo portão), "Marcar
 > todas" no diálogo de exportar, e o arrasto da Prova Objetiva mostrando a peça no destino na hora.
 > **Só site**, sem migration nem Edge Function. ⚠️ **O site subiu ANTES da tag** (`deploy.sh`

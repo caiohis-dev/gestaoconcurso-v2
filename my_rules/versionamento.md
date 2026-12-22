@@ -98,6 +98,22 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.21.0` nasceu em 2026-12-22**, no commit `ec69388`. MINOR — **banco + site, sem Edge
+  Function** (`git diff v3.20.0 -- supabase/functions` vazio). Dois commits: `e0a8f47` (voltar
+  para a aba não desmonta mais a página: o `useAuth` só reabre a janela do `rolesLoaded` para
+  usuário diferente) e `ec69388` (cargo com código, grupo e carga horária; o edital herda a carga
+  na inclusão por um trigger AFTER INSERT; a unidade do edital vai de 3 para 6 valores). Banco:
+  **1 migration**, `20261222225813`. Ritual inteiro, na ordem: commit → `git fetch . dev:main` →
+  tag → `link` (a pedido: "resolver tudo de git e fazer deploy") → `prod:push:dry` (só a 1) →
+  `prod:push` → dry de novo (*"up to date"*) → `prod:unlink` → `deploy.sh` → push (`main` + tag).
+  **Medido antes e depois, sem linkar:** as 5 colunas novas de `cargos` respondiam **42703** ao
+  `anon` e passaram a **42501** (existem, `anon` barrado); controle: coluna inexistente segue
+  **42703**. **Site:** bundle `index-TbUVi25H.js` idêntico ao buildado (sha256), **0** de
+  `127.0.0.1`, 8 do projeto de produção, rótulos novos presentes, HTTPS 200, HTTP 301, logo 200.
+  Antes: 2.859 testes, bateria `bateria-cargo-carga-horaria.sql` 35/35 `OK` no banco local.
+  ⚠️ **Não verificado:** nada num navegador em produção, nenhum login, e o trigger de herança não
+  foi exercitado em produção. **Subiu sem backup novo** (o mais recente é de 16/09).
+
 - **`v3.20.0` nasceu em 2026-12-20**, no commit `ac2d276`. MINOR — **só site**, sem migration
   nem Edge Function (`git diff v3.19.0 -- supabase/` vazio; sem `link`, sem `prod:push`). Editais:
   exportar em .docx (roadmap do .docx, etapas 1 a 5: pacote `docx` 9.17.0 carregado só no clique,
