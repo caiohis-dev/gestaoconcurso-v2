@@ -497,6 +497,36 @@ describe("Cargos (interação)", () => {
       expect(buildersDaTabela("cargos").some((b) => b.insert.mock.calls.length > 0)).toBe(false);
     });
 
+    it("🔴 código REPETIDO é recusado pelo banco: a mensagem diz o código, e o diálogo fica aberto", async () => {
+      // Decisão do usuário (2026-12-22): dois cargos não têm o mesmo código. Quem barra é o
+      // índice único `cargos_codigo_sem_caixa_key`; a tela não pré-confere (seria corrida).
+      setTableResultSequence("cargos", [
+        { data: [DECLARADO, SEM_USO], error: null },
+        {
+          data: null,
+          error: erroPostgrest(
+            "23505",
+            'duplicate key value violates unique constraint "cargos_codigo_sem_caixa_key"',
+          ),
+        },
+      ]);
+      const user = abrir();
+      await screen.findByText("ENFERMEIRO");
+
+      await user.click(screen.getByRole("button", { name: "Editar ARTE" }));
+      await user.type(await screen.findByLabelText("Código"), "enf 7");
+      await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+      await waitFor(() =>
+        expect(toastMock).toHaveBeenCalledWith(
+          expect.objectContaining({ description: expect.stringMatching(/já existe um cargo com esse código/i) }),
+        ),
+      );
+      const titulosDosToasts = toastMock.mock.calls.map((c) => (c[0] as { title?: string }).title ?? "");
+      expect(titulosDosToasts).not.toContain("Cargo atualizado");
+      expect(screen.getByLabelText("Código")).toHaveValue("enf 7");
+    });
+
     it("controle: sem código, grupo nem carga, grava com os três `null`", async () => {
       const user = abrir();
       await screen.findByText("DOCENTE II");

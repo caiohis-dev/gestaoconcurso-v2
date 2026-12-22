@@ -182,6 +182,12 @@ export function mensagemErroCargo(mensagem: string): string {
   }
   // 🔵 2026-12-22. O diálogo não deixa chegar a estas (manda `null` no vazio e a carga
   // inteira ou nada), mas, por outro caminho, a mensagem tem de chegar legível.
+  if (m.includes("cargos_codigo_sem_caixa_key")) {
+    // Decisão do usuário (2026-12-22): dois cargos não têm o mesmo código. A comparação é
+    // sobre `lower(btrim(codigo))` — dizer só "repetido" deixaria o usuário comparando "ab 1"
+    // com "AB 1" sem entender por que o banco os acha iguais.
+    return "Já existe um cargo com esse código (a comparação ignora maiúsculas e espaços nas pontas).";
+  }
   if (m.includes("chk_cargo_codigo")) return "O código não pode ser só espaços. Para apagá-lo, esvazie o campo.";
   if (m.includes("chk_cargo_grupo")) return "O grupo não pode ser só espaços. Para apagá-lo, esvazie o campo.";
   if (m.includes("chk_cargo_carga_horaria_completa")) {

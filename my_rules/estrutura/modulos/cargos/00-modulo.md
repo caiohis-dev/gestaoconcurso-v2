@@ -68,7 +68,8 @@ O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros
 | `docs/bateria-cargo-atribuicoes.sql` | 28 casos: atribuições (CHECK, UNIQUE, fim da lista, reordenação, RLS), exclusão com senha e, na parte 3, a descrição sumária |
 | `supabase/migrations/20261218154653_cargo_descricao_sumaria.sql` | `cargos.descricao_sumaria` + `chk_cargo_descricao_sumaria` — ver "A descrição sumária" |
 | `supabase/migrations/20261222225813_cargo_codigo_grupo_carga_horaria.sql` | 🔵 **2026-12-22** — código, grupo e carga horária do cargo, as 6 unidades no edital e a herança da carga (trigger `edital_cargo_copia_a_carga_horaria`) — ver "Código, grupo e carga horária" |
-| `docs/bateria-cargo-carga-horaria.sql` | 35 vereditos, todos `OK` em 2026-12-22: as CHECKs (cada recusa nomeia a sua), a CG001 com os campos novos, a RLS e a herança pelo edital |
+| `supabase/migrations/20261222234756_cargo_codigo_unico.sql` | 🔵 **2026-12-22** — índice único `cargos_codigo_sem_caixa_key` (código sem caixa e sem espaços nas pontas; NULL livre) |
+| `docs/bateria-cargo-carga-horaria.sql` | 41 vereditos, todos `OK` em 2026-12-22: as CHECKs (cada recusa nomeia a sua), a CG001 com os campos novos, a RLS, o código único (CASOS U1–U6, com controle positivo) e a herança pelo edital |
 
 ## Ordem dos cards no hub
 
@@ -125,7 +126,7 @@ cargos (alterada)                                   -- migration 20261222225813
 
 **As decisões do usuário (2026-12-22):**
 
-- 🔴 **O código do cargo NÃO é o código de inscrição.** `edital_cargos.codigo_inscricao` ("MT 22", "EF 4") é o código da inscrição para o cargo naquele edital, varia por edital e fica onde está. O código deste cadastro é do cargo e **não vai para o edital**. **Sem unicidade**: o usuário não a pediu. Se pedir, é índice único aditivo, e antes se mede a repetição.
+- 🔴 **O código do cargo NÃO é o código de inscrição.** `edital_cargos.codigo_inscricao` ("MT 22", "EF 4") é o código da inscrição para o cargo naquele edital, varia por edital e fica onde está. O código deste cadastro é do cargo e **não vai para o edital**. **Código único** desde a migration `20261222234756` (decisão do usuário, no mesmo dia): índice `cargos_codigo_sem_caixa_key` sobre `lower(btrim(codigo))` — a mesma normalização do nome, só caixa e espaços nas pontas; `"002.175"` e `"002175"` seguem **diferentes** (o formato não é padronizado, decisão do usuário). Cargo sem código não colide com outro sem código. Medido antes: em produção só havia os 16 códigos da carga da PMVR, 16 distintos. A tela não pré-confere (corrida); `mensagemErroCargo` traduz a recusa. ⚠️ Até esta migration esta linha dizia *"Sem unicidade: o usuário não a pediu"*.
 - **O grupo é só do cadastro.**
 - **A carga horária é do cargo, e o edital a HERDA** na inclusão, como **cópia editável** (o molde da descrição sumária, e não o da cópia travada pela `EC001`). Motivo: o catálogo é global, e o mesmo cargo pode ter carga diferente em outro concurso. Mudar a carga aqui **não** altera edital nenhum, e o **"Puxar do cadastro" não a traz**: trazê-la apagaria a que o autor ajustou no edital. Editais existentes não recebem a carga de forma retroativa.
 - **Hora-aula entra na medida**, ao lado de minutos e horas.

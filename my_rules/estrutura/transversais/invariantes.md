@@ -196,7 +196,8 @@ Sete fatias em dois dias, e o padrão que elas seguem é sempre o mesmo: **o que
 
 | Garantia | Onde | Bateria |
 |---|---|---|
-| Código e grupo: nulos ou com texto (nunca só espaços), sem unicidade | `chk_cargo_codigo`, `chk_cargo_grupo` | [`bateria-cargo-carga-horaria.sql`](../../../docs/bateria-cargo-carga-horaria.sql) CASOS 1–3 |
+| Código e grupo: nulos ou com texto (nunca só espaços) | `chk_cargo_codigo`, `chk_cargo_grupo` | [`bateria-cargo-carga-horaria.sql`](../../../docs/bateria-cargo-carga-horaria.sql) CASOS 1–3 |
+| 🔵 Código de cargo único (sem caixa e espaços nas pontas; o resto do texto conta; sem código, quantos forem). ⚠️ Até `20261222234756` esta tabela dizia "sem unicidade" | índice `cargos_codigo_sem_caixa_key` | mesma bateria, CASOS U1–U6 |
 | Carga horária do cargo: **toda ou nada**, valor > 0, medida `MINUTOS`/`HORAS`/`HORAS_AULA`, período `SEMANA`/`MES` | `chk_cargo_carga_horaria_completa`, `_valor`, `_medida`, `_periodo` | mesma, CASOS 4–7c (cada recusa afirma a constraint) |
 | O edital **herda** a carga na inclusão do cargo, como cópia **editável**; só se a linha chegar sem carga | trigger AFTER INSERT `edital_cargo_copia_a_carga_horaria` — ⚠️ AFTER e não BEFORE: no BEFORE o EXCLUDED do upsert do Quadro I traria a carga do cadastro por cima da digitada | mesma, CASOS 10–16 |
 | A unidade do edital cabe nas 6 combinações | `chk_edital_cargo_carga_unidade` (3 valores → 6) | mesma, CASO 17 |

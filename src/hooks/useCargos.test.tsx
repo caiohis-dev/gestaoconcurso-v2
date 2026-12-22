@@ -817,6 +817,12 @@ describe("mensagemErroCargo", () => {
     expect(m("chk_cargo_carga_horaria_valor")).toMatch(/maior que zero/);
   });
 
+  it("🔵 traduz o código repetido (índice único, 2026-12-22)", () => {
+    expect(
+      mensagemErroCargo('duplicate key value violates unique constraint "cargos_codigo_sem_caixa_key"'),
+    ).toMatch(/Já existe um cargo com esse código/);
+  });
+
   it("traduz a CHECK da descrição sumária", () => {
     expect(
       mensagemErroCargo('new row for relation "cargos" violates check constraint "chk_cargo_descricao_sumaria"'),
