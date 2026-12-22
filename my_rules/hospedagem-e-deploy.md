@@ -6,7 +6,14 @@ Como o gestaoconcurso vai ao ar. Par de [`banco-producao.md`](./banco-producao.m
 >
 > O deploy foi executado em outra sessão; o ferramental vive fora deste repo, em `configura_server_gestaoconcurso`. 🟢 **O secret `SITE_URL` e as redirect URLs — que ficaram como ressalva aqui desde 13/08 — foram CONFIRMADOS em 2026-09-09**, por uma recuperação de senha real: o e-mail chegou com o visual da FEVRE e o link abriu `fevre.online/redefinir-senha`.
 >
-> 🟢 **Deploy mais recente: 2026-12-22, release `v3.21.0`** (commit `ec69388`) — Cargos: código,
+> 🟢 **Deploy mais recente: 2026-12-22, release `v3.22.0`** (commit `19351f2`) — Cargos: dois
+> cargos não têm o mesmo código (índice `cargos_codigo_sem_caixa_key`). Ritual inteiro, banco antes
+> do site: `link` → `prod:push:dry` (só a `20261222234756`) → `prod:push` → dry (*"up to date"*) →
+> `prod:unlink` → `deploy.sh`. Conferido: bundle servido `index-BmD5jcuU.js` igual ao buildado,
+> **0** de `127.0.0.1`, a tradução nova presente, HTTPS 200, HTTP 301, logo 200. Detalhe em
+> [`versionamento.md`](./versionamento.md).
+>
+> 🔵 **Deploy anterior: 2026-12-22, release `v3.21.0`** (commit `ec69388`) — Cargos: código,
 > grupo e carga horária no cadastro, e o edital herda a carga na inclusão do cargo; e voltar para a
 > aba não desmonta mais a página (o Studio voltava ao 1º capítulo). Ritual inteiro, banco antes do
 > site: `link` → `prod:push:dry` (só a `20261222225813`) → `prod:push` → dry (*"up to date"*) →

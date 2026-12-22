@@ -98,6 +98,21 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.22.0` nasceu em 2026-12-22**, no commit `19351f2`. MINOR — **banco + site, sem Edge
+  Function** (`git diff v3.21.0 -- supabase/functions` vazio). Um commit: dois cargos não têm o
+  mesmo código (decisão do usuário), índice único `cargos_codigo_sem_caixa_key` sobre
+  `lower(btrim(codigo))`, e `mensagemErroCargo` traduz a recusa. Banco: **1 migration**,
+  `20261222234756`. Ritual inteiro, na ordem: commit → `git fetch . dev:main` → tag → `link` (a
+  pedido: "resolva o git e tudo do deploy") → `prod:push:dry` (só a 1) → `prod:push` → dry de novo
+  (*"up to date"*) → `prod:unlink` → `deploy.sh` → push (`main` + tag + `dev`). **A premissa do
+  índice:** em produção só havia os 16 códigos da carga das descrições de cargo da PMVR (feita na
+  mesma noite pelo SQL Editor), todos distintos; o `CREATE UNIQUE INDEX` entrar sem erro é a
+  própria prova de que não havia repetição. **Site:** bundle `index-BmD5jcuU.js` igual ao
+  buildado, **0** de `127.0.0.1`, a tradução nova presente, HTTPS 200, HTTP 301, logo 200. Antes:
+  2.861 testes, bateria `bateria-cargo-carga-horaria.sql` 41/41 `OK` no banco local, falsificada
+  2×. ⚠️ **Não verificado:** nada num navegador em produção, nenhum login. **Subiu sem backup
+  novo** (o mais recente é de 16/09).
+
 - **`v3.21.0` nasceu em 2026-12-22**, no commit `ec69388`. MINOR — **banco + site, sem Edge
   Function** (`git diff v3.20.0 -- supabase/functions` vazio). Dois commits: `e0a8f47` (voltar
   para a aba não desmonta mais a página: o `useAuth` só reabre a janela do `rolesLoaded` para
