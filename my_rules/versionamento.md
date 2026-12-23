@@ -98,6 +98,14 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.23.1` nasceu em 2026-12-23**, no commit `81e82c1`. PATCH — **banco + site, sem Edge
+  Function**. Um commit: pendências, dicas, avisos e a recusa `IN001` deixam de citar editais
+  anteriores (decisão do usuário). Banco: **1 migration**, `20261223102656`, que só troca o texto da
+  recusa. Ritual inteiro, na ordem, a pedido ("git + deploy"); push de `main` + `dev` + tag.
+  **Site:** bundle `index-BRvBDkC_.js` igual ao buildado (sha256). Antes: 2.873 testes e
+  `bateria-edital-investidura.sql` sem falha no banco local. ⚠️ **Não verificado:** nada num
+  navegador, nenhum login. **Subiu sem backup novo** (o mais recente é de 16/09).
+
 - **`v3.23.0` nasceu em 2026-12-23**, no commit `0f2f7e1`. MINOR — **banco + site, sem Edge
   Function** (`git diff v3.22.0 -- supabase/functions` vazio). Um commit: a chave "Exibir data" por
   etapa do cronograma. Banco: **2 migrations**, `20261223093726` (a coluna `exibir_data`, NOT NULL
