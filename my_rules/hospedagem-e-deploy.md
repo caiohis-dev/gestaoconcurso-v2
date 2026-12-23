@@ -6,7 +6,14 @@ Como o gestaoconcurso vai ao ar. Par de [`banco-producao.md`](./banco-producao.m
 >
 > O deploy foi executado em outra sessão; o ferramental vive fora deste repo, em `configura_server_gestaoconcurso`. 🟢 **O secret `SITE_URL` e as redirect URLs — que ficaram como ressalva aqui desde 13/08 — foram CONFIRMADOS em 2026-09-09**, por uma recuperação de senha real: o e-mail chegou com o visual da FEVRE e o link abriu `fevre.online/redefinir-senha`.
 >
-> 🟢 **Deploy mais recente: 2026-12-22, release `v3.22.0`** (commit `19351f2`) — Cargos: dois
+> 🟢 **Deploy mais recente: 2026-12-23, release `v3.23.0`** (commit `0f2f7e1`) — Editais: a chave
+> "Exibir data" decide se cada etapa sai na tabela do cronograma. Ritual inteiro, banco antes do
+> site: `link` → `prod:push:dry` (só as 2, `20261223093726` e `20261223094626`) → `prod:push` →
+> dry (*"up to date"*) → `prod:unlink` → `deploy.sh`. Conferido: bundle servido `index-ChGb9Pp5.js`
+> igual ao buildado (sha256), **0** de `127.0.0.1`, **8** da URL de produção, os textos novos
+> presentes, HTTPS 200, HTTP 301, logo 200. Detalhe em [`versionamento.md`](./versionamento.md).
+>
+> 🔵 **Deploy anterior: 2026-12-22, release `v3.22.0`** (commit `19351f2`) — Cargos: dois
 > cargos não têm o mesmo código (índice `cargos_codigo_sem_caixa_key`). Ritual inteiro, banco antes
 > do site: `link` → `prod:push:dry` (só a `20261222234756`) → `prod:push` → dry (*"up to date"*) →
 > `prod:unlink` → `deploy.sh`. Conferido: bundle servido `index-BmD5jcuU.js` igual ao buildado,

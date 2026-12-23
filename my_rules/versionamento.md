@@ -98,6 +98,17 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.23.0` nasceu em 2026-12-23**, no commit `0f2f7e1`. MINOR — **banco + site, sem Edge
+  Function** (`git diff v3.22.0 -- supabase/functions` vazio). Um commit: a chave "Exibir data" por
+  etapa do cronograma. Banco: **2 migrations**, `20261223093726` (a coluna `exibir_data`, NOT NULL
+  DEFAULT true: as etapas que já existiam continuam saindo na tabela) e `20261223094626` (só o
+  COMMENT). Ritual inteiro, na ordem: commit → `git fetch . dev:main` → tag → `link` (a pedido:
+  "resolva git e deploy") → `prod:push:dry` (só as 2) → `prod:push` → dry de novo (*"up to date"*) →
+  `prod:unlink` → `deploy.sh` → push (`main` + `dev` + tag). **Site:** bundle `index-ChGb9Pp5.js`
+  igual ao buildado (sha256), **0** de `127.0.0.1`. Antes: 2.873 testes e
+  `bateria-edital-cronograma.sql` sem falha no banco local. ⚠️ **Não verificado:** nada num
+  navegador, nenhum login. **Subiu sem backup novo** (o mais recente é de 16/09).
+
 - **`v3.22.0` nasceu em 2026-12-22**, no commit `19351f2`. MINOR — **banco + site, sem Edge
   Function** (`git diff v3.21.0 -- supabase/functions` vazio). Um commit: dois cargos não têm o
   mesmo código (decisão do usuário), índice único `cargos_codigo_sem_caixa_key` sobre
