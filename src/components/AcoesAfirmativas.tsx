@@ -128,7 +128,7 @@ function CardLactantes({
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             Calculado a partir da data da prova no cronograma{dataDaProva ? ` (${dataDaProva})` : ""}.
-            Não se digita: no Edital 003/2026 essa data foi derivada à mão e ficou uma semana errada.
+            Não se digita: se a data da prova mudar, esta muda junto.
           </p>
         </div>
 

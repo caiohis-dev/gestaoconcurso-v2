@@ -300,8 +300,8 @@ export function CronogramaEtapas({ editalId }: { editalId: string }) {
       <DataDePublicacao editalId={editalId} />
 
       <p className="text-sm text-muted-foreground">
-        {noCronograma} de {linhas.length} etapas na tabela do cronograma. As etapas sugeridas vêm do cronograma real dos
-        editais da FEVRE; a que ficar em branco não entra no quadro — mas, se o texto do edital a citar, a
+        {noCronograma} de {linhas.length} etapas na tabela do cronograma. A etapa que ficar em branco
+        não entra no quadro — mas, se o texto do edital a citar, a
         exportação a aponta como pendência.
       </p>
 

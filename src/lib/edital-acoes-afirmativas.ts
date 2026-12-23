@@ -90,7 +90,7 @@ export function conferirAcoesAfirmativas(entrada: {
       severidade: "erro",
       regra: "corte-lactante-sem-data-da-prova",
       mensagem:
-        "A regra da lactante depende da data da prova, e o cronograma não a tem. Sem ela o edital publicaria um corte inventado — foi assim que o Edital 003/2026 saiu com 16 de setembro no item 10.10 e 20 de setembro no cronograma.",
+        "A regra da lactante depende da data da prova, e o cronograma não a tem. Preencha a data da etapa \"Prova objetiva\", no cronograma dos Anexos.",
     });
   }
 
@@ -99,7 +99,7 @@ export function conferirAcoesAfirmativas(entrada: {
       severidade: "aviso",
       regra: "lactante-sem-compensacao",
       mensagem:
-        "Este edital não compensa o tempo de amamentação (regra do Edital 002/2026). Os Editais 003 e 004 asseguram até 30 minutos, e a redação sem compensação é mais vulnerável a questionamento judicial.",
+        "Este edital não compensa o tempo de amamentação. A redação sem compensação é mais vulnerável a questionamento judicial.",
     });
   }
 
@@ -108,7 +108,7 @@ export function conferirAcoesAfirmativas(entrada: {
       severidade: "aviso",
       regra: "laudo-sem-validade-indeterminada",
       mensagem:
-        "O laudo de PCD exige validade de prazo fixo para todos os casos. As Leis Estaduais RJ 9.425/2021 e 10.186/2023 aceitam validade indeterminada para deficiência irreversível, TEA e Síndrome de Down — é a regra do Edital 004/2026.",
+        "O laudo de PCD exige validade de prazo fixo para todos os casos. As Leis Estaduais RJ 9.425/2021 e 10.186/2023 aceitam validade indeterminada para deficiência irreversível, TEA e Síndrome de Down.",
     });
   }
 

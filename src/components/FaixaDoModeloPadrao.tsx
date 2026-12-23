@@ -68,8 +68,8 @@ export function FaixaDoModeloPadrao({
         <AlertTitle>Montado a partir do edital padrão</AlertTitle>
         <AlertDescription>
           Absorvido em {formatarDataHora(aplicadoEm)}
-          {versaoAplicada && <> (versão {versaoAplicada})</>}. O texto-base é o Edital 004/2026 —
-          revise cada capítulo antes de publicar.
+          {versaoAplicada && <> (versão {versaoAplicada})</>}. Revise cada
+          capítulo antes de publicar.
         </AlertDescription>
       </Alert>
     );
@@ -105,9 +105,7 @@ export function FaixaDoModeloPadrao({
           lugar — datas, valores e endereços saem dos formulários de cada capítulo.
         </p>
         <p className="text-xs">
-          ⚠️ O texto-base é o <strong>Edital 004/2026</strong>, e as referências cruzadas foram
-          reescritas por âncora: o documento publicado tinha 35 delas apontando para o capítulo
-          errado. Revise cada capítulo antes de publicar.
+          ⚠️ É um texto padrão, e não o deste certame: revise cada capítulo antes de publicar.
         </p>
         <Button size="sm" onClick={() => aplicar(undefined)} disabled={isAplicando}>
           {isAplicando ? "Aplicando…" : "Aplicar o edital padrão"}

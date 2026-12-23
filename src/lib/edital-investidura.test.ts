@@ -111,7 +111,7 @@ describe("🎯 O PAR — o defeito do Edital 004, nas duas direções", () => {
     expect(avisos.map((a) => a.regra)).toEqual(["documento-de-conselho-nao-exigido"]);
     expect(avisos[0].severidade).toBe("erro");
     expect(avisos[0].mensagem).toContain("COREN");
-    expect(avisos[0].mensagem).toContain("Edital 004");
+    expect(avisos[0].mensagem).not.toMatch(/Edital 00\d/);
   });
 
   it("🔴 e acusa mesmo SEM a coluna preenchida — é a brecha que o trigger não alcança", () => {

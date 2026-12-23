@@ -100,7 +100,7 @@ export function conferirDistribuicao(entrada: {
       avisos.push({
         severidade: "aviso",
         regra: "cota-da-unidade-diverge",
-        mensagem: `${onde}uma unidade com ${t} vaga(s) declara ${u.vagas_pcd} PcD e ${u.vagas_negros} de cota racial, onde a regra medida dá ${s.pcd} e ${s.negros}.`,
+        mensagem: `${onde}uma unidade com ${t} vaga(s) declara ${u.vagas_pcd} PcD e ${u.vagas_negros} de cota racial, onde 10% e 20% (os percentuais de praxe) dariam ${s.pcd} e ${s.negros}.`,
       });
     }
   }

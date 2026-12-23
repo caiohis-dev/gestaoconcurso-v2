@@ -157,7 +157,7 @@ export function conferirInvestidura(entrada: {
       avisos.push({
         severidade: "erro",
         regra: "documento-de-conselho-nao-exigido",
-        mensagem: `"${d.nome_documento}" menciona o ${noTexto}, e nenhum cargo deste edital exige registro nesse conselho. Foi exatamente assim que a Certidão Nada Consta do COREN chegou ao Edital 004/2026, num concurso de Agente Comunitário de Saúde.`,
+        mensagem: `"${d.nome_documento}" menciona o ${noTexto}, e nenhum cargo deste edital exige registro nesse conselho. Retire o documento ou confira os cargos do edital.`,
       });
     } else if (noTexto && d.conselho_exigido === null) {
       // ⚠️ AVISO, não erro: o documento é legítimo, só está fora da coluna — e por isso

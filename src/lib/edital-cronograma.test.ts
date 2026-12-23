@@ -116,12 +116,14 @@ describe("as três formas de data", () => {
 });
 
 describe("🎯 etapa sem data — o defeito do Edital 004", () => {
-  it("acusa como ERRO, e cita o caso real", () => {
+  it("acusa como ERRO, e diz o que fazer — sem citar edital anterior", () => {
     const semData = EDITAL_003.map((e) => (e.chave === "prova_objetiva" ? { ...e, datas: [] } : e));
     const achados = conferirCronograma(semData).filter((a) => a.regra === "etapa-sem-data");
     expect(achados).toHaveLength(1);
     expect(achados[0].severidade).toBe("erro");
-    expect(achados[0].mensagem).toContain("XX/xx/2026");
+    expect(achados[0].mensagem).toBe(
+      '"Prova objetiva" está no cronograma e não tem data. Preencha a data ou desligue "Exibir data" nessa etapa.',
+    );
   });
 
   it("⭐ CONTROLE: etapa sem data não gera TAMBÉM aviso de fim de semana", () => {

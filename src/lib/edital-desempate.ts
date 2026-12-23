@@ -136,7 +136,7 @@ export function conferirDesempate(entrada: {
       avisos.push({
         severidade: "aviso",
         regra: "sem-criterio-final",
-        mensagem: `A lista geral termina em "${rotuloDoCriterio(ultimo.criterio_tipo)}". Nos três editais medidos o último é sempre a maior idade, que é o único critério que não empata — sem ele, a ordem pode não decidir.`,
+        mensagem: `A lista geral termina em "${rotuloDoCriterio(ultimo.criterio_tipo)}". A maior idade é o único critério que praticamente não empata — sem ela no fim, a ordem pode não decidir.`,
       });
     }
   }

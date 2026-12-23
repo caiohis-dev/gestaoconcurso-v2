@@ -123,7 +123,7 @@ export function conferirTitulos(entrada: {
     avisos.push({
       severidade: "erro",
       regra: "titulos-sem-teto",
-      mensagem: `${onde}há ${itens.length} título(s) no quadro e nenhum teto declarado. O Edital 002 publica "cuja pontuação máxima não deverá ultrapassar 12 pontos" — sem o teto, o quadro sai sem o limite que o candidato precisa ler.`,
+      mensagem: `${onde}há ${itens.length} título(s) no quadro e nenhum teto declarado. Sem o teto, o quadro sai sem o limite que o candidato precisa ler.`,
     });
   } else if (soma > teto) {
     avisos.push({
@@ -138,7 +138,7 @@ export function conferirTitulos(entrada: {
     avisos.push({
       severidade: "aviso",
       regra: "titulos-teto-inatingivel",
-      mensagem: `${onde}os títulos somam ${soma} pontos, abaixo do teto de ${teto} — que assim é inatingível. Nos Quadros III e IV do Edital 002 a soma bate exatamente no teto.`,
+      mensagem: `${onde}os títulos somam ${soma} pontos, abaixo do teto de ${teto} — que assim é inatingível.`,
     });
   }
 

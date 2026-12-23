@@ -288,7 +288,7 @@ function analisarArtigo(
     if (p.re.test(texto)) {
       erro(
         "placeholder-nao-preenchido",
-        `Em "${cap.titulo}", ${onde} tem ${p.descricao}. Foi assim que "dia XX/xx/2026" chegou ao Diário Oficial no Edital 004/2026.`,
+        `Em "${cap.titulo}", ${onde} tem ${p.descricao}. Substitua pelo valor definitivo antes de publicar.`,
       );
     }
   }

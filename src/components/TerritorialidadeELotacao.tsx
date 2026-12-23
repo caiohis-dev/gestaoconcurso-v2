@@ -259,8 +259,8 @@ function Abrangencia({
         {/* 🔵 Nem toda unidade tem lista: no Edital 004 são 14 de 39. Dizer isso evita que
             a ausência pareça carregamento pela metade. */}
         <p className="mb-2 text-xs text-muted-foreground">
-          {comAlguma.length} de {unidades.length} unidade(s) com abrangência publicada. No
-          Edital 004 são 14 de 39 — nem toda unidade publica a lista.
+          {comAlguma.length} de {unidades.length} unidade(s) com abrangência publicada. Nem
+          toda unidade precisa ter a lista.
         </p>
         <Accordion type="multiple">
           {unidades.map((u) => {

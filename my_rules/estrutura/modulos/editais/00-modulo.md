@@ -525,6 +525,11 @@ guardava e **continua valendo**:
   é pelos ids da lista, nunca pelo tamanho do conjunto de confirmadas (falsificado);
 - as pendências saem visíveis no arquivo (citação no .md, fundo amarelo no .docx).
 
+🔴 **Mensagem, dica e aviso de tela NÃO citam edital anterior** (decisão do usuário, 2026-12-23): dizem
+o que está errado e o que fazer. Até essa data umas 20 diziam *"foi assim que… chegou ao Edital
+004/2026"*, inclusive a recusa `IN001` do banco (migration `20261223102656`). O caso real continua
+nos comentários do código e nesta doc, que é onde o porquê mora.
+
 **As pendências** (`pendenciasDaExportacao`) são quatro fontes somadas:
 - os achados do linter, **erros e avisos**;
 - 🔵 **as dez conferências de painel** (`edital-conferencias.ts`), cada uma com o título do

@@ -292,8 +292,7 @@ export function CargoDialog({ open, onOpenChange, cargo, editaisDoCargo = 0, isL
                   </Select>
                   <FormDescription>
                     Define quais documentos de conselho o checklist de investidura pode
-                    oferecer. Foi a falta disso que pôs a Certidão do COREN num edital de
-                    Agente Comunitário de Saúde.
+                    oferecer.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

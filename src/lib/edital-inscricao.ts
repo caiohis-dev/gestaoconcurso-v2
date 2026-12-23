@@ -145,7 +145,7 @@ function conferirTaxas(cargos: readonly CargoComTaxa[]): AvisoInscricao[] {
       avisos.push({
         severidade: "aviso",
         regra: "taxa-divergente-no-mesmo-nivel",
-        mensagem: `Cargos de nível ${nivel} com taxas diferentes (${valores.map((v) => `R$ ${v.toFixed(2)}`).join(", ")}). Nos três editais medidos a taxa acompanha a escolaridade — confira se a diferença é intencional.`,
+        mensagem: `Cargos de nível ${nivel} com taxas diferentes (${valores.map((v) => `R$ ${v.toFixed(2)}`).join(", ")}). A taxa costuma acompanhar a escolaridade — confira se a diferença é intencional.`,
       });
     }
   }
@@ -161,7 +161,7 @@ function conferirCriterios(criterios: readonly CriterioIsencao[]): AvisoInscrica
     avisos.push({
       severidade: "aviso",
       regra: "doacoes-nao-declaradas",
-      mensagem: `O critério de doador de sangue está ligado e não diz quantas doações exige. Os três editais pedem 3 em 12 meses — sem o número, o candidato não sabe se se enquadra.`,
+      mensagem: `O critério de doador de sangue está ligado e não diz quantas doações exige em 12 meses. Sem o número, o candidato não sabe se se enquadra.`,
     });
   }
 
@@ -172,7 +172,7 @@ function conferirCriterios(criterios: readonly CriterioIsencao[]): AvisoInscrica
       avisos.push({
         severidade: "aviso",
         regra: "criterio-sem-lei",
-        mensagem: `O critério ${c.tipo_criterio} não cita a lei que o fundamenta. Os três editais citam — é o que sustenta o indeferimento se for contestado.`,
+        mensagem: `O critério ${c.tipo_criterio} não cita a lei que o fundamenta. É ela que sustenta o indeferimento se for contestado.`,
       });
     }
   }

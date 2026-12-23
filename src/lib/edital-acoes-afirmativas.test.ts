@@ -70,7 +70,7 @@ describe("conferirAcoesAfirmativas", () => {
     });
     expect(avisos).toHaveLength(1);
     expect(avisos[0].severidade).toBe("erro");
-    expect(avisos[0].mensagem).toContain("16 de setembro");
+    expect(avisos[0].mensagem).toContain("Preencha a data da etapa");
   });
 
   it("⭐ CONTROLE: com a data da prova, não acusa", () => {

@@ -131,7 +131,7 @@ function NumeroDoEdital({ edital, salvar }: { edital: EditalMetadados; salvar: S
           onBlur={(e) => salvar({ secretaria_publicadora: texto(e.target.value) })}
         />
       </Campo>
-      <Campo rotulo="Sigla da secretaria" dica="Vai no número: 004/2026-SMA. Opcional.">
+      <Campo rotulo="Sigla da secretaria" dica="Vai no fim do número, depois do ano: número/ano-SIGLA. Opcional.">
         <Input
           defaultValue={edital.secretaria_sigla ?? ""}
           onBlur={(e) => salvar({ secretaria_sigla: texto(e.target.value) })}
@@ -165,7 +165,7 @@ function CardQuemRealiza({ edital, salvar }: { edital: EditalMetadados; salvar: 
         </Campo>
         <Campo
           rotulo="Endereço da entidade executora"
-          dica="Sai impresso onde o documento manda entregar envelope — 7 vezes no Edital 004."
+          dica="Sai impresso onde o documento manda entregar envelope."
           largo
         >
           <Input
@@ -173,7 +173,7 @@ function CardQuemRealiza({ edital, salvar }: { edital: EditalMetadados; salvar: 
             onBlur={(e) => salvar({ executora_endereco: texto(e.target.value) })}
           />
         </Campo>
-        <Campo rotulo="Site oficial do certame" dica="Onde as publicações saem — 9 ocorrências no Edital 004." largo>
+        <Campo rotulo="Site oficial do certame" dica="Onde as publicações saem." largo>
           <Input
             defaultValue={edital.site_oficial ?? ""}
             onBlur={(e) => salvar({ site_oficial: texto(e.target.value) })}
@@ -247,7 +247,7 @@ function CardValidadeEAssinatura({ edital, salvar, salvarAsync }: {
         </Campo>
         <Campo
           rotulo="Data de publicação"
-          dica="O Edital 004 publicou esta linha em branco: “Volta Redonda, ___ de ________ de 2026”."
+          dica="Sai no fecho do edital: “Volta Redonda, … de … de …”."
           largo
         >
           <Input

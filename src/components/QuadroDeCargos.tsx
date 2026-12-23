@@ -354,7 +354,7 @@ export function QuadroDeCargos({ editalId }: { editalId: string }) {
         Digite o <strong>total</strong> de vagas: o sistema propõe a reserva com os percentuais
         declarados nos capítulos <strong>Das Vagas Reservadas</strong> (
         {declarados.pcd ?? 10}% de PCD e {declarados.negros ?? 20}% de cotas raciais), com
-        arredondamento comum — a regra medida nos Editais 002 e 003. Você pode sobrescrever
+        arredondamento comum. Você pode sobrescrever
         qualquer coluna; a soma tem de fechar com o total.
       </p>
     </div>

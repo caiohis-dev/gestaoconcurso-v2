@@ -214,7 +214,7 @@ export function conferirCronograma(etapas: readonly EtapaCronograma[]): AvisoCro
         severidade: "erro",
         chave: e.chave,
         regra: "etapa-sem-data",
-        mensagem: `"${e.nome_evento}" está no cronograma e não tem data. Foi assim que "dia XX/xx/2026" chegou ao Diário Oficial no Edital 004/2026.`,
+        mensagem: `"${e.nome_evento}" está no cronograma e não tem data. Preencha a data ou desligue "Exibir data" nessa etapa.`,
       });
       continue;
     }
