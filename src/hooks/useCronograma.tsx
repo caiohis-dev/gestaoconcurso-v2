@@ -24,7 +24,7 @@ export function useCronograma(editalId: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("cronograma_etapas")
-        .select("id, chave, nome_evento, tipo, datas, ordem")
+        .select("id, chave, nome_evento, tipo, datas, ordem, exibir_data")
         .eq("edital_id", editalId!)
         .order("ordem", { ascending: true });
       if (error) throw error;
@@ -78,7 +78,10 @@ export function useCronograma(editalId: string | undefined) {
   return {
     etapas: query.data ?? [],
     isLoading: query.isLoading,
-    salvar: salvar.mutate,
+    // 🔴 `mutateAsync`, não `mutate`: as linhas dividem esta mutação, e o React Query só chama os
+    // callbacks do ÚLTIMO `mutate`. Desligar "Exibir data" em várias etapas seguidas deixaria as
+    // primeiras travadas em "criando". Quem chama trata a rejeição; o aviso já sai no `onError`.
+    salvar: salvar.mutateAsync,
     isSalvando: salvar.isPending,
     remover: remover.mutate,
   };

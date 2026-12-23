@@ -89,6 +89,24 @@ describe("useCamposDoEdital — os tempos da prova (modelo 1.6)", () => {
     expect(v.get("regra:prova_permite_zerar_area")).toBe("nao");
   });
 
+  it("🔴 'Exibir data' desligado chega ao marcador do texto; ligado e vazio segue SEM valor", async () => {
+    const base = { tipo: "DATA_UNICA", ordem: 0 };
+    setTableResult("cronograma_etapas", {
+      data: [
+        { ...base, id: "c1", chave: "prova_objetiva", nome_evento: "Prova", datas: ["2026-09-20"], exibir_data: true },
+        { ...base, id: "c2", chave: "resultado_final", nome_evento: "Final", datas: ["2026-10-20"], exibir_data: false },
+        { ...base, id: "c3", chave: "recurso_titulos", nome_evento: "Recurso", datas: [], exibir_data: true },
+      ],
+      error: null,
+    });
+    const hook = renderHookWithProviders(() => useCamposDoEdital("e1"));
+    await waitFor(() => expect(hook.result.current.valores).toBeDefined());
+    const v = hook.result.current.valores!;
+    expect(v.get("cronograma_prova_objetiva")).toBe("20/09/2026");
+    expect(v.get("cronograma_resultado_final")).toBe("data a ser divulgada");
+    expect(v.has("cronograma_recurso_titulos")).toBe(false);
+  });
+
   it("🔴 enquanto a regra da prova não chega, NÃO há valores — senão 'pode zerar' piscaria sem resposta", async () => {
     // A consulta das provas fica PENDENTE para sempre. ⚠️ Erro não serve aqui: este hook segue a
     // convenção dos vizinhos (`isLoading`), que vira `false` quando a consulta FALHA — aí os

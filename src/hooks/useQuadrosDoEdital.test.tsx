@@ -40,7 +40,7 @@ beforeEach(() => {
   setTableResult("edital_cargos", { data: [{ id: "ec1", cargo_id: "c1" }], error: null });
   setTableResult("cargos", { data: [{ id: "c1", nome: "ENFERMEIRO" }], error: null });
   setTableResult("cronograma_etapas", {
-    data: [{ id: "e1", nome_evento: "Prova", tipo: "DATA_UNICA", datas: ["2026-09-20"], ordem: 0, chave: null }],
+    data: [{ id: "e1", nome_evento: "Prova", tipo: "DATA_UNICA", datas: ["2026-09-20"], ordem: 0, chave: null, exibir_data: true }],
     error: null,
   });
   // A consulta DEPENDENTE dos cargos: sem ela o render parcial seria igual ao final.
@@ -76,6 +76,18 @@ describe("useLinhasPorFonte", () => {
       expect(hook.result.current).toEqual({ cargos: 0, disciplinas: 0, cronograma: 0, titulos: 0, vagas_por_area: 0 }),
     );
   });
+  it("🔴 etapa com 'Exibir data' desligado não conta como linha da tabela", async () => {
+    setTableResult("cronograma_etapas", {
+      data: [
+        { id: "e1", nome_evento: "Prova", tipo: "DATA_UNICA", datas: ["2026-09-20"], ordem: 0, chave: null, exibir_data: true },
+        { id: "e2", nome_evento: "Recurso", tipo: "DATA_UNICA", datas: ["2026-09-21"], ordem: 1, chave: null, exibir_data: false },
+      ],
+      error: null,
+    });
+    const hook = renderHookWithProviders(() => useLinhasPorFonte("edital-1"));
+    await waitFor(() => expect(hook.result.current).toEqual(FINAL));
+  });
+
   it("🔴 1.6: enquanto as provas não chegam, NÃO há contagem — nem zero provas, nem quebra", async () => {
     // A consulta das provas falha (o mesmo que não ter chegado): `dados` fica indefinido.
     setTableResult("edital_provas", { data: null, error: erroPostgrest("XX000", "falhou") });

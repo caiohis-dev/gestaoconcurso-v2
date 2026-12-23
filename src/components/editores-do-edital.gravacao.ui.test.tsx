@@ -211,7 +211,7 @@ describe("E13 — cada edição manda só o que mudou", () => {
   it("Cronograma: o tipo não regrava as datas, e a edição não carimba `created_by`", async () => {
     setTableResult("cronograma_etapas", {
       data: [{ id: "ce-1", chave: "retirada_atestado_pcd", nome_evento: "Retirada do atestado médico (PCD)", tipo: "ALTERNATIVAS",
-        datas: ["2026-05-28", "2026-06-01"], ordem: 0 }],
+        datas: ["2026-05-28", "2026-06-01"], ordem: 0, exibir_data: true }],
       error: null,
     });
     renderWithProviders(<CronogramaEtapas editalId="ed-1" />);

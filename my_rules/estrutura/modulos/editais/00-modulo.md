@@ -2180,6 +2180,13 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 - **Preencher a primeira data INCLUI a etapa** (INSERT com `ordem` = posição na ordem do certame); a etapa não preenchida aparece como "fora do cronograma" e **não** entra no quadro. "Tirar do cronograma" apaga a linha.
 - 🔴 **Só vai ao banco o que cabe na `chk_cronograma_cardinalidade` e na `chk_cronograma_intervalo_ordenado`** (`situacaoDoRascunho`). Intervalo com uma ponta só, ou invertido, fica na tela como *"Não salva: falta a data de fim"* — mandar ao banco daria erro a cada Tab. Trocar a forma não apaga o gravado: o rascunho convertido só grava se ficar completo.
 - E13: a linha manda só o campo que mudou, comparando com **o que ela mesma gravou por último**, não com a última leitura (que chega atrasada).
+- 🔵 **"Exibir data", uma chave por etapa (2026-12-23, `cronograma_etapas.exibir_data`, NOT NULL DEFAULT true, migration `20261223093726`).** 🔴 **A etapa sai na TABELA do cronograma se, e só se, a chave está ligada** (`etapasNaTabela`, usada pelo quadro e pela contagem do painel). Ligada sem data sai como "— sem data" e é erro. Todas desligadas: o quadro vira pendência.
+  - Desligada, os marcadores `{{campo:cronograma_*}}` dizem **"data a ser divulgada"** (`dataDaEtapaNoTexto`), e a etapa vazia não é erro. A data digitada **continua gravada** e conferida; volta ao religar.
+  - Etapa ainda não incluída aparece **desligada**; ligar a inclui sem data, e preencher a data a inclui e liga. A lixeira apaga a linha.
+  - ⚠️ A primeira versão, do mesmo dia, mantinha a etapa desligada na tabela com "A definir". O usuário trocou; não restaurar.
+  - ⚠️ O **corte da lactante** segue calculado pela data gravada da prova, mesmo com a chave dela desligada (o leitor consegue deduzi-la), e segue sendo erro se não houver data — decisão do usuário.
+  - ⚠️ Artigos com *"no período de …"* e *"em um dos seguintes dias: …"* leem mal com "data a ser divulgada"; o autor ajusta o texto. O modelo não mudou.
+  - 🔴 `useCronograma().salvar` é `mutateAsync`: as linhas dividem a mutação, e com `mutate` só o callback da última chamada roda — as outras linhas ficariam travadas.
 - Etapa gravada com chave fora das sugeridas, ou chave **duplicada**, aparece embaixo, como linha à parte — não some.
 - ⚠️ **Nada no banco impede duas linhas da mesma `chave` no mesmo edital** (não há UNIQUE). O formulário evita duplicar (desabilita a linha entre o INSERT e a releitura), mas isso é conveniência, não barreira.
 
@@ -2187,7 +2194,7 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 
 🎯 **É aqui que o `"dia XX/xx/2026"` do Edital 004 deixa de ser possível.** Enquanto a data é texto corrido, "vazio" não é estado. Vinda de `cronograma_etapas`, etapa sem data aparece no painel antes de alguém publicar.
 
-⚠️ **Gravar etapa sem data é ESTADO VÁLIDO; publicar não é.** O par é deliberado: travar a gravação travaria a redação.
+⚠️ **Gravar etapa sem data é ESTADO VÁLIDO; publicar não é** (🔵 salvo com "Exibir data" desligado, desde 2026-12-23). O par é deliberado: travar a gravação travaria a redação.
 
 **O modelo tem três formas, e isso foi medido no cronograma real do Edital 003:**
 

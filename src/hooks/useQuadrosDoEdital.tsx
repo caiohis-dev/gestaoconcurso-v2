@@ -17,6 +17,7 @@ import { useAtribuicoesDoEdital } from "@/hooks/useAtribuicoesDoEdital";
 import { useMemo } from "react";
 import { useEditalCargos } from "@/hooks/useEditalCargos";
 import { useCronograma } from "@/hooks/useCronograma";
+import { etapasNaTabela } from "@/lib/edital-cronograma";
 import { useProvasDoEdital } from "@/hooks/useProvasDoEdital";
 import { useTitulos } from "@/hooks/useTitulos";
 import { useTerritorialidade, useUnidadesLotacao } from "@/hooks/useTerritorialidade";
@@ -98,7 +99,7 @@ export function useLinhasPorFonte(
     cargos: dados.cargosDoEdital.length,
     // 🔵 1.6: a linha do Quadro II é a PROVA.
     disciplinas: dados.provas.provas.length,
-    cronograma: dados.etapas.length,
+    cronograma: etapasNaTabela(dados.etapas).length,
     titulos: dados.titulos.length,
     vagas_por_area: dados.distribuicao.length,
   };

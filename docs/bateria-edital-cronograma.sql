@@ -1,6 +1,6 @@
 -- ─────────────────────────────────────────────────────────────────────────────────────
 -- Bateria — Editais v3, fatia 3: o cronograma do certame
--- migration 20260916191028_editais_cronograma_etapas
+-- migrations 20260916191028_editais_cronograma_etapas e 20261223093726_cronograma_exibir_data
 -- ─────────────────────────────────────────────────────────────────────────────────────
 --
 -- Roadmap: my_rules/analises/roadmap-editais-cronograma-e-prazos.yaml
@@ -52,6 +52,27 @@ BEGIN
   INSERT INTO public.cronograma_etapas (edital_id, chave, nome_evento, tipo, ordem)
   VALUES (v_edital,'resultado_final','Resultado final','DATA_UNICA', 4);
   RAISE NOTICE 'CASO 2 (etapa sem data) OK — gravar é possível; quem recusa PUBLICAR é o linter';
+
+  -- CASO 2b — `exibir_data` (2026-12-23): nasce TRUE em quem não a declara. É o padrão que
+  -- mantém a etapa vazia sendo erro no linter; nascer false calaria o "XX/xx" do Edital 004.
+  SELECT count(*) INTO v_n FROM public.cronograma_etapas
+   WHERE edital_id = v_edital AND chave IN ('resultado_final','prova_objetiva') AND exibir_data;
+  RAISE NOTICE 'CASO 2b (exibir_data nasce true) linhas=%  %', v_n, CASE WHEN v_n >= 2 THEN 'OK' ELSE '🔴 FALHOU' END;
+
+  -- CASO 2c — ⭐ CONTROLE POSITIVO: desligada COM data gravada é válida, e a data fica.
+  UPDATE public.cronograma_etapas SET exibir_data = false
+   WHERE edital_id = v_edital AND chave = 'prova_objetiva';
+  SELECT count(*) INTO v_n FROM public.cronograma_etapas
+   WHERE edital_id = v_edital AND chave = 'prova_objetiva' AND NOT exibir_data AND datas = ARRAY['2026-09-20']::date[];
+  RAISE NOTICE 'CASO 2c (desligada guarda a data) linhas=%  %', v_n, CASE WHEN v_n = 1 THEN 'OK' ELSE '🔴 FALHOU' END;
+
+  -- CASO 2d — nula não existe: a tela não teria o que mostrar.
+  BEGIN
+    INSERT INTO public.cronograma_etapas (edital_id, nome_evento, exibir_data) VALUES (v_edital,'Nula',NULL);
+    RAISE NOTICE 'CASO 2d (exibir_data nula) 🔴 FALHOU';
+  EXCEPTION WHEN not_null_violation THEN
+    RAISE NOTICE 'CASO 2d (exibir_data nula) RECUSADO  OK';
+  END;
 
   -- CASO 3 — 🔴 cardinalidade: DATA_UNICA com duas datas.
   BEGIN

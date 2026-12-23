@@ -36,7 +36,7 @@ import {
   formatarTexto,
   juntarComE,
 } from "@/lib/edital-campos";
-import { formatarDatasDaEtapa, primeiraData } from "@/lib/edital-cronograma";
+import { dataDaEtapaNoTexto, primeiraData } from "@/lib/edital-cronograma";
 import { dataLimiteNascimentoLactente } from "@/lib/edital-acoes-afirmativas";
 
 
@@ -243,7 +243,7 @@ export function useCamposDoEdital(editalId: string | undefined) {
     // partir do `nome_evento` quebraria todo texto no dia em que alguém renomeasse a etapa.
     for (const e of etapas) {
       if (!e.chave) continue;
-      por(`cronograma_${e.chave}`, formatarDatasDaEtapa(e) || null);
+      por(`cronograma_${e.chave}`, dataDaEtapaNoTexto(e));
     }
 
     return m as ReadonlyMap<string, string>;

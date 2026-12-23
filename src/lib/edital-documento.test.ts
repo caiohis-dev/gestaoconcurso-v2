@@ -442,13 +442,25 @@ describe("os quadros", () => {
     const q = quadroDoCronograma({
       ...SEM_DADOS,
       etapas: [
-        { id: "e1", nome_evento: "Prova objetiva", tipo: "DATA_UNICA", datas: ["2026-09-20"] },
-        { id: "e2", nome_evento: "Resultado", tipo: "DATA_UNICA", datas: [] },
+        { id: "e1", nome_evento: "Prova objetiva", tipo: "DATA_UNICA", datas: ["2026-09-20"], exibir_data: true },
+        { id: "e2", nome_evento: "Resultado", tipo: "DATA_UNICA", datas: [], exibir_data: true },
+        { id: "e3", nome_evento: "Recurso", tipo: "DATA_UNICA", datas: ["2026-09-21"], exibir_data: false },
       ],
     });
     // O defeito de 18/09: o quadro saía "20/09/2026 (0)".
     expect(q.linhas[0]).toEqual(["Prova objetiva", "20/09/2026 (domingo)"]);
     expect(q.linhas[1]).toEqual(["Resultado", "— sem data"]);
+    // 🔴 "Exibir data" desligado: a etapa não sai na tabela, mesmo com data gravada.
+    expect(q.linhas).toHaveLength(2);
+  });
+
+  it("cronograma com TODAS as chaves desligadas é pendência, não tabela vazia", () => {
+    const q = quadroDoCronograma({
+      ...SEM_DADOS,
+      etapas: [{ id: "e1", nome_evento: "Prova", tipo: "DATA_UNICA", datas: ["2026-09-20"], exibir_data: false }],
+    });
+    expect(q.linhas).toEqual([]);
+    expect(q.pendencia).toContain("Exibir data");
   });
 });
 

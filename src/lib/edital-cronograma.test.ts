@@ -16,6 +16,8 @@ import {
   primeiraData,
   ultimaData,
   formatarDatasDaEtapa,
+  etapasNaTabela,
+  dataDaEtapaNoTexto,
   ETAPAS_SUGERIDAS,
   type EtapaCronograma,
 } from "@/lib/edital-cronograma";
@@ -26,7 +28,7 @@ const etapa = (
   tipo: EtapaCronograma["tipo"],
   datas: string[],
   ordem = 0,
-): EtapaCronograma => ({ chave, nome_evento: nome, tipo, datas, ordem });
+): EtapaCronograma => ({ chave, nome_evento: nome, tipo, datas, ordem, exibir_data: true });
 
 /** O cronograma do Edital 003/2026, como publicado. */
 const EDITAL_003: EtapaCronograma[] = [
@@ -127,6 +129,35 @@ describe("🎯 etapa sem data — o defeito do Edital 004", () => {
     // mostraria dois problemas onde há um.
     const semData = [etapa("recurso_gabarito", "Recurso", "DATA_UNICA", [])];
     expect(regras(semData)).toEqual(["etapa-sem-data"]);
+  });
+});
+
+describe("\"Exibir data\" por etapa", () => {
+  const prova = etapa("prova_objetiva", "Prova", "DATA_UNICA", ["2026-09-20"]);
+  const semData = etapa("resultado_final", "Resultado final", "DATA_UNICA", []);
+
+  it("⭐ CONTROLE ligada: sai na tabela com ou sem data; vazia, o texto fica sem valor", () => {
+    expect(etapasNaTabela([prova, semData])).toEqual([prova, semData]);
+    expect(dataDaEtapaNoTexto(prova)).toBe("20/09/2026");
+    expect(dataDaEtapaNoTexto(semData)).toBeNull();
+  });
+
+  it("🔴 desligada: sai da tabela, e o texto não mostra a data, mesmo gravada", () => {
+    for (const e of [prova, semData]) {
+      expect(etapasNaTabela([{ ...e, exibir_data: false }])).toEqual([]);
+      expect(dataDaEtapaNoTexto({ ...e, exibir_data: false })).toBe("data a ser divulgada");
+    }
+  });
+
+  it("desligada e vazia não é erro — e só ela: a vizinha ligada continua acusada", () => {
+    expect(regras([{ ...semData, exibir_data: false }])).toEqual([]);
+    expect(regras([{ ...semData, exibir_data: false }, prova, { ...semData, chave: "recurso_titulos" }]))
+      .toEqual(["etapa-sem-data"]);
+  });
+
+  it("desligada com data gravada segue conferida: a data volta ao religar", () => {
+    const sabado = etapa("recurso_gabarito", "Recurso", "DATA_UNICA", ["2026-09-26"]);
+    expect(regras([{ ...sabado, exibir_data: false }])).toEqual(["etapa-em-fim-de-semana"]);
   });
 });
 

@@ -20,7 +20,16 @@ export interface EtapaCronograma {
   /** ISO `YYYY-MM-DD`. Vazio é estado válido durante a redação. */
   datas: string[];
   ordem: number;
+  /**
+   * 🔵 2026-12-23: a etapa sai na TABELA do cronograma? `false` a tira de lá, e os artigos que
+   * a citam dizem `DATA_NAO_EXIBIDA_NO_TEXTO`, mesmo que haja data gravada. Ligada e vazia
+   * continua sendo o erro do Edital 004.
+   */
+  exibir_data: boolean;
 }
+
+/** O que o corpo do edital diz da etapa com "Exibir data" desligado — cabe depois de "em", "até" ou "para". */
+export const DATA_NAO_EXIBIDA_NO_TEXTO = "data a ser divulgada";
 
 /**
  * As etapas que os editais da FEVRE têm, extraídas do cronograma do Edital 003/2026.
@@ -163,9 +172,28 @@ export function formatarDatasDaEtapa(
 }
 
 /**
+ * As etapas que saem na TABELA do cronograma: as com "Exibir data" ligado, e só elas. Serve o
+ * quadro e a contagem de linhas do painel — duas regras divergiriam caladas.
+ */
+export function etapasNaTabela<E extends Pick<EtapaCronograma, "exibir_data">>(etapas: readonly E[]): E[] {
+  return etapas.filter((e) => e.exibir_data);
+}
+
+/**
+ * O valor de `{{campo:cronograma_*}}`. `null` = marcador sem valor, que o linter acusa. A chave
+ * desligada DEVOLVE valor: o corpo não pode mostrar a data que a tabela deixou de publicar.
+ */
+export function dataDaEtapaNoTexto(e: Pick<EtapaCronograma, "tipo" | "datas" | "exibir_data">): string | null {
+  if (!e.exibir_data) return DATA_NAO_EXIBIDA_NO_TEXTO;
+  return formatarDatasDaEtapa(e) || null;
+}
+
+/**
  * As regras de coerência do cronograma.
  *
- * Etapa sem data é **erro** — é o defeito do Edital 004. Precedência quebrada é **erro**,
+ * Etapa sem data é **erro** — é o defeito do Edital 004 —, salvo com "Exibir data" desligado,
+ * que é a declaração de que a falta é de propósito. A data gravada e não exibida segue
+ * conferida: ela volta ao documento quando a chave religar. Precedência quebrada é **erro**,
  * porque inverte a lógica do certame. Fim de semana é **aviso**: a prova acontece no
  * domingo de propósito, e travar faria quem redige contornar o sistema.
  */
@@ -181,6 +209,7 @@ export function conferirCronograma(etapas: readonly EtapaCronograma[]): AvisoCro
 
   for (const e of etapas) {
     if (e.datas.length === 0) {
+      if (!e.exibir_data) continue;
       avisos.push({
         severidade: "erro",
         chave: e.chave,

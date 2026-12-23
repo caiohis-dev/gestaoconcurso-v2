@@ -47,7 +47,7 @@ describe("camposDaForma — trocar a forma aproveita o digitado", () => {
 
 describe("linhasDoFormulario", () => {
   const etapa = (id: string, chave: string | null, extra: Partial<EtapaCronograma> = {}) => ({
-    id, chave, nome_evento: chave ?? "Etapa própria", tipo: "DATA_UNICA" as const, datas: [], ordem: 99, ...extra,
+    id, chave, nome_evento: chave ?? "Etapa própria", tipo: "DATA_UNICA" as const, datas: [], ordem: 99, exibir_data: true, ...extra,
   });
 
   it("as 22 sugeridas aparecem, na ordem do certame, mesmo com o cronograma vazio", () => {

@@ -853,6 +853,7 @@ export type Database = {
           created_by: string | null
           datas: string[]
           edital_id: string
+          exibir_data: boolean
           horario_limite: string | null
           id: string
           nome_evento: string
@@ -868,6 +869,7 @@ export type Database = {
           created_by?: string | null
           datas?: string[]
           edital_id: string
+          exibir_data?: boolean
           horario_limite?: string | null
           id?: string
           nome_evento: string
@@ -883,6 +885,7 @@ export type Database = {
           created_by?: string | null
           datas?: string[]
           edital_id?: string
+          exibir_data?: boolean
           horario_limite?: string | null
           id?: string
           nome_evento?: string

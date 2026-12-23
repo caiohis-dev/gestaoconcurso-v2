@@ -38,7 +38,7 @@ import {
   resolverARedigir,
   resolverCampos,
 } from "@/lib/edital-campos";
-import { formatarDatasDaEtapa, type EtapaCronograma } from "@/lib/edital-cronograma";
+import { etapasNaTabela, formatarDatasDaEtapa, type EtapaCronograma } from "@/lib/edital-cronograma";
 import { minimoParaAprovacao, totalDaProva, type AreaDoEdital, type DadosDasProvas } from "@/lib/edital-provas";
 import type { TituloItem } from "@/lib/edital-titulos";
 import { agruparPorBairro, type VagasNaUnidade } from "@/lib/edital-territorialidade";
@@ -357,7 +357,7 @@ export interface DadosDosQuadros {
   distribuicao: readonly (VagasNaUnidade & { id: string; edital_cargo_id: string })[];
   /** `unidades_lotacao.id` → nome. */
   nomesDasUnidades: ReadonlyMap<string, string>;
-  etapas: readonly (Pick<EtapaCronograma, "nome_evento" | "tipo" | "datas"> & { id: string })[];
+  etapas: readonly (Pick<EtapaCronograma, "nome_evento" | "tipo" | "datas" | "exibir_data"> & { id: string })[];
   /**
    * 🔵 Modelo 1.5 (2026-12-18). A cópia da descrição e das atribuições de cada cargo, que o
    * artigo gerado do capítulo de atribuições vira na montagem. Ver `edital-atribuicoes.ts`.
@@ -560,13 +560,17 @@ export function quadroDoCronograma(d: DadosDosQuadros): QuadroMontado {
   if (d.etapas.length === 0) {
     return pendente("cronograma", colunas, "Cronograma sem nenhuma etapa — a tabela sairia vazia.");
   }
+  const naTabela = etapasNaTabela(d.etapas);
+  if (naTabela.length === 0) {
+    return pendente("cronograma", colunas, "Nenhuma etapa do cronograma está com \"Exibir data\" ligado — a tabela sairia vazia.");
+  }
   return {
     fonte: "cronograma",
     colunas,
     pendencia: null,
-    linhas: d.etapas.map((e) => [
+    linhas: naTabela.map((e) => [
       e.nome_evento,
-      e.datas.length === 0 ? "— sem data" : formatarDatasDaEtapa(e, { comDiaDaSemana: true }),
+      formatarDatasDaEtapa(e, { comDiaDaSemana: true }) || "— sem data",
     ]),
   };
 }

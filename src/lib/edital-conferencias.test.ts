@@ -169,12 +169,12 @@ describe("conferenciasDoEdital", () => {
       ["condicoes_especiais_prova", "corte-lactante-sem-data-da-prova"],
     ]);
     // controle: com a data da prova no cronograma, o corte da lactante deixa de ser erro
-    const comData = { ...d, etapas: [{ chave: "prova_objetiva", nome_evento: "Prova", tipo: "DATA_UNICA" as const, datas: ["2026-09-20"], ordem: 0 }] };
+    const comData = { ...d, etapas: [{ chave: "prova_objetiva", nome_evento: "Prova", tipo: "DATA_UNICA" as const, datas: ["2026-09-20"], ordem: 0, exibir_data: true }] };
     expect(regras(ligados("condicoes_especiais_prova"), comData)).toEqual([]);
   });
 
   it("cronograma e conteúdo saem no capítulo de ANEXOS", () => {
-    const d = dados({ etapas: [{ chave: "inscricoes", nome_evento: "Inscrições", tipo: "INTERVALO", datas: [], ordem: 0 }] });
+    const d = dados({ etapas: [{ chave: "inscricoes", nome_evento: "Inscrições", tipo: "INTERVALO", datas: [], ordem: 0, exibir_data: true }] });
     expect(regras(ligados("anexos"), d)).toEqual([["anexos", "etapa-sem-data"]]);
   });
 
@@ -216,7 +216,7 @@ describe("as entradas extraídas dos painéis", () => {
     const e = entradaDasAcoes({
       pcd: null,
       lactantes: null,
-      etapas: [{ chave: "prova_objetiva", nome_evento: "Prova", tipo: "INTERVALO", datas: ["2026-09-20", "2026-09-21"], ordem: 0 }],
+      etapas: [{ chave: "prova_objetiva", nome_evento: "Prova", tipo: "INTERVALO", datas: ["2026-09-20", "2026-09-21"], ordem: 0, exibir_data: true }],
     });
     expect(e.dataDaProva).toBe("2026-09-20");
   });
