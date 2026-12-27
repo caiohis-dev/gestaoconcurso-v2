@@ -9,7 +9,7 @@
  * até a 1.4:
  *
  *     3.1. **NOME DO CARGO**                  item, nível 0
- *          Descrição sumária.                 prosa
+ *          Descrição sumária.                 prosa (opcional)
  *          3.1.1. Atribuições:                item, nível 1
  *                 a) primeira atribuição      alínea, nível 2
  *
@@ -17,8 +17,10 @@
  * âncora, quadro e exportação não precisam saber que o artigo foi gerado: para eles, são
  * artigos como os outros.
  *
- * Cargo sem descrição: o parágrafo não sai. Cargo sem atribuição: "Atribuições:" não sai. O
- * portão acusa os dois pelo nome (`pendenciasDasAtribuicoes`), e um Quadro I vazio também.
+ * Cargo sem descrição: o parágrafo não sai, e NÃO é pendência — a descrição sumária é opcional
+ * (decisão do usuário, 2026-12-27; até ali o portão a cobrava). Cargo sem atribuição:
+ * "Atribuições:" não sai, e o portão o acusa pelo nome (`pendenciasDasAtribuicoes`), como
+ * acusa o Quadro I vazio.
  *
  * ⚠️ A ORDEM dos blocos é a dos cargos recebidos, que é a do Quadro I — alfabética pelo nome
  * (decisão do usuário, 18/12), aplicada em `useEditalCargos` por `cargosEmOrdem`. Um lugar só
@@ -115,13 +117,14 @@ export function expandirArtigosGerados<T extends ItemBruto>(
 }
 
 export interface PendenciaDasAtribuicoes {
-  regra: "atribuicoes-sem-cargo" | "cargo-sem-descricao" | "cargo-sem-atribuicao";
+  regra: "atribuicoes-sem-cargo" | "cargo-sem-atribuicao";
   mensagem: string;
 }
 
 /**
- * O que falta para o capítulo gerado sair completo. As três são ERRO no portão: o bloco
- * incompleto sairia publicado sem ninguém notar, como um `{{redigir:}}` esquecido.
+ * O que falta para o capítulo gerado sair completo. As duas são ERRO no portão: o bloco
+ * incompleto sairia publicado sem ninguém notar, como um `{{redigir:}}` esquecido. A descrição
+ * sumária vazia não entra aqui: é opcional.
  */
 export function pendenciasDasAtribuicoes(tituloDoCapitulo: string, dados: DadosDasAtribuicoes): PendenciaDasAtribuicoes[] {
   if (dados.cargos.length === 0) {
@@ -130,18 +133,10 @@ export function pendenciasDasAtribuicoes(tituloDoCapitulo: string, dados: DadosD
       mensagem: `Em "${tituloDoCapitulo}", os blocos são gerados a partir do Quadro de Cargos, e ele não tem nenhum cargo — o capítulo sairia vazio.`,
     }];
   }
-  return dados.cargos.flatMap((cargo): PendenciaDasAtribuicoes[] => [
-    ...(cargo.descricao_sumaria
-      ? []
-      : [{
-          regra: "cargo-sem-descricao" as const,
-          mensagem: `Em "${tituloDoCapitulo}", o cargo "${cargo.cargo_nome}" está sem descrição sumária neste edital — o bloco dele sairia sem o parágrafo de abertura.`,
-        }]),
-    ...(atribuicoesDo(dados, cargo.id).length > 0
-      ? []
-      : [{
-          regra: "cargo-sem-atribuicao" as const,
-          mensagem: `Em "${tituloDoCapitulo}", o cargo "${cargo.cargo_nome}" não tem nenhuma atribuição neste edital — o bloco dele sairia sem a lista.`,
-        }]),
-  ]);
+  return dados.cargos
+    .filter((cargo) => atribuicoesDo(dados, cargo.id).length === 0)
+    .map((cargo) => ({
+      regra: "cargo-sem-atribuicao",
+      mensagem: `Em "${tituloDoCapitulo}", o cargo "${cargo.cargo_nome}" não tem nenhuma atribuição neste edital — o bloco dele sairia sem a lista.`,
+    }));
 }

@@ -2277,7 +2277,7 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 **As 6 etapas (um plano por etapa, a pedido do usuário):**
 
 1. ✅ Contrato: esta seção, mais `cargos/00-modulo.md` e o backlog.
-2. ✅ Cadastro: a descrição sumária no cargo (coluna `cargos.descricao_sumaria`, no diálogo de atribuições, com "· sem descrição" na listagem). Ver `cargos/00-modulo.md`, "A descrição sumária".
+2. ✅ Cadastro: a descrição sumária no cargo (coluna `cargos.descricao_sumaria`, no diálogo de atribuições, com "· sem descrição" na listagem — 🔵 aviso removido em 2026-12-27). Ver `cargos/00-modulo.md`, "A descrição sumária".
 3. ✅ Banco do edital: ver "Etapa 3 — a cópia no banco" logo abaixo.
 4. ✅ Documento: ver "Etapa 4 — o documento gerado" logo abaixo.
 5. ✅ Telas do edital: ver "Etapa 5 — a tela" logo abaixo.
@@ -2304,8 +2304,8 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 
 - **O artigo gerado** (migration `20261218160843`): `edital_itens.tipo = 'gerado'` com `gerado_de` (hoje só `atribuicoes_dos_cargos`). O `texto` é só a **legenda** da tela, nunca sai no documento. `aplicar_edital_modelo` copia a coluna.
 - **A expansão** (`edital-atribuicoes.ts`): em `montarEditalCompleto`, depois de `itensQueSaem` e **antes** de `numerarItens`, o artigo gerado vira, por cargo do Quadro I: `**NOME**` (item 0), a descrição (prosa), "Atribuições:" (item 1) e uma alínea por atribuição (item 2). Número, letra, âncora, quadro e exportação não sabem que foi gerado. Sem o dado (carregando), ele não vira nada — a legenda não vaza.
-- **Cargo sem descrição** perde o parágrafo; **sem atribuição**, perde "Atribuições:".
-- **O portão:** `cargo-sem-descricao`, `cargo-sem-atribuicao` e `atribuicoes-sem-cargo` (Quadro I vazio), os três **erro**, pelo nome do cargo. O linter recebe `atribuicoes` (ausente = não carregado, as regras não rodam) e **também expande**, para as regras de texto valerem nas atribuições (o "XX" digitado é pego). `pendenciasDaExportacao` exige `atribuicoes`.
+- **Cargo sem descrição** perde o parágrafo, e isso é normal: 🔵 a descrição sumária é **opcional** desde 2026-12-27 (decisão do usuário); **sem atribuição**, perde "Atribuições:".
+- **O portão:** `cargo-sem-atribuicao` e `atribuicoes-sem-cargo` (Quadro I vazio), os dois **erro**, o primeiro pelo nome do cargo. 🔵 Até 2026-12-27 havia também `cargo-sem-descricao`, removida. O linter recebe `atribuicoes` (ausente = não carregado, as regras não rodam) e **também expande**, para as regras de texto valerem nas atribuições (o "XX" digitado é pego). `pendenciasDaExportacao` exige `atribuicoes`.
 - **A ordem** (decisão do usuário): **alfabética pelo nome** do edital, em pt-BR, desempate pelo id — `cargosEmOrdem`, aplicada **só** em `useEditalCargos`, para Quadro I e blocos nunca divergirem.
 - **Modelo 1.5:** o capítulo virou 1 artigo gerado; a âncora `atribuicoes_por_cargo` (ninguém consumia) saiu. 387 artigos. A troca é guardada pelo md5 da 1.4 (medido no TS e no banco, iguais); reaplicar é no-op com NOTICE.
 - **Tela (o mínimo):** no Studio o artigo gerado é um cartão somente leitura, sem campo de texto nem âncora. Editar descrição e atribuições é a etapa 5.
@@ -2315,7 +2315,7 @@ Por isso **não existe coluna `data_limite_nascimento`**: guarda-se `idade_maxim
 
 **Decisões do usuário:** **H** — a edição fica no **capítulo "Das Atribuições dos Cargos"**, não no Quadro I. **I** — *"todos os editais antigos serão apagados"*: o painel aparece em todo edital, sem tratamento para os modelos 1.0–1.4 (quem apaga é o usuário; nada foi apagado aqui).
 
-- **O painel** (`AtribuicoesDosCargos.tsx`, uma linha nova em `EditorDoCapitulo`): um cartão por cargo, na ordem do Quadro I, em acordeão de **um aberto por vez** (os campos de cargos diferentes têm os mesmos rótulos). O cartão fechado mostra "N atribuições" e, em âmbar, "sem descrição" / "sem atribuição" — calculados por `pendenciasDasAtribuicoes`, a MESMA função do portão. Carregando e falha (do Quadro I ou das atribuições) nunca aparecem como vazio.
+- **O painel** (`AtribuicoesDosCargos.tsx`, uma linha nova em `EditorDoCapitulo`): um cartão por cargo, na ordem do Quadro I, em acordeão de **um aberto por vez** (os campos de cargos diferentes têm os mesmos rótulos). O cartão fechado mostra "N atribuições" e, em âmbar, "sem atribuição" — calculado por `pendenciasDasAtribuicoes`, a MESMA função do portão. Carregando e falha (do Quadro I ou das atribuições) nunca aparecem como vazio.
 - **Um editor só:** `EditorDeAtribuicoes.tsx` (`CampoDaDescricao` + `ListaDeAtribuicoes`) foi extraído do `AtribuicoesDialog` do cadastro, e os dois lados o usam. As regras de gravar ao sair, esvaziar e confirmar na linha moram lá.
 - **As escritas** (`useEdicaoDasAtribuicoesDoEdital`): acrescentar e reordenar pelas RPCs do edital; editar e excluir com `.select("id")` (0 linha = erro de permissão, não sucesso). 🔴 **A descrição grava por `UPDATE` só dela** na linha de `edital_cargos` — nunca pelo `salvar` do Quadro I, que a tira do payload de propósito. `mensagemErroAtribuicao` passou a traduzir também as constraints do edital.
 - 🔴 **Achado (defeito da etapa 4), corrigido:** `useEditalCargos.salvar`/`remover` só reliam o Quadro I. O banco copia as atribuições na inclusão e as apaga na remoção, então o cargo recém-incluído aparecia na prévia **sem atribuições** e o portão acusava "cargo sem atribuição" até a janela perder e ganhar foco. Hoje os dois invalidam também `["edital_cargo_atribuicoes", editalId]`. Conferido no navegador: incluir e ir ao capítulo, sem recarregar, já mostra a contagem certa.

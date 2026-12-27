@@ -217,14 +217,7 @@ export default function Cargos() {
                           <TableCell className="text-right">{cargo.candidatos}</TableCell>
                           <TableCell className="text-right">{cargo.editais}</TableCell>
                           <TableCell className="text-right">{cargo.apelidos}</TableCell>
-                          <TableCell className="text-right">
-                            {cargo.atribuicoes}
-                            {/* 🔵 2026-12-18 (decisão do usuário): o edital copia a descrição na
-                                inclusão do cargo, e sem ela o bloco do cargo sai incompleto. */}
-                            {!cargo.descricao_sumaria && (
-                              <span className="ml-1 text-xs text-amber-700"> · sem descrição</span>
-                            )}
-                          </TableCell>
+                          <TableCell className="text-right">{cargo.atribuicoes}</TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
                               {/* Descrição e atribuições não são o nome: a CG001 não as tranca,

@@ -51,7 +51,7 @@ export function pendenciasDaExportacao(entrada: {
   conferencias: readonly AvisoDePainel[];
   /**
    * 🔵 Modelo 1.5. A cópia das atribuições, para as regras do capítulo gerado. OBRIGATÓRIO pela
-   * mesma razão das conferências: ausente, o portão liberaria cargo sem descrição calado.
+   * mesma razão das conferências: ausente, o portão liberaria cargo sem atribuição calado.
    */
   atribuicoes: DadosDasAtribuicoes;
 }): PendenciaDeExportacao[] {

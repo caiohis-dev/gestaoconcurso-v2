@@ -108,7 +108,7 @@ cargos.descricao_sumaria  text NULL                  -- migration 20261218154653
 - **Sem policy nova e sem mexer na CG001:** a policy de UPDATE de admin cobre, e a CG001 só tranca o nome — cargo com inscritos ganha descrição (bateria, CASO 26, com o 26b provando que renomear continua recusado).
 - **Tela: no topo do diálogo de atribuições** (decisão do usuário), que passou a se chamar **"Descrição e atribuições — <cargo>"** e mostra o bloco como o edital o mostrará. Grava ao sair do campo e só se mudou (E13: só `descricao_sumaria`). **Esvaziar APAGA** (grava `null`) — o contrário da atribuição, de propósito: a descrição não tem botão de excluir. Falha ao gravar mantém o texto digitado no campo; falha de carga não é descrição vazia (não há campo para reescrever).
 - **`useDescricaoDoCargo(cargoId)`** (em `useCargos.tsx`) lê a descrição **pelo id**, e não do objeto que a tela passou ao abrir o diálogo: aquele é uma foto da listagem e, depois de gravar, mostraria o texto antigo. A gravação faz `.select("id")` para que um UPDATE barrado pela RLS (0 linhas, sem erro) vire erro, e não "gravou".
-- **Listagem:** a coluna de atribuições mostra **"· sem descrição"** no cargo sem ela (decisão do usuário) — sem a descrição, o bloco do cargo no edital sai incompleto.
+- **É OPCIONAL** (decisão do usuário, 2026-12-27): cargo sem descrição sai no edital sem o parágrafo, e nada o acusa — nem a listagem, nem o painel do edital, nem o portão da exportação. O campo diz "(opcional)". 🔵 Até ali a coluna de atribuições mostrava "· sem descrição".
 
 ## Código, grupo e carga horária (2026-12-22)
 
@@ -324,7 +324,7 @@ Mais `mensagemErroCargo()`, que traduz `candidatos_cargo_id_fkey` ("em uso por c
 
 | Arquivo | Papel |
 |---|---|
-| `src/pages/Cargos.tsx` | A tela: tabela com **nome · inscritos · editais · textos memorizados · atribuições (com "· sem descrição" quando falta) · ações**. 🔵 Desde 2026-12-18 as ações são **só ícones** (descrição e atribuições, editar, excluir), com o nome no `aria-label` e na dica ao passar o mouse — o padrão do módulo Aplicação de Provas, a pedido do usuário. Ação indisponível vira **cadeado com o motivo** na dica e em texto para leitor de tela (`Bloqueio`) |
+| `src/pages/Cargos.tsx` | A tela: tabela com **nome · inscritos · editais · textos memorizados · atribuições · ações**. 🔵 Desde 2026-12-18 as ações são **só ícones** (descrição e atribuições, editar, excluir), com o nome no `aria-label` e na dica ao passar o mouse — o padrão do módulo Aplicação de Provas, a pedido do usuário. Ação indisponível vira **cadeado com o motivo** na dica e em texto para leitor de tela (`Bloqueio`) |
 | `src/components/CargoDialog.tsx` | Um diálogo só, para criar E editar — `isEditing = !!cargo` governa tudo. 🔵 Até 2026-12-18 o botão e o título diziam **"Renomear"**, impreciso: o diálogo grava nome, escolaridade e conselho. Ao editar, mostra o aviso de que editais existentes não mudam (`editaisDoCargo` dá a contagem) |
 | `src/components/CargoDialog.test.ts` | O contrato do schema Zod |
 | `src/pages/Cargos.ui.test.tsx` | 34 testes do CRUD |

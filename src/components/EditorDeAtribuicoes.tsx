@@ -65,7 +65,9 @@ export function CampoDaDescricao({ descricao, isLoading, error, salvar, isSalvan
 }) {
   return (
     <div className="space-y-1 border-b pb-3">
-      <p className="text-sm font-medium">Descrição sumária</p>
+      <p className="text-sm font-medium">
+        Descrição sumária <span className="font-normal text-muted-foreground">(opcional)</span>
+      </p>
       {isLoading ? (
         <Loader2 className="h-4 w-4 animate-spin text-primary" />
       ) : error ? (

@@ -581,7 +581,7 @@ export function useDescricaoDoCargo(cargoId: string | undefined) {
       if (!data || data.length === 0) throw new Error("permission denied");
     },
     onSuccess: () => {
-      // Prefixo: alcança esta leitura e a listagem com o aviso "sem descrição".
+      // Prefixo: alcança esta leitura e a listagem, que também traz a descrição.
       queryClient.invalidateQueries({ queryKey: ["cargos"] });
     },
     onError: (error: Error) => {

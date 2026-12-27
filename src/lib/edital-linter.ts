@@ -113,8 +113,8 @@ export interface EntradaLinter {
   /**
    * 🔵 Modelo 1.5 (2026-12-18). A cópia da descrição e das atribuições de cada cargo, que o
    * artigo gerado vira. Mesma doutrina: **ausente = ainda não carregado**, e as regras
-   * `cargo-sem-descricao`, `cargo-sem-atribuicao` e `atribuicoes-sem-cargo` não rodam — o
-   * artigo gerado passa sem ser expandido.
+   * `cargo-sem-atribuicao` e `atribuicoes-sem-cargo` não rodam — o artigo gerado passa sem
+   * ser expandido.
    */
   atribuicoes?: DadosDasAtribuicoes;
 }
@@ -405,7 +405,7 @@ function analisarRegras(
 
 /**
  * 🔵 Modelo 1.5. O que falta para o capítulo gerado sair completo — Quadro I vazio, cargo sem
- * descrição, cargo sem atribuição —, só nos capítulos incluídos que têm o artigo gerado.
+ * atribuição —, só nos capítulos incluídos que têm o artigo gerado.
  */
 function analisarArtigosGerados(
   documento: readonly CapituloResolvido[],

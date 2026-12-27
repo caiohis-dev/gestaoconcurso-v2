@@ -27,7 +27,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Loader2 } from "lucide-react";
 
 const ROTULO_DA_PENDENCIA: Record<string, string> = {
-  "cargo-sem-descricao": "sem descrição",
   "cargo-sem-atribuicao": "sem atribuição",
 };
 
@@ -105,7 +104,7 @@ export function AtribuicoesDosCargos({ editalId }: { editalId: string }) {
                   excluir={edicao.excluir}
                   reordenar={(ids) => edicao.reordenar({ editalCargoId: cargo.id, ids })}
                   isReordenando={edicao.isReordenando}
-                  textoDaListaVazia="Nenhuma atribuição neste edital para este cargo — o documento sairá só com o nome e a descrição, e a exportação acusa a falta."
+                  textoDaListaVazia="Nenhuma atribuição neste edital para este cargo — o documento sairá sem a lista, e a exportação acusa a falta."
                 />
               </AccordionContent>
             </AccordionItem>

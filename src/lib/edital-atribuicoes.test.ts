@@ -5,8 +5,8 @@
  * - o FORMATO do bloco é o do molde que o modelo trazia (nome · descrição · "Atribuições:" ·
  *   alíneas), e a numeração sai da autoridade de sempre (`numerarItens`) — 3.1, 3.1.1, a), b);
  * - a ordem dos blocos é a do Quadro I, ALFABÉTICA pelo nome (decisão do usuário);
- * - cargo sem descrição ou sem atribuição perde só a parte que falta, e o portão o acusa PELO
- *   NOME; Quadro I vazio também;
+ * - cargo sem descrição ou sem atribuição perde só a parte que falta; o portão acusa PELO NOME
+ *   só o sem atribuição (a descrição é opcional desde 2026-12-27), e o Quadro I vazio;
  * - sem o dado (carregando), a legenda NÃO vaza para o documento e o portão não acusa por
  *   ignorância.
  */
@@ -111,7 +111,7 @@ describe("cargosEmOrdem — a ordem do Quadro I e dos blocos", () => {
 });
 
 describe("pendenciasDasAtribuicoes", () => {
-  it("acusa, PELO NOME, o cargo sem descrição e o cargo sem atribuição", () => {
+  it("🔵 acusa, PELO NOME, só o cargo sem atribuição — sem descrição não é pendência (2026-12-27)", () => {
     const p = pendenciasDasAtribuicoes("Das Atribuições", {
       cargos: [
         { id: "ec-1", cargo_nome: "Vigia", descricao_sumaria: null },
@@ -119,9 +119,8 @@ describe("pendenciasDasAtribuicoes", () => {
       ],
       atribuicoes: [{ id: "a", edital_cargo_id: "ec-1", texto: "Vigiar.", ordem: 0 }],
     });
-    expect(p.map((x) => x.regra)).toEqual(["cargo-sem-descricao", "cargo-sem-atribuicao"]);
-    expect(p[0].mensagem).toContain('"Vigia"');
-    expect(p[1].mensagem).toContain('"Médico"');
+    expect(p.map((x) => x.regra)).toEqual(["cargo-sem-atribuicao"]);
+    expect(p[0].mensagem).toContain('"Médico"');
   });
 
   it("Quadro I vazio: UMA pendência dizendo que o capítulo sairia vazio", () => {
@@ -210,7 +209,7 @@ describe("o capítulo do MODELO 1.5 montado no documento", () => {
     const regrasCom = analisarEdital({ documento: montarDocumento(), itens: itensDoModelo, atribuicoes: incompleto })
       .filter((a) => a.capitulo === "atribuicoes_dos_cargos")
       .map((a) => `${a.severidade}:${a.regra}`);
-    expect(regrasCom).toEqual(["erro:cargo-sem-descricao", "erro:cargo-sem-atribuicao"]);
+    expect(regrasCom).toEqual(["erro:cargo-sem-atribuicao"]);
 
     // Sem o dado: nada acusado por ignorância, e o capítulo não é dado como vazio.
     const regrasSem = analisarEdital({ documento: montarDocumento(), itens: itensDoModelo })

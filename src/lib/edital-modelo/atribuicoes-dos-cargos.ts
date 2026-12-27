@@ -48,8 +48,8 @@
  * guarda (descrição e atribuições importadas do cadastro na inclusão do cargo, editáveis no
  * edital). O autor não duplica mais nada à mão.
  *
- * O que caiu com o molde: os três `{{redigir:}}` (o portão agora acusa cargo sem descrição ou
- * sem atribuição, pelo nome) e a âncora `atribuicoes_por_cargo`, que nenhum artigo consumia.
+ * O que caiu com o molde: os três `{{redigir:}}` (o portão agora acusa cargo sem atribuição,
+ * pelo nome; a descrição é opcional desde 2026-12-27) e a âncora `atribuicoes_por_cargo`, que nenhum artigo consumia.
  * O que ficou: alínea em LETRA, calculada — a expansão gera artigos de nível 2.
  *
  * ⚠️ Editais que absorveram a 1.0–1.4 seguem com o molde de 4 artigos (decisão do usuário: não

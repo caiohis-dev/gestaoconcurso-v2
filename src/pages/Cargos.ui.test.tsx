@@ -807,7 +807,7 @@ describe("Cargos (interação)", () => {
   });
 
   describe("atribuições", () => {
-    it("🔵 avisa o cargo SEM descrição sumária, e só ele (o edital a copia na inclusão)", async () => {
+    it("🔵 mostra a contagem, e NÃO avisa cargo sem descrição sumária — ela é opcional (2026-12-27)", async () => {
       const comDescricao = linha("ARQUITETO", 0, 0, "cargo-arq", {}, { atribuicoes: 4, descricao: "Projeta edificações." });
       const semDescricao = linha("ENGENHEIRO", 0, 0, "cargo-eng", {}, { atribuicoes: 3 });
       setTableResult("cargos", { data: [comDescricao, semDescricao], error: null });
@@ -815,7 +815,8 @@ describe("Cargos (interação)", () => {
 
       const linhaSem = (await screen.findByText("ENGENHEIRO")).closest("tr") as HTMLElement;
       const linhaCom = screen.getByText("ARQUITETO").closest("tr") as HTMLElement;
-      expect(within(linhaSem).getByText(/sem descrição/)).toBeInTheDocument();
+      expect(within(linhaSem).queryByText(/sem descrição/)).toBeNull();
+      expect(within(linhaSem).getByText("3")).toBeInTheDocument();
       expect(within(linhaCom).queryByText(/sem descrição/)).toBeNull();
       expect(within(linhaCom).getByText("4")).toBeInTheDocument();
     });

@@ -43,7 +43,7 @@ describe("AtribuicoesDosCargos", () => {
     await screen.findByText("Vigia");
     expect(cartoes()).toEqual([
       "Médico0 atribuições· sem atribuição",
-      "Vigia2 atribuições· sem descrição",
+      "Vigia2 atribuições",
     ]);
   });
 
