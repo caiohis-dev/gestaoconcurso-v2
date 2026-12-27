@@ -98,6 +98,14 @@ Versionamento semântico, com prefixo `v`:
   verificado:** nada num navegador, nenhum login, e as 18 linhas não foram contadas em produção
   (o `anon` não lê a tabela). **Subiu sem backup novo** (o mais recente é de 16/09).
 
+- **`v3.23.2` nasceu em 2026-12-27**, no commit `64b2d01`. PATCH — **só site**
+  (`git diff v3.23.1 -- supabase` vazio). Um commit: o portão da exportação, o painel do capítulo de
+  atribuições e a listagem de Cargos deixam de cobrar a descrição sumária (decisão do usuário); cargo
+  sem atribuição continua erro. Ritual, a pedido ("git + produção"): commit → `git fetch . dev:main` →
+  tag → `deploy.sh` → conferência → push (`main` + tag). **Verificado ao vivo:** bundle
+  `index-CSGHg46T.js` igual ao buildado (sha256). Antes: 2.873 testes. ⚠️ **Não verificado:** nada
+  num navegador, nenhum login.
+
 - **`v3.23.1` nasceu em 2026-12-23**, no commit `81e82c1`. PATCH — **banco + site, sem Edge
   Function**. Um commit: pendências, dicas, avisos e a recusa `IN001` deixam de citar editais
   anteriores (decisão do usuário). Banco: **1 migration**, `20261223102656`, que só troca o texto da
