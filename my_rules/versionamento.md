@@ -62,6 +62,8 @@ Versionamento semântico, com prefixo `v`:
 
 ⚠️ **Entre a v2.1.0 e a v3.0.0 houve cinco releases que este arquivo não registrou** — `v2.1.1`, `v2.2.0`, `v2.3.0`, `v2.4.0` e `v2.5.0`. Elas existem como tag e estão no ar; o que falta é a nota aqui. **Não deduza o histórico desta lista** — `git tag --sort=-creatordate` é a fonte.
 
+- 🔵 **A v4 começou em 2027-01-01**, por decisão do usuário: é o ciclo do sistema de inscrições online ([roadmap](./analises/roadmap-inscricoes-online.md)). Parte da `v3.23.2`, a última no ar, que é o ponto de retorno. **A tag `v4.0.0` ainda não existe:** nasce na primeira subida do ciclo. Correção urgente do que está no ar, antes disso, continua saindo como `v3.23.x`.
+
 - **`v3.0.0` nasceu em 2026-09-19**, no commit `ebfa19a`, sobre o `checkpoint/pre-v3` (`8acc748`, a v2.5.0). Entregou o **módulo Editais v3** — 26 migrations, capítulos e artigos como registros próprios, o edital padrão clonável — e o **vínculo colaborador↔conta no login**. MAJOR pela escala e pela nomenclatura que o próprio checkpoint já usava, não por quebra de compatibilidade: as migrations são aditivas.
 
   🔴 **Banco antes do site, de novo, e por margem maior:** o bundle fala com 13 tabelas e várias RPCs que produção não tinha. Medido antes e depois, sem adivinhar: `edital_capitulos` respondia **PGRST205** (não existe) e passou a **42501** (existe, `anon` barrado) — um **200** ali teria sido notícia ruim, significaria `anon` lendo dado. E o `prod:diff` depois do push saiu **vazio**, exceto `pg_net`, que é extensão da plataforma e não se toca.

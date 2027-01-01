@@ -87,6 +87,14 @@ Configuração de produção e correções de uma chamada. Nada aqui pede códig
 
 ---
 
+## 🔴 Inscrições online e Área do Candidato — sistema apartado, mesmo banco, para o edital de fevereiro/2027
+
+**Status:** 📝 35 planos escritos, nada executado (2027-01-01) · [`analises/roadmap-inscricoes-online.md`](./analises/roadmap-inscricoes-online.md)
+
+O andamento, as decisões e as perguntas abertas moram **só no roadmap**; não os repita aqui.
+
+---
+
 ## 🟡 Selects sem teto: o PostgREST trunca em 1000 EM SILÊNCIO — varrido em 2026-09-24, resta conferir o `max_rows` de produção
 
 Achado em 2026-09-10, ao consertar `/colaboradores`. `supabase/config.toml:22` define
