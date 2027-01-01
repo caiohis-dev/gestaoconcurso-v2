@@ -25,7 +25,7 @@ BEGIN
   SELECT user_id INTO v_admin FROM public.user_roles WHERE role='admin'::app_role LIMIT 1;
   SELECT u.id INTO v_comum FROM auth.users u
    WHERE NOT EXISTS (SELECT 1 FROM public.user_roles r
-                      WHERE r.user_id=u.id AND r.role IN ('admin'::app_role,'superadmin'::app_role))
+                      WHERE r.user_id=u.id AND r.role IN ('admin'::app_role,'superadmin'::app_role,'coordenador'::app_role))
    LIMIT 1;
 
   -- ══ A tabela ═════════════════════════════════════════════════════════════════════
@@ -121,14 +121,14 @@ BEGIN
   RAISE NOTICE 'CASO 10 (excluir conselho sem uso) OK';
 
   -- ══ RLS ══════════════════════════════════════════════════════════════════════════
-  -- CASO 11 — não-admin autenticado LÊ, mas não escreve.
+  -- CASO 11 — sem gestão: não lê nem escreve. Desde 2027-01-01 (20270101132229) ler exige gestão: 0 linhas.
   IF v_comum IS NULL THEN
     RAISE NOTICE 'CASO 11 NÃO EXERCITADO — não há usuário sem admin no banco';
   ELSE
     PERFORM set_config('request.jwt.claims', json_build_object('sub', v_comum)::text, true);
     SET LOCAL ROLE authenticated;
     SELECT count(*) INTO v_n FROM public.conselhos_classe;
-    RAISE NOTICE 'CASO 11a (não-admin lê) % linhas %', v_n, CASE WHEN v_n >= 18 THEN 'OK' ELSE '🔴' END;
+    RAISE NOTICE 'CASO 11a (sem gestão NÃO lê) % linhas %', v_n, CASE WHEN v_n = 0 THEN 'OK' ELSE '🔴' END;
     BEGIN
       INSERT INTO public.conselhos_classe (sigla, nome) VALUES ('BATW', 'x');
       RESET ROLE;

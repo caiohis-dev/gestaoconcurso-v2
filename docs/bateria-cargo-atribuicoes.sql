@@ -26,7 +26,7 @@ BEGIN
   SELECT r.user_id INTO v_admin FROM public.user_roles r WHERE r.role = 'admin'::app_role LIMIT 1;
   SELECT u.id INTO v_comum FROM auth.users u
    WHERE NOT EXISTS (SELECT 1 FROM public.user_roles r
-                      WHERE r.user_id = u.id AND r.role IN ('admin'::app_role, 'superadmin'::app_role))
+                      WHERE r.user_id = u.id AND r.role IN ('admin'::app_role, 'superadmin'::app_role, 'coordenador'::app_role))
    LIMIT 1;
   -- superadmin PURO, fabricado aqui: o caso que já falhou 3 vezes neste repo
   SELECT u.id INTO v_super FROM auth.users u WHERE u.id <> v_comum
@@ -137,14 +137,14 @@ BEGIN
   SELECT string_agg(texto || '=' || ordem, ' ' ORDER BY ordem) INTO v_ordens FROM public.cargo_atribuicoes WHERE cargo_id = v_c1;
   RAISE NOTICE 'CASO 9b (recusas não mexeram na ordem) %', CASE WHEN v_ordens = 'Terceira=0 Segunda=1 Primeira=2' THEN 'OK' ELSE '🔴 ' || v_ordens END;
 
-  -- CASO 10 — não-admin: lê, mas não escreve nem reordena.
+  -- CASO 10 — sem gestão: não lê, não escreve nem reordena. Desde 2027-01-01 (20270101132229) ler exige gestão: 0 linhas.
   IF v_comum IS NULL THEN
     RAISE NOTICE 'CASO 10 PULADO — sem usuário comum no banco local';
   ELSE
     PERFORM set_config('request.jwt.claims', jwt_comum, true);
     SET LOCAL ROLE authenticated;
     SELECT count(*) INTO v_n FROM public.cargo_atribuicoes WHERE cargo_id = v_c1;
-    RAISE NOTICE 'CASO 10a (não-admin lê) % linhas  %', v_n, CASE WHEN v_n = 3 THEN 'OK' ELSE '🔴' END;
+    RAISE NOTICE 'CASO 10a (sem gestão NÃO lê) % linhas  %', v_n, CASE WHEN v_n = 0 THEN 'OK' ELSE '🔴' END;
     BEGIN
       PERFORM public.acrescentar_atribuicao(v_c1, 'invasor');
       RESET ROLE;

@@ -297,7 +297,7 @@ As duas policies envolvidas recortam em granularidades diferentes:
 |---|---|---|
 | `meta_colaboradores_unidade` | por **unidade** | meta em **1** unidade |
 | `colaboradores_prova` | por **prova** (`is_coordenador_prova(uid, pu.prova_id)`) | ocupação em **11** |
-| `prova_unidades` | `USING (true)` | o nome das 11 |
+| `prova_unidades` | por **papel** (`tem_gestao()`; até 2027-01-01 era `USING (true)`) | o nome das 11 |
 
 Ou seja: sem o parâmetro, o coordenador veria a **ocupação de unidades que não coordena**
 — a RLS não impede isso, e nunca impediu; quem impedia era o filtro client-side que a

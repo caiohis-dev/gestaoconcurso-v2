@@ -45,7 +45,7 @@ O **porquê** do catálogo existir (o texto quebrado da origem, os 481 registros
 | `/cargos` | `Cargos.tsx` | `["admin"]` |
 | `/cargos/conselhos` | `ConselhosClasse.tsx` | `["admin"]` |
 
-⚠️ O guard `["admin"]` alcança o superadmin pela hierarquia do `RequireAcesso`. É o mesmo papel que a RLS de `cargos` exige para **escrever**; a leitura das tabelas é aberta a qualquer autenticado (ver "Permissões"), mas a **tela** não é.
+⚠️ O guard `["admin"]` alcança o superadmin pela hierarquia do `RequireAcesso`. É o mesmo papel que a RLS de `cargos` exige para **escrever**; a leitura das tabelas é aberta também ao coordenador (ver "Permissões"), mas a **tela** não é.
 
 ## Arquivos
 
@@ -250,6 +250,8 @@ O vocabulário colide — `funcoes_colaboradores` tem uma coluna chamada **`carg
 | **Excluir cargo** | ❌ | ❌ | ✅ **só pela RPC `excluir_cargo`, com senha digitada há no máximo 5 min** |
 
 🔵 **Desde 2026-12-17 o DELETE em `cargos` não é mais da RLS**: a policy `"Admins can delete cargos"` caiu e o GRANT de DELETE saiu de `authenticated` (migration `20261218012129`). Com a policy de pé, a senha seria contornável por PostgREST direto. `service_role` e `postgres` (scripts, baterias) seguem apagando direto. As **atribuições** seguem o padrão de `cargos` nas 4 operações (SELECT para autenticado, escrita com `has_role(admin)`).
+
+🔵 **Desde 2027-01-01 a leitura exige gestão** (`tem_gestao()`, migration `20270101132229`); o parágrafo abaixo explica a escolha anterior, que caiu com o cadastro aberto de candidatos no mesmo banco.
 
 **Leitura aberta a autenticado, e isto é escolha.** Nome de cargo não é dado de ninguém — é como `editais`, não como `candidatos` (fechada em admin nas 4 operações porque cada linha ali é CPF, endereço e telefone de um cidadão). O join da listagem roda com o papel de quem já pode ler candidatos, então não há vazamento por transitividade.
 

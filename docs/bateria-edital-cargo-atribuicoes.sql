@@ -22,7 +22,7 @@ BEGIN
   SELECT r.user_id INTO v_admin FROM public.user_roles r WHERE r.role = 'admin'::app_role LIMIT 1;
   SELECT u.id INTO v_comum FROM auth.users u
    WHERE NOT EXISTS (SELECT 1 FROM public.user_roles r
-                      WHERE r.user_id = u.id AND r.role IN ('admin'::app_role, 'superadmin'::app_role))
+                      WHERE r.user_id = u.id AND r.role IN ('admin'::app_role, 'superadmin'::app_role, 'coordenador'::app_role))
    LIMIT 1;
   -- superadmin PURO, fabricado aqui: o caso que já falhou 3 vezes neste repo
   SELECT u.id INTO v_super FROM auth.users u WHERE u.id <> v_comum
@@ -241,11 +241,11 @@ BEGIN
     RAISE NOTICE 'CASO 12b (incompleta) RECUSADO  %', CASE WHEN v_estado LIKE 'CA002:%' THEN 'OK' ELSE '🔴 ' || v_estado END;
   END;
 
-  -- CASO 13 — não-admin: lê (controle), e não altera, não acrescenta, não reordena.
+  -- CASO 13 — sem gestão: não lê (desde 2027-01-01, 20270101132229), não altera, não acrescenta, não reordena.
   PERFORM set_config('request.jwt.claims', jwt_comum, true);
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO v_n FROM public.edital_cargo_atribuicoes WHERE edital_cargo_id = v_ec;
-  RAISE NOTICE 'CASO 13a (não-admin lê) % linhas  %', v_n, CASE WHEN v_n = 3 THEN 'OK' ELSE '🔴' END;
+  RAISE NOTICE 'CASO 13a (sem gestão NÃO lê) % linhas  %', v_n, CASE WHEN v_n = 0 THEN 'OK' ELSE '🔴' END;
   UPDATE public.edital_cargo_atribuicoes SET texto = 'Intrusa' WHERE id = e0;
   GET DIAGNOSTICS v_n = ROW_COUNT;
   UPDATE public.edital_cargos SET descricao_sumaria = 'Intrusa' WHERE id = v_ec;

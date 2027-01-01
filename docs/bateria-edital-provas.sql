@@ -27,7 +27,7 @@ BEGIN
   SELECT r.user_id INTO v_admin FROM public.user_roles r WHERE r.role = 'admin'::app_role LIMIT 1;
   SELECT u.id INTO v_comum FROM auth.users u
    WHERE NOT EXISTS (SELECT 1 FROM public.user_roles r
-                      WHERE r.user_id = u.id AND r.role IN ('admin'::app_role, 'superadmin'::app_role))
+                      WHERE r.user_id = u.id AND r.role IN ('admin'::app_role, 'superadmin'::app_role, 'coordenador'::app_role))
    LIMIT 1;
   -- superadmin PURO, fabricado aqui: o caso que já falhou 3 vezes neste repo
   SELECT u.id INTO v_super FROM auth.users u WHERE u.id <> v_comum
@@ -347,15 +347,15 @@ BEGIN
     RAISE NOTICE 'CASO 11b 🔴 FALHOU — superadmin barrado: %', v_estado;
   END;
 
-  -- CASO 12 — não-admin: lê (controle) e não escreve nada.
+  -- CASO 12 — sem gestão: não lê nem escreve nada. Desde 2027-01-01 (20270101132229) ler exige gestão: 0 linhas.
   PERFORM set_config('request.jwt.claims', jwt_comum, true);
   SET LOCAL ROLE authenticated;
   SELECT count(*) INTO v_n FROM public.edital_provas WHERE edital_id = v_edital;
   UPDATE public.edital_prova_areas SET quantidade_questoes = 99 WHERE prova_id = p1;
   GET DIAGNOSTICS v_con = ROW_COUNT;
   RESET ROLE;
-  RAISE NOTICE 'CASO 12a (não-admin lê % provas; UPDATE sem efeito: % linha)  %', v_n, v_con,
-    CASE WHEN v_n = 4 AND v_con = '0' THEN 'OK' ELSE '🔴' END;
+  RAISE NOTICE 'CASO 12a (sem gestão lê % provas, esperado 0; UPDATE sem efeito: % linha)  %', v_n, v_con,
+    CASE WHEN v_n = 0 AND v_con = '0' THEN 'OK' ELSE '🔴' END;
   SET LOCAL ROLE authenticated;
   BEGIN
     PERFORM public.acrescentar_prova_do_edital(v_edital);
