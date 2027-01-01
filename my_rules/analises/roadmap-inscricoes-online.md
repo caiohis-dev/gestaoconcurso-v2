@@ -2,7 +2,7 @@
 
 > **Documento de acompanhamento.** Criado em 2026-12-31 e atualizado a cada avanço: mude o status do plano, registre a decisão e acrescente uma linha no histórico, tudo no mesmo passe.
 >
-> **Status geral:** 📝 35 planos escritos (P24 fora do escopo), nenhum executado. Decisões revisadas pelo usuário em 2027-01-01. **Próximo passo:** P6, com a sua autorização.
+> **Status geral:** 📝 35 planos escritos (P24 fora do escopo). P6 feito no banco local, fora de produção; os demais não começaram. Decisões revisadas pelo usuário em 2027-01-01. **Próximo passo:** conferir as telas do P6 e decidir quando ele sobe.
 
 **Legenda:** ⏳ não iniciado · 📝 plano escrito, não executado · 🔵 em andamento · 🟢 concluído · 🔴 bloqueado · ❌ fora do escopo
 
@@ -103,7 +103,7 @@ O detalhe de cada um está no arquivo do link. A execução segue as ondas acima
 
 ## B. Fundação e segurança
 - 📝 **[P5](./inscricoes-online/p05-infraestrutura.md). Infraestrutura:** plano pago do banco, backup automático com restauração testada, ambiente de homologação, armazenamento e e-mail em volume.
-- 📝 **[P6](./inscricoes-online/p06-fechar-leituras-abertas.md). Fechar as leituras abertas a qualquer conta logada:** hoje editais (sem distinguir rascunho), provas, coordenadores e outras tabelas têm leitura liberada a qualquer autenticado (medido no banco local em 2026-12-31). Pré-requisito para dar conta a candidato.
+- 🔵 **[P6](./inscricoes-online/p06-fechar-leituras-abertas.md). Fechar as leituras abertas a qualquer conta logada:** hoje editais (sem distinguir rascunho), provas, coordenadores e outras tabelas têm leitura liberada a qualquer autenticado (medido no banco local em 2026-12-31). Pré-requisito para dar conta a candidato.
 - 📝 **[P7](./inscricoes-online/p07-identidade-do-candidato.md). Identidade do candidato:** cadastro aberto a qualquer pessoa, senha criada pelo e-mail, recuperação de acesso; convivência com a conta de colaborador, inclusive quando a pessoa é os dois.
 - 📝 **[P8](./inscricoes-online/p08-protecao-contra-abuso.md). Proteção contra abuso:** limite de tentativas, captcha, robôs, enumeração de CPF, senha forte. Segundo fator na próxima versão (D11).
 - 📝 **[P9](./inscricoes-online/p09-arquivos.md). Arquivos:** área privada, tipo e tamanho validados, antivírus, links temporários, registro de cada acesso.
@@ -165,3 +165,4 @@ O detalhe de cada um está no arquivo do link. A execução segue as ondas acima
 - **2027-01-01, mais tarde:** o usuário aprovou as decisões, com três mudanças (D9 a D11). Criado o P35; P7 reescrito; ajustados P2, P3, P5, P6, P8, P9, P11, P13, P14, P17, P19, P21 a P23, P25, P26 e P28 a P34. Só documentos: nada implementado.
 - **2027-01-01, terceira rodada:** decididos D8 (sem plano B), D13 e D14, e o diretório `~/dev/gestaoinscricao`. Ajustados P2, P4, P14, P19, P32, P33 e P35. A lista "O que depende de você" foi anotada a pedido do usuário.
 - **2027-01-01, início da versão 4** (D15). Planos versionados no git; índice resumido em `inscricoes-online/00-indice.md`. Próximo: P6.
+- **2027-01-01, P6 executado no local:** 38 leituras fechadas, na branch `db/fechar-leituras-abertas`. Produção segue com a falha até a subida.

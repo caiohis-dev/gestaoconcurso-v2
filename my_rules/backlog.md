@@ -89,7 +89,7 @@ Configuração de produção e correções de uma chamada. Nada aqui pede códig
 
 ## 🔴 Inscrições online e Área do Candidato — sistema apartado, mesmo banco, para o edital de fevereiro/2027
 
-**Status:** 📝 35 planos escritos, nada executado (2027-01-01) · [`analises/roadmap-inscricoes-online.md`](./analises/roadmap-inscricoes-online.md)
+**Status:** 📝 35 planos escritos, P6 feito no local (2027-01-01) · [`analises/roadmap-inscricoes-online.md`](./analises/roadmap-inscricoes-online.md)
 
 O andamento, as decisões e as perguntas abertas moram **só no roadmap**; não os repita aqui.
 

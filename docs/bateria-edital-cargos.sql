@@ -133,7 +133,7 @@ BEGIN
     RAISE NOTICE 'CASO 6 (não-admin escreve) RECUSADO por %  OK', SQLSTATE;
   END;
   SELECT count(*) INTO v_n FROM public.edital_cargos;
-  RAISE NOTICE 'CASO 6b (não-admin LÊ) linhas=%  OK — SELECT aberto, como em editais', v_n;
+  RAISE NOTICE 'CASO 6b (sem gestão NÃO lê, desde 2027-01-01) linhas=%  %', v_n, CASE WHEN v_n = 0 THEN 'OK' ELSE '🔴 FALHOU' END;
   RESET ROLE;
 END $$;
 

@@ -1,6 +1,6 @@
 # P6. Fechar leituras abertas a qualquer conta logada
 
-**Status:** 📝 planejado (2026-12-31, revisto em 2027-01-01) · **Onda 0** · **Depende de:** nada · 🔴 pré-requisito de P7 e P35
+**Status:** 🔵 feito e provado no banco local em 2027-01-01; **falta subir para produção** · **Onda 0** · **Depende de:** nada · 🔴 pré-requisito de P7 e P35
 
 ## Medido em 31/12 no banco local
 - **38 policies de SELECT com `USING (true)` para `authenticated`.**
@@ -28,3 +28,12 @@ Repetir a medição acima: a conta comum deve ver 0 em todas. Teste que falha se
 
 ## Pode ir ao ar antes do módulo
 Sim, e vale por si. É o melhor primeiro item a executar.
+
+## Como ficou (2027-01-01)
+- Migration `20270101132229_fechar_leituras_abertas.sql` e bateria `docs/bateria-leituras-fechadas.sql` (24 casos). Nenhuma mudança no site.
+- **`tem_gestao()` sem parâmetro:** responde só sobre quem chama, para não virar mais uma função que fala de outra pessoa.
+- 37 tabelas exigem gestão; `bancos` aceita também o colaborador.
+- `is_coordenador_prova` e `get_coordenador_prova_unidade_ids` só respondem sobre quem chama, salvo para admin. As outras 5 perderam o EXECUTE: nada as usava de fora.
+- Provado pela API local com contas reais de 5 papéis: gestão lê como antes, `colaborador` e `user` leem zero.
+- Sete baterias afirmavam "não-admin lê" e foram atualizadas; três delas diziam OK com qualquer contagem.
+- **Falta:** abrir as telas com cada papel, e a subida.

@@ -142,6 +142,8 @@ Quatro tabelas operacionais tinham `SELECT ... USING (true)` — **qualquer aute
 
 Em todas: admin (e superadmin, pela hierarquia dentro do `has_role`) vê tudo; coordenador vê o seu escopo; **qualquer outro autenticado não vê nada**. Medido depois de aplicar: admin 24/554/58/186, coordenador 17/531/42/17, autenticado sem papel 0/0/0/0.
 
+🔵 **As outras 38 que continuavam em `USING (true)` foram fechadas em 2027-01-01** (`20270101132229`), por papel e não por escopo: `tem_gestao()`. O coordenador segue vendo todas as provas e unidades nelas; o recorte por escopo é só das quatro acima. Ver [`auth-e-permissoes.md`](./auth-e-permissoes.md).
+
 ### Por que os níveis de recorte diferem — e por que isso NÃO é descuido
 
 As metas são por **unidade**; as outras três, por **prova**. A razão é concreta: `OcorrenciasProva`, que o coordenador acessa, consulta `colaboradores_prova` filtrando pela **prova inteira**, para montar quem pode receber ocorrência e quem pode substituir. E a RLS de `ocorrencias_colaborador` já era por prova.

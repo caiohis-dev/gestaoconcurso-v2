@@ -1770,7 +1770,7 @@ Prova | Cargos                  | Língua Portuguesa | Matemática | Específica
 | trigger `edital_area_prova_recusa_exclusao_em_uso` | **PO003**, nomeando as provas pela posição: *"A área "X" está nas Provas 1 e 3. Tire-a das provas antes de excluí-la."* (no singular, "na Prova 2"). Roda antes da FK RESTRICT, que daria um 23503 cru |
 | trigger `edital_prova_ou_area_ordem_no_fim` | acrescentar vai para o fim, sob trava por edital e tabela |
 | RPCs | `acrescentar_prova_do_edital(edital)`, `acrescentar_area_prova_do_edital(edital, nome)` (sem `ordem`), e `reordenar_do_edital(tabela, edital, ids)` para provas e áreas: domínio fechado de tabela, **PO004** intruso/repetido, **PO005** incompleta, **42501** não-admin |
-| permissão | autenticado lê, admin escreve (superadmin pela hierarquia do `has_role`), anon sem GRANT; `created_by` = `auth.uid()` |
+| permissão | gestão lê (`tem_gestao()`, desde 2027-01-01), admin escreve (superadmin pela hierarquia do `has_role`), anon sem GRANT; `created_by` = `auth.uid()` |
 
 - 🔵 **"Mesmo edital" virou FK COMPOSTA, não trigger** como o contrato previa: cada vínculo carrega `edital_id` e as FKs vão a `(id, edital_id)` dos pais (`edital_cargos` ganhou `edital_cargos_id_edital_key` para ser alvo). É declarativo e pega também **trocar o edital de uma prova já vinculada** (CASO 9b), caminho que um trigger só nos vínculos não veria. ⚠️ Por isso o cliente manda `edital_id` ao vincular.
 - **Excluir a prova** apaga só os vínculos dela; o cargo continua no Quadro I e a área no cadastro (CASO 8), e o cargo liberado entra em outra prova (CASO 8b).
@@ -2609,7 +2609,7 @@ Tipos de `GERAL`: `IDADE_60_MAIS` · `FUNCAO_JURADO` · `PONTUACAO_DISCIPLINA` �
 
 | Operação | RLS |
 |---|---|
-| SELECT | `USING (true)` — **qualquer autenticado lê** |
+| SELECT | `tem_gestao()` — **superadmin, admin e coordenador** (até 2027-01-01 era `USING (true)`) |
 | INSERT / UPDATE / DELETE | `has_role(auth.uid(), 'admin')` |
 
 Espelha exatamente a política de `provas`: leitura ampla (a prova precisa exibir o nome do edital para coordenadores), escrita só de admin.

@@ -208,7 +208,7 @@ Todas foram **contadas contra as 7.416 linhas antes de existir** (regra 5 de [`.
 |---|---|
 | SELECT / INSERT / UPDATE / DELETE | `has_role(auth.uid(), 'admin')` — **as quatro** |
 
-⚠️ **A LEITURA é fechada em admin, e isso é escolha deliberada — não copie a política de `editais`.** `editais` usa `SELECT USING (true)` porque nome de edital não é dado de ninguém. Aqui **cada linha é CPF, e-mail, endereço e telefone de um cidadão**. A auditoria de 2026-07-26 fechou quatro tabelas operacionais que estavam em `USING (true)` exatamente por isso; esta nasceu fechada em vez de repetir o caminho.
+⚠️ **A LEITURA é fechada em admin, e isso é escolha deliberada — não copie a política de `editais`.** `editais` abre a leitura a toda a gestão, coordenador incluído (`tem_gestao()`; até 2027-01-01 era `USING (true)`, qualquer conta logada). Aqui **cada linha é CPF, e-mail, endereço e telefone de um cidadão**. A auditoria de 2026-07-26 fechou quatro tabelas operacionais que estavam em `USING (true)` exatamente por isso; esta nasceu fechada em vez de repetir o caminho.
 
 O coordenador não tem uso para a lista de inscritos: ele opera **colaboradores**, não candidatos.
 

@@ -198,7 +198,7 @@ BEGIN
 
   -- CASO 8b — mas LÊ, porque a política de SELECT espelha `editais`.
   SELECT count(*) INTO v_n FROM public.edital_capitulos;
-  RAISE NOTICE 'CASO 8b (não-admin LÊ) linhas=%  OK — SELECT é aberto a autenticado, como editais', v_n;
+  RAISE NOTICE 'CASO 8b (sem gestão NÃO lê, desde 2027-01-01) linhas=%  %', v_n, CASE WHEN v_n = 0 THEN 'OK' ELSE '🔴 FALHOU' END;
 
   -- CASO 8c — ⭐ CONTROLE POSITIVO: admin escreve.
   PERFORM set_config('request.jwt.claims',
